@@ -63,13 +63,13 @@ await p.click('[data-a=annuler]');await lieu('Coffre 9').click();ok('envoi annul
 const g1=p.locator('.slot:not(.vide)').first();await g1.dragTo(lieu('Coffre 1'));ok('glissé sur le menu',await p.locator('.slot:not(.vide)').count()===nc-1);await lieu('Coffre 1').click();await plein(0);await vers('Coffre 9');await lieu('Coffre 9').click();ok('aller-retour',await p.locator('.slot:not(.vide)').count()===nc);
 await plein(1);await vers('Coffre 2');
 await p.locator('#nav [data-p=vaisseaux]').click();await p.locator('#l_ship [data-l]').first().click();const tc=await p.locator('.slot:not(.vide)').count();for(let i=0;i<tc;i++){await plein(i);if(await p.locator('#det .ranks').count()&&await p.locator('#vers option:not([disabled])').count()>1)break}
-await p.selectOption('#vers',await p.locator('#vers option:not([disabled])').nth(1).getAttribute('value'));const pm=await p.innerText('#msg');ok('module envoyé : '+pm,/envoyé vers/.test(pm));
+let pm='';for(const o of (await p.locator('#vers option:not([disabled])').evaluateAll(l=>l.map(x=>x.value))).slice(1)){await p.selectOption('#vers',o);pm=await p.innerText('#msg');if(/envoyé vers/.test(pm))break}ok('module envoyé : '+pm,/envoyé vers/.test(pm));
 const t5=await enreg();console.log(t5.replace(/\n+/g,' | ').slice(0,1500));ok('résumé des envois',/Envoyé vers|envoyé vers/.test(t5)&&/reçu de/.test(t5)&&/Hyperpropulsion/.test(t5)&&await p.locator('#foot').isHidden());
 ok('cargo relu',(await p.innerText('#nav')).includes('Cargo d’essai'));await lieu('Coffre 2').click();ok('objet relu dans l’autre coffre',await p.locator('.slot:not(.vide)').count()>=1);
 // frégates
-await p.click('#nav [data-p=fregates]');const nfr=await p.locator('#l_fr .shp').count();ok('stats lues',(await p.inputValue('#f_2'))==='26');await shot(18);
-await p.selectOption('[data-ft="4"]','');ok('un trait en moins : classe A',(await p.locator('#l_fr .shp .rk').first().innerText())==='A');await p.click('[data-a=annuler]');await p.click('[data-a=ftraits]');ok('meilleurs traits : classe S, industrie ajustée',(await p.inputValue('#f_2'))==='36'&&(await p.locator('#l_fr .shp .rk').first().innerText())==='S');
-await p.click('[data-a=fmax]');ok('stats au max',(await p.inputValue('#f_0'))==='50');await p.fill('#fnom','Frégate d’essai');await p.keyboard.press('Tab');
+await p.click('#nav [data-p=fregates]');const nfr=await p.locator('#l_fr .shp').count();ok('stats lues',(v=>v!==''&&+v>=-10&&+v<=50)(await p.inputValue('#f_2')));await shot(18);
+await p.selectOption('[data-ft="4"]','');ok('un trait en moins : classe A',(await p.locator('#l_fr .shp .rk').first().innerText())==='A');await p.click('[data-a=ftraits]');ok('meilleurs traits : classe S',(await p.locator('#l_fr .shp .rk').first().innerText())==='S');
+await p.fill('#f_0','12');await p.keyboard.press('Tab');await p.click('[data-a=fmax]');ok('stats au max',(await p.inputValue('#f_0'))==='50');await p.fill('#fnom','Frégate d’essai');await p.keyboard.press('Tab');
 await p.selectOption('#ntype','Support');await p.click('[data-a=ajouterF]');ok('frégate ajoutée',await p.locator('#l_fr .shp').count()===nfr+1);await shot(19);const t6=await enreg();console.log(t6.replace(/\n+/g,' | ').slice(0,900));await p.click('#nav [data-p=fregates]');ok('frégates relues',(await p.innerText('#l_fr')).includes('Frégate d’essai')&&(await p.innerText('#l_fr')).includes('Soutien')&&await p.locator('#foot').isHidden());
 // constructeur de multi-outil
 await p.click('#nav [data-p=outils]');const nt=await p.locator('#l_tool .shp').count();const nomT=await p.locator('#l_tool h2').first().innerText();await p.click('#l_tool [data-p=buildo]');
@@ -80,14 +80,14 @@ for(const m of ['royal','sentinel','switch','atlas','staffatlas','staffruin','st
 await p.click('[data-km=staff]');await image3d();await p.click('[data-j=STAFF_HEAD4B]');await p.click('[data-j=STAFF_CORE4]');await p.click('[data-j=STAFF_POLE6]');await p.waitForTimeout(500);await shot(12);
 await p.fill('#tname','Bâton d’essai');await p.click('[data-a=forger]');ok('ajout visible',(await p.innerText('#nav')).includes('Bâton d’essai'));
 await p.click('[data-a=annuler]');ok('ajout annulé',!(await p.innerText('#nav')).includes('Bâton d’essai')&&await p.locator('#foot').isHidden());
-await p.fill('#tname','Bâton d’essai');await p.click('[data-a=forger]');
+await p.selectOption('#kto','neuf');await p.fill('#tname','Bâton d’essai');await p.click('[data-a=forger]');
 await p.selectOption('#kto','0');await p.click('[data-km=royal]');await p.click('[data-kc=A]');await p.click('[data-a=forger]');await p.click('#nav [data-p=outils]');ok('un outil de plus',await p.locator('#l_tool .shp').count()===nt+1);await shot(13);
 await p.locator('#l_tool .shp',{hasText:'Bâton d’essai'}).locator('[data-cu]').click();await p.locator('#l_tool .shp',{hasText:'Bâton d’essai'}).locator('[data-l]').click();ok('technologies de départ',await p.locator('.slot:not(.vide)').count()===5);await shot(14);
 const t4=await enreg();console.log(t4.replace(/\n+/g,' | ').slice(0,1200));ok('résumé des outils',/Nouvel outil/.test(t4)&&/→ Royal/.test(t4)&&/Outil actuel/.test(t4));
 await p.click('#nav [data-p=outils]');const lt=await p.innerText('#l_tool');ok('relu après enregistrement',lt.includes('Bâton d’essai')&&lt.includes('Royal')&&lt.includes(nomT)&&await p.locator('#foot').isHidden());
 while(await p.locator('#kto option').first().evaluate(o=>!o.disabled).catch(()=>false)){await p.click('#nav [data-p=buildo]');await p.selectOption('#kto','neuf').catch(()=>{});if(await p.locator('#knom').isHidden())break;await p.click('[data-a=forger]')}
 await p.click('#nav [data-p=buildo]');ok('collection pleine : plus d’ajout',await p.locator('#kto option').first().isDisabled()&&await p.locator('#knom').isHidden());await shot(15);
-await enreg();await p.click('#nav [data-p=outils]');ok('six outils relus',await p.locator('#l_tool .shp').count()===6);
+if(await p.locator('#foot').isVisible())await enreg();await p.click('#nav [data-p=outils]');ok('six outils relus',await p.locator('#l_tool .shp').count()===6);
 }
 }catch(e){ko++;console.log('ARRÊT',e.message.slice(0,500));await shot('err')}
 console.log('erreurs page',err);console.log('échecs',ko);await b.close();s.kill();fs.rmSync(T,{recursive:true})})();

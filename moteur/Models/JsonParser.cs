@@ -835,7 +835,8 @@ public static class JsonParser
         }
 
         // Exponent
-        if (reader.ReadIfEither('e', 'E') >= 0)
+        int exponent = reader.ReadIfEither('e', 'E');
+        if (exponent >= 0)
         {
             if (numBuf == null)
             {
@@ -847,7 +848,7 @@ public static class JsonParser
                 numLen += intStr.Length;
             }
             isInteger = false;
-            numBuf[numLen++] = 'E';
+            numBuf[numLen++] = (char)exponent; // keep the game's own 'e' or 'E'
             int d = reader.ReadDigitOrSign();
             if (d == '+' || d == '-')
             {

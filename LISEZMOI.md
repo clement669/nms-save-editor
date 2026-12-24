@@ -1,4 +1,4 @@
-# Éditeur de sauvegarde pour No Man's Sky (essai 0.1.7)
+# Éditeur de sauvegarde pour No Man's Sky (essai 0.1.8)
 
 Pour la version Steam sur Windows. Double-clique sur `EditeurSauvegardeNMS.exe` : la partie la plus récente s'ouvre.
 
@@ -11,7 +11,7 @@ Pour la version Steam sur Windows. Double-clique sur `EditeurSauvegardeNMS.exe` 
 - « Envoyer vers… », ou un glisser vers le menu, déplace un objet ou un module dans un autre inventaire qui l'accepte.
 - « Frégates » règle le nom, les statistiques et les traits de ta flotte, et peut y ajouter une frégate.
 
-Le moteur de lecture et d'écriture vient de [NMSE](https://github.com/vectorcmdr/NMSE), par vectorcmdr, sous licence AGPL v3 (dossier `moteur`, fichiers repris sans changement, sauf `Config/AppConfig.cs`). L'éditeur suit la même licence : voir `LICENSE`.
+Le moteur de lecture et d'écriture vient de [NMSE](https://github.com/vectorcmdr/NMSE), par vectorcmdr, sous licence AGPL v3 (dossier `moteur`, fichiers repris sans changement, sauf `Config/AppConfig.cs` et `Models/JsonParser.cs`). L'éditeur suit la même licence : voir `LICENSE`.
 
 Le dossier `paquets/donnees` regroupe en trois fichiers .zip les images et les modèles.
 

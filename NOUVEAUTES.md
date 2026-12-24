@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 0.1.8
+
+- L'aperçu 3D reprend la peinture du vaisseau, quand la sauvegarde la donne.
+- Les technologies d'amélioration montrent leur rang (C, B, A, S), comme dans le jeu.
+- « Forme d'origine » devient « Forme du numéro », avec un avertissement pour les vaisseaux assemblés par le joueur.
+
 ## 0.1.7
 
 - « Optimiser » : garde tes équipements, passe leurs modules au meilleur rang et les place au mieux.

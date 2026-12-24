@@ -7,7 +7,9 @@ const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'copies'),
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1440,height:960}}),err=[];p.on('pageerror',e=>err.push(e.message));
 await p.addInitScript(()=>{const l=[];window.dit=[];window.recevoir=m=>l.forEach(f=>f({data:m}));(window.chrome??={}).webview={postMessage:m=>dit.push(m),addEventListener:(_,f)=>l.push(f)}});
 let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.screenshot({path:`/tmp/q-${n}.png`}),nav=k=>p.click(`#nav [data-p=${k}]`);
-const cases=()=>p.evaluate(()=>[...document.querySelectorAll('.slot:not(.vide)')].map(x=>x.title)),mods=l=>{const c={};l.filter(x=>/ [CBASX]$/.test(x)).forEach(x=>{const k=x.slice(0,-2);if(k==='Module de protection thermique')return; /* même nom pour le chaud et le froid */c[k]=(c[k]||0)+1});return c};
+// technologies qui affichent un rang sans être des modules
+const RANGES=new Set(Object.values(JSON.parse(fs.readFileSync(path.join(__dirname,'../ui/catalogue.json'),'utf8'))).filter(x=>x[3]==='T'&&!x[2]&&x[8]).map(x=>x[0]+' '+x[8]));
+const cases=()=>p.evaluate(()=>[...document.querySelectorAll('.slot:not(.vide)')].map(x=>x.title)).then(l=>l.map(x=>RANGES.has(x)?x.slice(0,-2):x)),mods=l=>{const c={};l.filter(x=>/ [CBASX]$/.test(x)).forEach(x=>{const k=x.slice(0,-2);if(k==='Module de protection thermique')return; /* même nom pour le chaud et le froid */c[k]=(c[k]||0)+1});return c};
 const enreg=async()=>{await p.click('[data-a=revoir]');const t=await p.innerText('dialog');await p.click('[data-a=ecrire]');await p.waitForFunction(()=>!document.getElementById('dlg').open||/Rien|relue/.test(document.getElementById('dt').textContent),null,{timeout:30000});return t+(await p.locator('dialog[open]').count()?'\nÉCHEC '+await p.innerText('dialog'):'')};
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');await shot(1);
@@ -30,11 +32,11 @@ ok('équipements vus : '+vus,vus>=8);ok('aucun changement fantôme',await p.loca
 await nav('vaisseaux');await p.locator('#l_ship [data-l]').first().click();await p.click('[data-a=overdrive]');const od=await cases();await p.click('[data-a=appliquer]');ok('classe S',await p.locator('#titre [data-cl=S]').getAttribute('aria-pressed')==='true');
 // forme d'un vaisseau : chaque type possédé
 await nav('vaisseaux');const ns=await p.locator('#l_ship [data-l]').count();let formes=0;
-for(let i=0;i<ns;i++){await nav('vaisseaux');await p.locator('#l_ship [data-l]').nth(i).click();if(!await p.locator('[data-a=modifier]').count())continue;formes++;ok('pas d’aperçu inventé',await p.locator('#hship').isHidden());await p.click('[data-a=modifier]');
+for(let i=0;i<ns;i++){await nav('vaisseaux');await p.locator('#l_ship [data-l]').nth(i).click();if(!await p.locator('[data-a=modifier]').count())continue;formes++;const cache=await p.locator('#hship').isHidden();await p.click('[data-a=modifier]');ok('aperçu seulement si les pièces sont connues',cache===/ne dit pas quelles pièces/.test(await p.innerText('#bnote')));
  ok('constructeur en modification : '+await p.innerText('#btitre'),/^Modifier/.test(await p.innerText('#btitre'))&&await p.innerText('#bgo')==='Appliquer à ce vaisseau');await p.locator('#parts [data-pi="0"]').nth(1).click();await p.locator('#parts [data-pi="1"]').nth(2).click();await p.waitForSelector('#stage canvas',{timeout:20000});if(i===0)await shot(2);await p.click('#bgo');}
 const t=await enreg();console.log(t.replace(/\n+/g,' | ').slice(0,700));ok('formes enregistrées',(t.match(/Nouvelle forme/g)||[]).length===formes&&!/ÉCHEC/.test(t));
 await nav('vaisseaux');await p.locator('#l_ship [data-l]').first().click();await p.waitForSelector('#hero3d canvas',{timeout:20000});await p.waitForTimeout(600);await shot(3);ok('aperçu 3D sur la page',await p.locator('#hship').isVisible());ok('Overdrive relu à l’identique',(await cases()).sort()+''===od.sort()+'');
-await p.click('[data-a=modifier]');ok('pièces reprises',await p.locator('#parts [data-pi="0"]').nth(1).getAttribute('aria-pressed')==='true');await p.click('#borig');const t2=await enreg();ok('forme d’origine',/origine rétablie/.test(t2)&&!/ÉCHEC/.test(t2));
+await p.click('[data-a=modifier]');ok('pièces reprises',await p.locator('#parts [data-pi="0"]').nth(1).getAttribute('aria-pressed')==='true');await p.click('#borig');const t2=await enreg();ok('forme du numéro : '+t2.replace(/\n+/g,' | ').slice(0,300),/forme tirée du numéro/.test(t2)&&!/ÉCHEC/.test(t2));
 // multi-outil
 await nav('outils');const no=await p.locator('#l_tool [data-l]').count();for(let i=0;i<no;i++){await nav('outils');await p.locator('#l_tool [data-l]').nth(i).click();const n=(await p.innerText('#titre h1')).trim();await p.click('[data-a=modifier]');ok('outil : '+await p.innerText('#ktitre'),(await p.innerText('#ktitre'))==='Modifier '+n);if(i===0)await shot(4)}
 // fermeture avec des changements

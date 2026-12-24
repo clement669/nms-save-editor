@@ -1,7 +1,7 @@
 @font-face{font-family:'Red Hat Display';src:url(polices/p1.woff2) format('woff2');font-weight:300 900}
 @font-face{font-family:'Red Hat Text';src:url(polices/p2.woff2) format('woff2');font-weight:300 700}
 :root{color-scheme:light dark;--bg:light-dark(#e6eeeb,#17282c);--panel:light-dark(#f8fbf9,#20363b);--ink:light-dark(#12292d,#e6efec);--soft:light-dark(#4c6367,#a6bcbb);--line:light-dark(#c3d2ce,#35525a);--side:light-dark(#123b40,#0f2f34);--side2:light-dark(#1b4d53,#1b474d);--on:light-dark(#1d7f78,#3bb0a4);--onink:light-dark(#fff,#06201d);--gold:#f0b23c;--goldbg:light-dark(#fbeecb,#4a3a14);--goldink:light-dark(#5b3f00,#ffdf99);--red:#c93a3a;
---C:#3f9e6b;--B:#2f7fd0;--A:#9a55c9;--S:#e2a01f;--X:#c8433b}
+--C:#3f9e6b;--B:#2f7fd0;--A:#9a55c9;--S:#e2a01f;--X:#c8433b;--Q:#3a4bb0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0}html{background:var(--side)}#hbuild{margin-bottom:18px}

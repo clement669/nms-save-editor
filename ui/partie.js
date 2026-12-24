@@ -2,6 +2,11 @@
 let CAT={},DON={};
 const RANGS='CBAS';
 const genre=(t,f)=>(t.find(([k])=>f.toUpperCase().split('/').slice(-2).join('/').includes(k))||[,'Modèle inconnu'])[1];
+const perso=(P,i)=>P.CharacterCustomisationData?.[i<6?i+3:i+11]?.CustomData;
+/* Peinture d'un vaisseau : pour chaque matière de l'aperçu, la palette que les fichiers du jeu lui donnent. */
+const TEINTES={paint:'Paint Primary',detail1:'Paint Primary',accent:'Undercoat Alternative1',detail2:'Undercoat Alternative1',accent2:'Paint Alternative4',voile:'SailShip_Sails Primary'};
+function lireTeintes(l){const m={},r={};for(const c of l||[])m[c.Palette?.Palette+' '+c.Palette?.ColourAlt]=c.Colour;
+  for(const k in TEINTES){const c=m[TEINTES[k]];if(Array.isArray(c)&&c.slice(0,3).every(Number.isFinite))r[k]=c.slice(0,3)}return Object.keys(r).length?r:undefined}
 const VAISSEAUX=[['FIGHTER','Chasseur'],['DROPSHIP','Transporteur'],['SCIENTIFIC','Explorateur'],['SAILSHIP','Solaire'],['SHUTTLE','Navette'],['S-CLASS','Exotique'],['ROYAL','Exotique'],['SENTINEL','Intercepteur sentinelle'],['BIO','Vaisseau vivant'],['BIGGS','Corvette']];
 /* Les modèles de multi-outil : fichier du jeu, nom, puis type qui fixe les limites des caractéristiques. */
 const MODELES={classic:['MULTITOOL','Classique','rifle'],royal:['ROYALMULTITOOL','Royal','royal'],sentinel:['SENTINELMULTITOOL','Sentinelle','sentinel'],switch:['SWITCHMULTITOOL','Commutateur','rifle'],atlas:['ATLASMULTITOOL','Atlantide','atlas'],
@@ -38,7 +43,7 @@ function lire(d){
   P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu('Multi-outils','tool',i,t.Name||'',g+' sans nom',g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,'Technologies',['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
     const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
-    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')],COQUES[g]?{look:{pieces:(P.CharacterCustomisationData?.[i<6?i+3:i+11]?.CustomData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}}:{})});
+    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')],COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),teintes:lireTeintes(perso(P,i)?.Colours)}}:{})});
   if(P.CurrentFreighter?.Filename)lieu('Cargo et coffres','cargo',0,P.PlayerFreighterName||'','Cargo sans nom','Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory','Soute'),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly','Technologies',['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo','Cargaison')],{fam:'Freighter'});
   const coffre=(k,n)=>lieu('Cargo et coffres','',0,n,'','Rangement','',{},[inventaire(P[k],k,'Contenu')]);
   for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory','Coffre '+(i-1));
@@ -95,7 +100,7 @@ function changements(A,B){
     if(l.nom!==o.nom){c.nom=l.nom;t.push(`Nouveau nom, au lieu de « ${nomDe(o)} »`)}
     if(l.c!==o.c){c.classe=l.c;t.push(`Classe ${o.c||'inconnue'} → ${l.c}`)}
     for(const k in l.st)if(l.st[k]!==o.st[k]){(c.stats??={})[k]=l.st[k];t.push(`${STATS[k]} : ${nb1(o.st[k])} % → ${nb1(l.st[k])} %`)}
-    if(l.k==='ship'&&l.look&&l.look.pieces+''!==o.look.pieces+''){c.pieces=l.look.pieces;t.push(l.look.pieces.length?'Nouvelle forme : '+lirePieces(COQUES[l.sous],l.look.pieces).map((j,k)=>obj(DON.pieces[COQUES[l.sous]][k][j])[0]).join(', '):'Forme d’origine rétablie')}
+    if(l.k==='ship'&&l.look&&l.look.pieces+''!==o.look.pieces+''){c.pieces=l.look.pieces;t.push(l.look.pieces.length?'Nouvelle forme : '+lirePieces(COQUES[l.sous],l.look.pieces).map((j,k)=>obj(DON.pieces[COQUES[l.sous]][k][j])[0]).join(', '):'Pièces effacées, forme tirée du numéro')}
     if(l.k!=='ship'&&l.look&&JSON.stringify(l.look)!==JSON.stringify(o.look)){c.apparence=envoi(l.look);t.push(l.sous!==o.sous?`Modèle ${o.sous} → ${l.sous}`:'Nouvelle apparence')}
     if(Object.keys(c).length)ordres.push({quoi:{tool:'outil',ship:'vaisseau',cargo:'cargo',veh:'vehicule'}[l.k],...(l.k==='cargo'?{}:{i:l.i}),...c});}
     l.inv.forEach((v,m)=>{const u=o.inv[m];if(v===u||JSON.stringify(v)===JSON.stringify(u))return;

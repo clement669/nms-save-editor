@@ -11,9 +11,9 @@ const view3d=(()=>{
   /* couleur, rugosité, métal, image, relief. Les zones à repeindre du jeu sont en gris dans l'image : la couleur vient d'ici. */
   LAY={paint:[0xd9d3c4,.5,.2],accent:[0xa84a2c,.5,.2],accent2:[0x3f4d57,.5,.2],dark:[0x4a4c4f,.6,.5],glass:[0x14323f,.15,.7],sail:[0xd99a1c,.4,.3],cuivre:[0xcc8a66,.35,.8],glow:[0xb884ff,1,0],
    sci:[0xffffff,.5,.2,'sci',1],metal:[0xc4c8cc,.45,.7,'metal'],pieces:[0xffffff,.5,.5,'pieces',1],detail1:[0xd9d3c4,.5,.2,'detail',1],detail2:[0xa84a2c,.5,.2,'detail',1],
-   moteurb:[0xffffff,.5,.4,'moteurb'],moteurc:[0xffffff,.5,.4,'moteurc'],marques:[0xffffff,.7,0,'marques'],voile:[0xffffff,.4,.3,'voile']},
+   moteurb:[0xffffff,.5,.4,'moteurb'],moteurc:[0xffffff,.5,.4,'moteurc'],marques:[0xffffff,.7,0,'marques'],voile:[0x12a3ad,.4,.3,'voile']},
   DECOUPE=['pieces','detail1','detail2','marques'];
- let R,scene,cam,ship,mats,yaw=.75,pitch=.32,dist=1,host,key,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches,rad=6,tool=false,type;
+ let R,scene,cam,ship,mats,peint='',teintes,yaw=.75,pitch=.32,dist=1,host,key,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches,rad=6,tool=false,type;
  const flat=(box,ids)=>{box.innerHTML='<div class="pcs">'+(Array.isArray(ids)?ids:[]).map(id=>icone(CAT[id][1])).join('')+'</div>'};
  function init(){R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
   scene=new THREE.Scene;cam=new THREE.PerspectiveCamera(28,1,.1,200);scene.add(new THREE.HemisphereLight(0xcfeaf2,0x24403f,.75));
@@ -22,9 +22,10 @@ const view3d=(()=>{
  /* Une matière est fabriquée à sa première utilisation, pour ne charger que les images utiles. */
  function matiere(k){if(mats[k])return mats[k];const d=MESH[type]?.m?.[k];if(d)return mats[k]=matiereOutil(d);
   if(k.startsWith('lampe'))return mats[k]=new THREE.MeshBasicMaterial({map:image(k,true),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const [h,r,m,img,relief]=LAY[k]||LAY.paint,o={color:new THREE.Color(h).convertSRGBToLinear()};if(k==='glow')return mats[k]=new THREE.MeshBasicMaterial(o);
+  const [h,r,m,img,relief]=LAY[k]||LAY.paint,o={color:(teintes?.[k]?new THREE.Color(...teintes[k]):new THREE.Color(h)).convertSRGBToLinear()};if(k==='glow')return mats[k]=new THREE.MeshBasicMaterial(o);
   Object.assign(o,{roughness:r,metalness:m*.5,side:THREE.DoubleSide});if(img)o.map=image(img,true);if(relief)o.normalMap=image(img+'-relief');
   if(DECOUPE.includes(k))Object.assign(o,{alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  if(k==='voile')Object.assign(o,{transparent:true,depthWrite:false});
   return mats[k]=new THREE.MeshStandardMaterial(o)}
  /* Multi-outils : p = couleur unie, g = lumière, t = image, d = image découpée, a et l = image lumineuse. */
  function matiereOutil([s,x,y,z]){if(s==='p'||s==='g'){const color=new THREE.Color(x).convertSRGBToLinear();return s==='g'?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:y,metalness:z*.5,side:THREE.DoubleSide})}
@@ -46,12 +47,12 @@ const view3d=(()=>{
    const e=new Int8Array(bin(o)),N=new Float32Array(q.length);for(let a=0,b=0;a<e.length;a+=2,b+=3){let x=e[a]/127,y=e[a+1]/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=x;x=(1-Math.abs(y))*(x<0?-1:1);y=(1-Math.abs(t))*(y<0?-1:1)}const l=Math.hypot(x,y,z);N[b]=x/l;N[b+1]=y/l;N[b+2]=z/l}
    g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(u)g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Int16Array(bin(u)),x=>x/1000),2));return g})())}
  const ask=new WeakMap;
- return(box,ty,ids)=>{const nk=ty+JSON.stringify(ids);ask.set(box,nk);
+ return(box,ty,ids,couleurs)=>{const pt=JSON.stringify(couleurs||''),nk=ty+JSON.stringify(ids)+pt;ask.set(box,nk);
   if(typeof THREE==='undefined')return flat(box,ids);
-  if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids),()=>{})}
+  if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>{})}
   try{if(!R)init()}catch{return flat(box,ids)}
   if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);dist=1}
-  if(nk!==key){key=nk;const T=!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}if(ship)scene.remove(ship);ship=new THREE.Group;
+  if(nk!==key){key=nk;if(pt!==peint){peint=pt;teintes=couleurs;mats={}}const T=!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}if(ship)scene.remove(ship);ship=new THREE.Group;
    const D=MESH[ty].d,A=T&&piecesOutil(ty,ids),on=new Set(T?[]:ids.flatMap((i,n)=>ty==='Scientific'&&n?D[i+(n===1?'@L':'@R')]:D[i]||[]));
    for(const [need,l] of MESH[ty].c)if(T?A.has(need):need.every(x=>on.has(x)))for(const [lay,n,...m] of l){const o=new THREE.Mesh(part(ty,n),matiere(lay));if(m.length){o.matrixAutoUpdate=false;o.matrix.set(...m,0,0,0,1)}ship.add(o)}
    ship.updateMatrixWorld(true);const b=new THREE.Box3;ship.children.forEach(o=>{o.geometry.boundingBox||o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix.elements&&o.matrixAutoUpdate?o.matrixWorld:o.matrix))});
