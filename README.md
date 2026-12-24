@@ -1,44 +1,70 @@
-# No Man's Sky Save Editor
+# NMS Save Editor
 
 **English** | [Français](README.fr.md)
 
-A graphical save editor for No Man's Sky (Steam, Windows). **Early version, in French only for now.** More languages are planned.
+A graphical save editor for No Man's Sky. Equip your ship in one click, build a new one in 3D, find any item, save, play.
 
-**[Download the latest version](https://github.com/clement669/nms-save-editor/releases/latest)**
+![Building a ship, with its 3D preview](docs/construire.png)
 
-## Built on NMSE
+**[Download the latest version](https://github.com/clement669/nms-save-editor/releases/latest)** (Windows, Steam version of the game, free, no installer)
 
-This editor runs on the open source engine of **[NMSE (No Man's Save Editor)](https://github.com/vectorcmdr/NMSE)**, by **vectorcmdr**. Reading and writing No Man's Sky saves correctly is the hard part, and that work is theirs. A huge thank you for making it and for sharing it.
-
-My version simply adds a few features and an interface that I personally find nicer to use. NMSE covers far more: every platform, bases, settlements, companions, milestones and so on. If you need any of that, go and get it.
-
-**vectorcmdr, if you're reading this:** help yourself. Take ideas, take the code, put it straight into NMSE if you like it, and maintain it there if you want to. I'd be delighted, and there's no obligation at all. I left comments starting with `NMSE:` in the source to show where things plug in. The best place to start is `Partie.cs`.
+*Early version. The interface is in French only for now; other languages are next.*
 
 ## What it does
 
-- Equips a ship or a multi-tool as well as possible, in one click.
-- Builds a ship or a multi-tool, with a 3D preview.
-- Changes the names, classes and stats of ships, tools, freighter and frigates.
-- Adds, moves and finds items across all your inventories.
+- **Equips for you.** One click picks the technologies, their best modules and a good layout, for a ship or a multi-tool.
+- **Improves what you have.** *Optimiser* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
+- **Builds ships and multi-tools**, piece by piece, with a 3D preview.
+- **Changes names, classes and stats** of your ships, multi-tools and freighter.
+- **Looks after your frigates.** Stats, traits, repairs, or a brand new one for your fleet.
+- **Finds your items.** Search every inventory at once, then drag an item from one to another.
+- **Opens and supercharges slots**, one at a time or all together.
+- **Opens your latest save by itself**, and lets you switch to another.
+- **Lets you go back.** Every save is backed up first, and you can restore it from the backups page.
+- **Offers its own updates**, and installs them only when you say yes.
+
+![A ship's technologies after Overdrive](docs/equipement.png)
 
 ## Getting started
 
-1. Download `Editeur-de-sauvegarde-NMS.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest).
-2. Unzip it into a folder of your own, such as Documents.
-3. Close the game, then open `EditeurSauvegardeNMS.exe`.
+1. Download `Editeur-de-sauvegarde-NMS.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
+2. Close the game, then open `EditeurSauvegardeNMS.exe`. Your latest save opens.
+3. Change what you like, then click *Enregistrer* (Save). A summary shows you everything before it is written.
+4. Launch the game, load that save and enjoy!
 
-Later versions are offered inside the editor and install only when you say yes.
+Keep the `donnees` folder next to the application: it holds the icons and the 3D models.
 
-## Your saves
+## Is it safe?
 
-The editor makes a backup before every save, and refuses to write while the game is running. The backups screen lets you go back. Nothing from your game is sent anywhere.
+**Windows may show a warning the first time.** The tool isn't signed, because a signing certificate costs money every year. If you downloaded it from this page, choose *More info*, then *Run anyway*. If you'd rather check first, all the code is here, and GitHub builds the file you download directly from it.
 
-## Also by me
+- **Your save is copied before every change**, into `Documents\Éditeur de sauvegarde NMS\Copies de sécurité`.
+- **It won't save while the game is running**, or if the game has changed the file in the meantime.
+- **It checks its own work.** The new save is read back before it replaces the old one.
+- **Nothing from your game is sent anywhere.** It only goes online to check GitHub for updates.
+- **To remove it**, delete its folder. Your backups stay in Documents until you delete them.
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu)**, a settings menu for your No Man's Sky mods: change a value, save, play.
+## Good to know
+
+- It works with the Steam version on Windows. For another platform, use NMSE, below.
+- Bases, settlements, companions and milestones aren't in it. NMSE does those too.
+- The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
+- The tool is young. If something looks wrong, [tell me here](https://github.com/clement669/nms-save-editor/issues).
+
+## You may also like
+
+**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu)**, my other No Man's Sky tool: a settings menu for your mods. Change a value, flip a switch, save, play.
+
+## Thank you, NMSE
+
+This editor runs on the open source engine of **[NMSE (No Man's Save Editor)](https://github.com/vectorcmdr/NMSE)**, by **vectorcmdr**. Reading and writing No Man's Sky saves correctly is the hard part, and that work is theirs. A huge thank you for making it and for sharing it. My version simply adds a few features and an interface that I personally find nicer to use.
+
+> **A note for vectorcmdr:** help yourself! Take ideas, take the code, put it straight into NMSE if you like it, and maintain it there if you want to. I'd be delighted, and there's no obligation at all. I left comments starting with `NMSE:` in the source to show where things plug in. The best place to start is `Partie.cs`.
 
 ## Licence
 
-The editor is under the [AGPL v3](LICENSE), like NMSE. NMSE's author states that the parts of NMSE reverse engineered from the game are not covered by that licence; I left out the ones I could identify.
+© 2026 Clément Gagnot. The editor is under the [AGPL v3](LICENSE), like NMSE. NMSE's author states that the parts of NMSE reverse engineered from the game are not covered by that licence; I left out the ones I could identify.
 
-No Man's Sky, its icons and its models belong to Hello Games. This project is not affiliated with Hello Games.
+---
+
+Unofficial project, not affiliated with Hello Games. No Man's Sky, its icons and its models belong to Hello Games. Fonts: Red Hat Display and Red Hat Text, under the SIL Open Font License. 3D: three.js, under the MIT licence.

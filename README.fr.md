@@ -1,44 +1,70 @@
-# Éditeur de sauvegarde pour No Man's Sky
+# NMS Save Editor
 
 [English](README.md) | **Français**
 
-Un éditeur de sauvegarde graphique pour No Man's Sky (Steam, Windows). **Version d'essai, en français pour l'instant.** D'autres langues sont prévues.
+Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en un clic, construis-en un nouveau en 3D, retrouve n'importe quel objet, enregistre, joue.
 
-**[Télécharger la dernière version](https://github.com/clement669/nms-save-editor/releases/latest)**
+![La construction d'un vaisseau, avec son aperçu 3D](docs/construire.png)
 
-## Il s'appuie sur NMSE
+**[Télécharger la dernière version](https://github.com/clement669/nms-save-editor/releases/latest)** (Windows, version Steam du jeu, gratuit, sans installateur)
 
-Cet éditeur fonctionne grâce au moteur open source de **[NMSE (No Man's Save Editor)](https://github.com/vectorcmdr/NMSE)**, de **vectorcmdr**. Lire et écrire correctement les sauvegardes de No Man's Sky, c'est le plus difficile, et ce travail est le sien. Un immense merci pour l'avoir fait, et pour l'avoir partagé.
+*Version d'essai. L'interface est en français pour l'instant, les autres langues arrivent ensuite.*
 
-Ma version ajoute simplement des fonctionnalités et une interface graphique plus agréable selon moi. NMSE va bien plus loin : toutes les plateformes, les bases, les colonies, les compagnons, les étapes du voyage… Si tu as besoin de tout ça, c'est lui qu'il te faut.
+## Ce qu'il fait
 
-**vectorcmdr, si tu passes par ici :** sers-toi. Inspire-toi de ce qui te plaît, reprends le code, intègre-le directement à NMSE et maintiens-le toi-même si tu le souhaites. J'en serais ravi, et tu n'as aucune obligation. J'ai laissé dans le code des commentaires qui commencent par `NMSE:` pour montrer où tout se branche. Le mieux est de commencer par `Partie.cs`.
+- **Il équipe à ta place.** Un clic choisit les technologies, leurs meilleurs modules et une bonne disposition, pour un vaisseau ou un multi-outil.
+- **Il améliore ce que tu as.** « Optimiser » garde tes technologies, passe leurs modules au meilleur rang et les replace. « Overdrive » installe tout ce qui peut l'être et met les statistiques au maximum.
+- **Il construit des vaisseaux et des multi-outils**, pièce par pièce, avec un aperçu 3D.
+- **Il change les noms, les classes et les statistiques** de tes vaisseaux, de tes multi-outils et de ton cargo.
+- **Il s'occupe de tes frégates.** Statistiques, traits, réparations, ou une nouvelle venue dans ta flotte.
+- **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
+- **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
+- **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.
+- **Il permet de revenir en arrière.** Chaque enregistrement est précédé d'une copie, que tu peux restaurer depuis la page Copies de sécurité.
+- **Il propose ses mises à jour**, et ne les installe qu'avec ton accord.
 
-## Ce qu'il sait faire
+![Les technologies d'un vaisseau après Overdrive](docs/equipement.png)
 
-- Équiper un vaisseau ou un multi-outil au mieux, en un clic.
-- Construire un vaisseau ou un multi-outil, avec un aperçu 3D.
-- Changer les noms, les classes et les statistiques des vaisseaux, outils, cargo et frégates.
-- Ajouter, déplacer et chercher des objets dans tous les inventaires.
+## Pour commencer
 
-## Installer
+1. Télécharge `Editeur-de-sauvegarde-NMS.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest) et décompresse-le dans un dossier à toi, comme Documents.
+2. Ferme le jeu, puis ouvre `EditeurSauvegardeNMS.exe`. Ta dernière sauvegarde s'ouvre.
+3. Change ce que tu veux, puis clique sur Enregistrer. Un résumé te montre tout avant l'écriture.
+4. Lance le jeu, charge cette sauvegarde et profite !
 
-1. Télécharge `Editeur-de-sauvegarde-NMS.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest).
-2. Décompresse-le dans un dossier à toi, par exemple dans Documents.
-3. Ferme le jeu, puis ouvre `EditeurSauvegardeNMS.exe`.
+Garde le dossier `donnees` à côté de l'application : il contient les icônes et les modèles 3D.
 
-Les versions suivantes sont proposées dans l'éditeur, et ne s'installent que si tu le demandes.
+## Est-ce sans risque ?
 
-## Tes sauvegardes
+**Windows peut afficher un avertissement la première fois.** L'outil n'est pas signé, car un certificat de signature se paie chaque année. Si tu l'as téléchargé depuis cette page, choisis *Informations complémentaires*, puis *Exécuter quand même*. Si tu préfères vérifier d'abord, tout le code est ici, et c'est GitHub qui en tire directement le fichier que tu télécharges.
 
-L'éditeur fait une copie de sécurité avant chaque enregistrement et refuse d'écrire si le jeu est ouvert. L'écran « Copies de sécurité » permet de revenir en arrière. Rien de ta partie n'est envoyé sur Internet.
+- **Ta sauvegarde est copiée avant chaque changement**, dans `Documents\Éditeur de sauvegarde NMS\Copies de sécurité`.
+- **Il n'enregistre rien pendant que le jeu tourne**, ni si le jeu a modifié le fichier entre-temps.
+- **Il vérifie son propre travail.** La nouvelle sauvegarde est relue avant de remplacer l'ancienne.
+- **Rien de ta partie n'est envoyé.** Il ne va sur Internet que pour chercher ses mises à jour sur GitHub.
+- **Pour le supprimer**, efface son dossier. Tes copies de sécurité restent dans Documents tant que tu ne les effaces pas.
 
-## Mon autre outil
+## Bon à savoir
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)**, un menu de réglages pour tes mods No Man's Sky : tu changes une valeur, tu enregistres, tu joues.
+- Il fonctionne avec la version Steam, sur Windows. Pour une autre plateforme, utilise NMSE, plus bas.
+- Les bases, les colonies, les compagnons et les étapes du voyage n'y sont pas. NMSE les gère aussi.
+- La sauvegarde ne dit pas toujours à quoi ressemble un vaisseau : certains n'ont pas d'aperçu 3D tant que tu n'as pas indiqué leurs pièces à l'éditeur.
+- L'outil est jeune. Si quelque chose te semble faux, [dis-le ici](https://github.com/clement669/nms-save-editor/issues).
+
+## Tu aimeras peut-être aussi
+
+**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)**, mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue.
+
+## Merci à NMSE
+
+Cet éditeur s'appuie sur le moteur open source de **[NMSE (No Man's Save Editor)](https://github.com/vectorcmdr/NMSE)**, de **vectorcmdr**. Lire et écrire correctement les sauvegardes de No Man's Sky, c'est le plus difficile, et ce travail est le sien. Un immense merci pour l'avoir fait, et pour l'avoir partagé. Ma version ajoute simplement des fonctionnalités et une interface graphique plus agréable selon moi.
+
+> **Un mot pour vectorcmdr :** sers-toi ! Inspire-toi de ce qui te plaît, reprends le code, intègre-le directement à NMSE et maintiens-le toi-même si tu le souhaites. J'en serais ravi, et tu n'as aucune obligation. J'ai laissé dans le code des commentaires qui commencent par `NMSE:` pour montrer où tout se branche. Le mieux est de commencer par `Partie.cs`.
 
 ## Licence
 
-L'éditeur est sous licence [AGPL v3](LICENSE), comme NMSE. L'auteur de NMSE précise que les parties de NMSE tirées du jeu par rétro-ingénierie ne sont pas couvertes par cette licence ; j'ai laissé de côté celles que j'ai pu identifier.
+© 2026 Clément Gagnot. L'éditeur est sous licence [AGPL v3](LICENSE), comme NMSE. L'auteur de NMSE précise que les parties de NMSE tirées du jeu par rétro-ingénierie ne sont pas couvertes par cette licence ; j'ai laissé de côté celles que j'ai pu identifier.
 
-No Man's Sky, ses icônes et ses modèles appartiennent à Hello Games. Ce projet n'est pas lié à Hello Games.
+---
+
+Projet non officiel, sans lien avec Hello Games. No Man's Sky, ses icônes et ses modèles appartiennent à Hello Games. Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.
