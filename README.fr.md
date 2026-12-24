@@ -8,6 +8,8 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 
 **[Télécharger la dernière version](https://github.com/clement669/nms-save-editor/releases/latest)** (Windows, version Steam du jeu, gratuit, sans installateur)
 
+**Compatible avec la dernière version de No Man's Sky** (7.16, *Holiday Expeditions 2026*), sur Steam.
+
 *Version d'essai. L'interface est en français pour l'instant, les autres langues arrivent ensuite.*
 
 ## Ce qu'il fait

@@ -8,6 +8,8 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 
 **[Download the latest version](https://github.com/clement669/nms-save-editor/releases/latest)** (Windows, Steam version of the game, free, no installer)
 
+**Compatible with the latest version of No Man's Sky** (7.16, *Holiday Expeditions 2026*), on Steam.
+
 *Early version. The interface is in French only for now; other languages are next.*
 
 ## What it does
