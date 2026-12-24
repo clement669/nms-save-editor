@@ -1,39 +1,10 @@
-name: Publier
-# Essaie chaque changement sous Windows. Publie une version quand le numéro change dans Editeur.csproj.
-on:
-  push:
-    branches: [main, 'essai/**']
-permissions:
-  contents: write
+name: Vraie mise à jour
+on: { push: { branches: ['essai/vraie-maj'] } }
+permissions: { contents: read }
 jobs:
-  publier:
+  essai:
     runs-on: windows-latest
-    timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - run: |
-          dotnet publish -c Release -r win-x64 -o pub
-          dotnet publish -c Release -r win-x64 -p:Version=9.9.9 -o suivante
-          for d in pub suivante; do cp LISEZMOI.md LICENSE $d/; done
-      - shell: pwsh
-        run: |
-          foreach ($d in 'pub','suivante') { Push-Location $d; tar -a -c -f "../$d.zip" EditeurSauvegardeNMS.exe LISEZMOI.md LICENSE donnees; Pop-Location }
-      - run: node essais/maj-windows.mjs pub suivante.zip fenetre captures
-      - run: node essais/maj-windows.mjs pub suivante.zip edge captures
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: captures, path: captures, retention-days: 7 }
-      - if: github.ref == 'refs/heads/main'
-        run: |
-          v=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Editeur.csproj)
-          if gh release view "v$v" >/dev/null 2>&1; then echo "Version $v déjà publiée"; exit 0; fi
-          mv pub.zip Editeur-de-sauvegarde-NMS.zip
-          awk -v h="## $v" '{sub(/\r$/,"")} $0==h{f=1;next} /^## /{f=0} f' NOUVEAUTES.md > notes.txt
-          gh release create "v$v" Editeur-de-sauvegarde-NMS.zip --title "Version $v" --notes-file notes.txt
+      - run: node essais/maj-reelle.mjs
