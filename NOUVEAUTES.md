@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.2.0
+
+- The editor now speaks English, German, Spanish (Spain and Latin America) and Portuguese (Portugal and Brazil), as well as French. It follows the language of Windows, and you can change it at the bottom of the menu. Item names are the game's own.
+- These translations haven't been proofread by native speakers. If a sentence sounds wrong, [tell me](https://github.com/clement669/nms-save-editor/issues).
+
+En français :
+
+- L'éditeur parle aussi anglais, allemand, espagnol (Espagne et Amérique latine) et portugais (Portugal et Brésil). Il suit la langue de Windows, et tu peux en changer en bas du menu. Les noms d'objets sont ceux du jeu.
+- Ces traductions n'ont pas été relues par des personnes dont c'est la langue. Si une phrase sonne faux, dis-le.
+
 ## 0.1.9
 
 - « Aperçu seulement » : indique les pièces d'un vaisseau pour voir son aperçu 3D sur sa page, sans changer ta sauvegarde.

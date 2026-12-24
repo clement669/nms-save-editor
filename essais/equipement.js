@@ -4,7 +4,7 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=r
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'eq-')),D=path.join(T,'st_1');fs.mkdirSync(D);
 for(const f of['save5.hg','mf_save5.hg']){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
 const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'copies'),'--sans-fenetre','--rester']),url=await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())));
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1440,height:960}}),err=[];p.on('pageerror',e=>err.push(e.message));
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({locale:"fr-FR",viewport:{width:1440,height:960}}),err=[];p.on('pageerror',e=>err.push(e.message));
 await p.addInitScript(()=>{const l=[];window.dit=[];window.recevoir=m=>l.forEach(f=>f({data:m}));(window.chrome??={}).webview={postMessage:m=>dit.push(m),addEventListener:(_,f)=>l.push(f)}});
 let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.screenshot({path:`/tmp/q-${n}.png`}),nav=k=>p.click(`#nav [data-p=${k}]`);
 // technologies qui affichent un rang sans être des modules

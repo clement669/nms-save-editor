@@ -140,3 +140,5 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 #top.propre{padding-right:0;gap:0;user-select:none;min-height:46px}#top.propre>*{margin-right:14px}#top.propre>.win{margin-right:0}
 #hship:not([hidden]){margin-top:16px}.btn.od{background:linear-gradient(100deg,#b3261e,#c96a00);color:#fff;border-color:transparent}.btn.od:hover{filter:brightness(1.1)}
 .idees{flex-basis:100%!important;font-size:14px}
+
+.lg{display:flex;align-items:center;gap:8px;padding:14px 12px 18px;color:#c9dcdc;font-size:14px}.lg select{flex:1;min-width:0;background:#1d4e53;color:#fff;border:1px solid #3a6a6e;border-radius:8px;padding:7px 8px;font:inherit}

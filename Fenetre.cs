@@ -53,7 +53,7 @@ static class Fenetre
         var travail = new Cadre(); SystemParametersInfoW(0x30, 0, ref travail, 0);
         double e = Math.Max(1, GetDpiForSystem() / 96.0); var (l0, h0, max) = Place();
         int l = Math.Min((int)(l0 * e), travail.D - travail.G), t = Math.Min((int)(h0 * e), travail.B - travail.H);
-        h = CreateWindowExW(0, "EditeurSauvegardeNMS", "Éditeur de sauvegarde", 0x00CF0000, travail.G + (travail.D - travail.G - l) / 2, travail.H + (travail.B - travail.H - t) / 2, l, t, 0, 0, instance, 0);
+        h = CreateWindowExW(0, "EditeurSauvegardeNMS", "NMS Save Editor", 0x00CF0000, travail.G + (travail.D - travail.G - l) / 2, travail.H + (travail.B - travail.H - t) / 2, l, t, 0, 0, instance, 0);
         if (h == 0) throw new InvalidOperationException("CreateWindowExW " + Marshal.GetLastWin32Error());
         agrandirAuDepart = max;
         int coins = 2; DwmSetWindowAttribute(h, 33, ref coins, 4); // angles arrondis (Windows 11)

@@ -4,18 +4,18 @@
 
 A graphical save editor for No Man's Sky. Equip your ship in one click, build a new one in 3D, find any item, save, play.
 
-![Building a ship, with its 3D preview](docs/construire.png)
+![Building a ship, with its 3D preview](docs/build.png)
 
 **[Download the latest version](https://github.com/clement669/nms-save-editor/releases/latest)** (Windows, Steam version of the game, free, no installer)
 
 **Compatible with the latest version of No Man's Sky** (7.16, *Holiday Expeditions 2026*), on Steam.
 
-*Early version. The interface is in French only for now; other languages are next.*
+*Early version. Available in English, French, German, Spanish and Portuguese. More languages are on the way.*
 
 ## What it does
 
 - **Equips for you.** One click picks the technologies, their best modules and a good layout, for a ship or a multi-tool.
-- **Improves what you have.** *Optimiser* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
+- **Improves what you have.** *Optimize* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
 - **Builds ships and multi-tools**, piece by piece, with a 3D preview.
 - **Changes names, classes and stats** of your ships, multi-tools and freighter.
 - **Looks after your frigates.** Stats, traits, repairs, or a brand new one for your fleet.
@@ -25,13 +25,13 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Lets you go back.** Every save is backed up first, and you can restore it from the backups page.
 - **Offers its own updates**, and installs them only when you say yes.
 
-![A ship's technologies after Overdrive](docs/equipement.png)
+![A ship's technologies after Overdrive](docs/equipment.png)
 
 ## Getting started
 
 1. Download `Editeur-de-sauvegarde-NMS.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
 2. Close the game, then open `EditeurSauvegardeNMS.exe`. Your latest save opens.
-3. Change what you like, then click *Enregistrer* (Save). A summary shows you everything before it is written.
+3. Change what you like, then click *Save*. A summary shows you everything before it is written.
 4. Launch the game, load that save and enjoy!
 
 Keep the `donnees` folder next to the application: it holds the icons and the 3D models.
@@ -51,6 +51,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 - It works with the Steam version on Windows. For another platform, use NMSE, below.
 - Bases, settlements, companions and milestones aren't in it. NMSE does those too.
 - The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
+- It follows the language of Windows. You can pick another one at the bottom of the menu. The translations haven't been proofread by native speakers yet, so corrections are welcome.
 - The tool is young. If something looks wrong, [tell me here](https://github.com/clement669/nms-save-editor/issues).
 
 ## You may also like

@@ -5,7 +5,7 @@ const T=fs.mkdtempSync(path.join(os.tmpdir(),'ed-')),D=path.join(T,'st_1'),C=pat
 for(const f of['save5.hg','mf_save5.hg']){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
 const dll=path.join(__dirname,'../bin/Debug/net10.0/EditeurSauvegardeNMS.dll'),app=process.env.APPLI,s=spawn(app||'/home/user/dotnet/dotnet',[...(app?[]:[dll]),'--dossier',D,'--copies',C,'--sans-fenetre','--rester']);
 const url=await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())));
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1440,height:960}}),err=[];
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({locale:"fr-FR",viewport:{width:1440,height:960}}),err=[];
 p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
 const seul=process.argv[3];let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.screenshot({path:`/tmp/e-${n}.png`}),empr=()=>fs.readFileSync(path.join(D,'save5.hg')).toString('base64');
 const enreg=async()=>{await p.click('[data-a=revoir]');await p.waitForSelector('dialog[open]');const t=await p.innerText('dialog');await p.click('[data-a=ecrire]');await p.waitForFunction(()=>!document.getElementById('dlg').open||/Rien|relue/.test(document.getElementById('dt').textContent),null,{timeout:30000});return t};

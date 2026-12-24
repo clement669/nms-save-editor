@@ -124,6 +124,15 @@ app.MapPost("/api/apercus", async (HttpRequest r) =>
     lock (verrou) { var l = Vues(); l[graine] = pieces; Directory.CreateDirectory(Path.GetDirectoryName(vues)!); File.WriteAllText(vues, EnJson(l)); return Json(EnJson(l)); }
 });
 // La page garde cette connexion ouverte : quand la fenêtre se ferme, l'éditeur s'arrête.
+// Langue choisie par le joueur. Vide : la page prend celle de Windows.
+string langue = Path.Combine(Path.GetDirectoryName(vues)!, "langue.txt");
+app.MapGet("/api/langue", () => Json("{\"langue\":" + Texte(File.Exists(langue) ? File.ReadAllText(langue).Trim() : "") + "}"));
+app.MapPost("/api/langue", async (HttpRequest r) =>
+{
+    using var q = await JsonDocument.ParseAsync(r.Body); string l = q.RootElement.GetProperty("langue").GetString() ?? "";
+    if (!System.Text.RegularExpressions.Regex.IsMatch(l, "^[a-z]{2}(-[A-Z0-9]{2,3})?$")) throw new Refus("Langue inconnue.");
+    Directory.CreateDirectory(Path.GetDirectoryName(langue)!); File.WriteAllText(langue, l); return Json("{}");
+});
 app.MapGet("/api/version", async () =>
 {
     var m = await MiseAJour.Chercher();

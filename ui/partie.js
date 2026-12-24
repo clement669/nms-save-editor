@@ -1,4 +1,29 @@
 /* L'état de la partie : lecture des données envoyées par l'éditeur, puis liste des changements à enregistrer. */
+/* Langues. Le français écrit dans le code sert de clé : $t`${n} cases libres` cherche « {0} cases libres » dans langues/<code>.json.
+   Un texte absent reste en français, et son nom va dans MANQUE pour que les essais le signalent. */
+/* NMSE: item names come from your lang files, thank you for those too. */
+let LG='fr',DICO={};const MANQUE=window.MANQUE=new Set;
+const LANGUES={'de-DE':'Deutsch','en-GB':'English (UK)','en-US':'English (US)','es-ES':'Español (España)','es-419':'Español (Latinoamérica)','fr':'Français','pt-BR':'Português (Brasil)','pt-PT':'Português (Portugal)'};
+function $t(s,...a){const k=Array.isArray(s)?s.map((x,i)=>x+(i<a.length?'{'+i+'}':'')).join(''):s;if(!k)return k;
+  const r=LG==='fr'?k:DICO[k]??(MANQUE.add(k),k);return a.length?r.replace(/\{(\d)\}/g,(_,i)=>a[i]):r}
+/* Message venu de l'éditeur : texte exact, ou texte à trous. Les refus techniques, rares, restent en français derrière une phrase traduite. */
+function $m(m){if(LG==='fr'||!m)return m;m=m.replace(/'/g,'’');if(DICO[m])return DICO[m];
+  for(const k in DICO)if(k.includes('{0}')&&k.startsWith('L’écr')|k.startsWith('Windows n’a')|k.startsWith('GitHub ne')|k.startsWith('Ce fichier n’a')){const [a,z]=k.split('{0}');if(m.startsWith(a)&&m.endsWith(z))return DICO[k].replace('{0}',m.slice(a.length,m.length-z.length))}
+  return $t`L’éditeur a refusé la demande.`+' ('+m+')'}
+const bas=s=>LG.startsWith('de')?s:s.toLocaleLowerCase(LG),anonyme=g=>$t`${$t(g)} sans nom`;
+/* Au premier lancement, la langue de Windows si elle est disponible, sinon l'anglais. */
+function devinerLangue(l=navigator.language){if(LANGUES[l])return l;const [a,b]=l.split('-');return{fr:'fr',de:'de-DE',es:b&&b!=='ES'?'es-419':'es-ES',pt:'pt-PT',en:b==='US'?'en-US':'en-GB'}[a]||'en-GB'}
+async function chargerLangue(code){
+  LG=LANGUES[code]?code:devinerLangue();document.documentElement.lang=LG;if(LG==='fr')return;
+  const j=await fetch('langues/'+LG+'.json').then(r=>r.json());DICO=j.ui;
+  Object.keys(CAT).forEach((id,i)=>{if(j.noms[i])CAT[id][0]=j.noms[i]});
+  for(const g in DON.familles){const f=DON.familles[g];f.n=CAT[f.core[0]]?.[0]||f.n}
+  for(const id in j.traits)if(DON.fregates.traits[id])DON.fregates.traits[id][0]=j.traits[id];
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),fixe=s=>s.replace(/\S[\s\S]*\S/,x=>$t(x));
+  while(w.nextNode()){const n=w.currentNode;if(/[a-zà-ÿ]{2}/i.test(n.data)&&n.parentNode.tagName!=='SCRIPT')n.data=fixe(n.data)}
+  document.querySelectorAll('[aria-label],[title],[placeholder]').forEach(e=>['aria-label','title','placeholder'].forEach(a=>{if(e.hasAttribute(a))e.setAttribute(a,$t(e.getAttribute(a)))}));
+  document.title=$t(document.title);
+}
 let CAT={},DON={};
 const RANGS='CBAS';
 const genre=(t,f)=>(t.find(([k])=>f.toUpperCase().split('/').slice(-2).join('/').includes(k))||[,'Modèle inconnu'])[1];
@@ -43,23 +68,23 @@ function lire(d){
   const lieu=(sec,k,i,nom,sans,sous,c,st,inv,plus)=>{inv=inv.filter(Boolean);if(inv.length)L.push({sec,k,i,nom,sans,sous,c,st,fam:TYPES[sous]||'',inv,...plus})};
   const cl=x=>RANGS.includes(x?.Class?.InventoryClass)?x.Class.InventoryClass:'';
   const st=x=>Object.fromEntries((x?.BaseStatValues||[]).map(s=>[String(s.BaseStatID).replace('^',''),s.Value]).filter(([k])=>STATS[k]));
-  lieu('Exocombinaison','',0,'Exocombinaison','','','',{},[inventaire(P.Inventory,'Inventory','Soute'),inventaire(P.Inventory_TechOnly,'Inventory_TechOnly','Technologies',['Suit']),inventaire(P.Inventory_Cargo,'Inventory_Cargo','Cargaison')]);
-  P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu('Multi-outils','tool',i,t.Name||'',g+' sans nom',g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,'Technologies',['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
+  lieu($t`Exocombinaison`,'',0,$t`Exocombinaison`,'','','',{},[inventaire(P.Inventory,'Inventory',$t`Soute`),inventaire(P.Inventory_TechOnly,'Inventory_TechOnly',$t`Technologies`,['Suit']),inventaire(P.Inventory_Cargo,'Inventory_Cargo',$t`Cargaison`)]);
+  P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu($t`Multi-outils`,'tool',i,t.Name||'',anonyme(g),g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,$t`Technologies`,['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
     const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
-    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')],COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{})});
-  if(P.CurrentFreighter?.Filename)lieu('Cargo et coffres','cargo',0,P.PlayerFreighterName||'','Cargo sans nom','Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory','Soute'),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly','Technologies',['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo','Cargaison')],{fam:'Freighter'});
-  const coffre=(k,n)=>lieu('Cargo et coffres','',0,n,'','Rangement','',{},[inventaire(P[k],k,'Contenu')]);
-  for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory','Coffre '+(i-1));
-  coffre('CookingIngredientsInventory','Ingrédients de cuisine');coffre('FishPlatformInventory','Plateforme de pêche');coffre('CorvetteStorageInventory','Pièces de corvette');coffre('ChestMagicInventory','Coffre spécial 1');coffre('ChestMagic2Inventory','Coffre spécial 2');
+    lieu($t`Vaisseaux`,'ship',i,s.Name||'',anonyme(g),g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,cats),inventaire(s.Inventory,o+'Inventory',$t`Soute`),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo',$t`Cargaison`)],COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{})});
+  if(P.CurrentFreighter?.Filename)lieu($t`Cargo et coffres`,'cargo',0,P.PlayerFreighterName||'',$t`Cargo sans nom`,'Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory',$t`Soute`),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly',$t`Technologies`,['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo',$t`Cargaison`)],{fam:'Freighter'});
+  const coffre=(k,n)=>lieu($t`Cargo et coffres`,'',0,n,'','Rangement','',{},[inventaire(P[k],k,$t`Contenu`)]);
+  for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory',`${$t`Coffre`} `+(i-1));
+  coffre('CookingIngredientsInventory',$t`Ingrédients de cuisine`);coffre('FishPlatformInventory',$t`Plateforme de pêche`);coffre('CorvetteStorageInventory',$t`Pièces de corvette`);coffre('ChestMagicInventory',$t`Coffre spécial 1`);coffre('ChestMagic2Inventory',$t`Coffre spécial 2`);
   const VE={0:'Roamer',1:'Nomade',2:'Colosse',3:'Pèlerin',5:'Nautilon',6:'Minotaure'},VC={2:['Exocraft','AllVehicles','Colossus'],5:['Submarine','AllVehicles'],6:['Mech','AllVehicles']};
-  (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu('Véhicules','veh',i,v.Name||'',VE[i],v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory','Soute')])});
+  (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu($t`Véhicules`,'veh',i,v.Name||'',$t(VE[i]),v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory',$t`Soute`)])});
   return{nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0,etat:{L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
 }
 
 const nomDe=l=>l.nom||l.sans,/* Deux vaisseaux sans nom se confondraient : on ajoute alors leur rang dans la liste. */
-  rang=(l,L)=>{const m=L.filter(x=>x.k===l.k);if(!m.some(x=>x!==l&&nomDe(x)===nomDe(l)))return'';const n=m.indexOf(l)+1;return` (${n===1?'1er':n+'e'} ${{ship:'vaisseau',tool:'outil'}[l.k]||'de la liste'})`},
-  nomLong=(l,v,L)=>nomDe(l)+rang(l,L)+(l.inv.length>1?', '+v.nom.toLowerCase():''),obj=id=>CAT[id]||[id,-1,0,'?',1,0,'',''];
+  rang=(l,L)=>{const m=L.filter(x=>x.k===l.k);if(!m.some(x=>x!==l&&nomDe(x)===nomDe(l)))return'';const n=m.indexOf(l)+1;return` (${$t`n° ${n}`})`},
+  nomLong=(l,v,L)=>nomDe(l)+rang(l,L)+(l.inv.length>1?', '+bas(v.nom):''),obj=id=>CAT[id]||[id,-1,0,'?',1,0,'',''];
 // Quantité maximale d'une pile : les règles du jeu, identiques à celles de l'éditeur (Objet.Maximum).
 const FOIS={Default:5,Freighter:20,FreighterCargo:20,Chest:20,BaseCapsule:100,UIPopup:1,SeasonTransfer:20};
 const maxi=(id,g)=>{const x=obj(id);return x[3]==='S'?9999:Math.max(1,Math.min(9999,x[4]*(FOIS[g]??10)))};
@@ -72,15 +97,15 @@ function classer(l,c,fam=l.fam){
 }
 /* Un outil tout neuf, vide : 60 cases ouvertes et les caractéristiques maximales de sa classe. */
 function outilNeuf(i,nom,c,fam,look){
-  const n=60,l={sec:'Multi-outils',k:'tool',i,nom,sans:MODELES[look.modele][1]+' sans nom',sous:MODELES[look.modele][1],c,st:{WEAPON_DAMAGE:0,WEAPON_MINING:0,WEAPON_SCAN:0},fam,look,creation:true,
-    inv:[{ou:`Multitools.${i}.Store`,nom:'Technologies',t:true,cats:['Weapon'],w:10,h:6,g:'Default',a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}]};
+  const n=60,l={sec:$t`Multi-outils`,k:'tool',i,nom,sans:anonyme(MODELES[look.modele][1]),sous:MODELES[look.modele][1],c,st:{WEAPON_DAMAGE:0,WEAPON_MINING:0,WEAPON_SCAN:0},fam,look,creation:true,
+    inv:[{ou:`Multitools.${i}.Store`,nom:$t`Technologies`,t:true,cats:['Weapon'],w:10,h:6,g:'Default',a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}]};
   for(const [k,,b] of limites(l))l.st[k]=b??0;return l;
 }
 /* Frégates. Les statistiques enregistrées comptent déjà l'effet des traits : changer un trait les change aussi. */
 const TYPEF={Combat:'Combat',Exploration:'Exploration',Mining:'Industrie',Diplomacy:'Commerce',Support:'Soutien',Pirate:'Pirate',Normandy:'Reconnaissance furtive',DeepSpace:'Organique unique',DeepSpaceCommon:'Organique',GhostShip:'Frégate maudite',Swarm:'Essaim'};
-const RACEF={Traders:'Gek',Warriors:'Vy’keen',Explorers:'Korvax'},STATF=['Combat','Exploration','Industrie','Commerce','Coût par distorsion'],nomF=f=>f.nom||'Frégate '+(f.i+1);
+const RACEF={Traders:'Gek',Warriors:'Vy’keen',Explorers:'Korvax'},STATF=['Combat','Exploration','Industrie','Commerce','Coût par distorsion'],nomF=f=>f.nom||`${$t`Frégate`} `+(f.i+1);
 const trait=id=>DON.fregates.traits[id];
-const effetT=t=>{const [,s,v]=t,n=(v>0?'+':'−')+Math.abs(v);return s<4?`${n} ${STATF[s].toLowerCase()}`:s===4?`${n} coût par distorsion`:s===5?`−${v} coût en carburant`:s===6?`−${v} % de durée`:['récompenses plus grandes','réparation','moins de dégâts','furtivité'][s-7]};
+const effetT=t=>{const [,s,v]=t,n=(v>0?'+':'−')+Math.abs(v);return s<4?`${n} ${bas($t(STATF[s]))}`:s===4?$t`${n} coût par distorsion`:s===5?$t`−${v} coût en carburant`:s===6?$t`−${v} % de durée`:[$t`récompenses plus grandes`,$t`réparation`,$t`moins de dégâts`,$t`furtivité`][s-7]};
 const classeF=tr=>{const n=tr.reduce((a,x)=>a+(!x?0:trait(x)?.[3]===0?-1:1),0);return n>=5?'S':n===4?'A':n===3?'B':'C'};
 function changerTrait(f,k,id){for(const [x,s] of [[f.tr[k],-1],[id,1]]){const t=trait(x);if(t)f.st[t[1]]+=s*t[2]}f.tr[k]=id;f.c=classeF(f.tr);const {min,max}=DON.fregates;f.st=f.st.map(x=>Math.max(min,Math.min(max,x)))}
 /* Traits que le jeu peut proposer à ce type, et les quatre meilleurs : la spécialité d'abord, puis la durée d'expédition. */
@@ -102,12 +127,12 @@ function changements(A,B){
   const partis=new Map;B.L.forEach(l=>l.inv.forEach(v=>v.a.forEach(s=>{if(s?.dou)partis.set(s.dou+'/'+s.de,v.ou)})));
   B.L.forEach(l=>{
     const neuf=l.creation,o=neuf?outilNeuf(l.i,'',l.c,l.fam,l.look):avant.get(cleLieu(l)),t=[],c={};if(o===l)return;
-    if(neuf){ordres.push({quoi:'nouvelOutil',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st,apparence:envoi(l.look)});t.push(`Nouvel outil ajouté à ta collection : ${l.sous}, classe ${l.c}`)}else{
-    if(l.nom!==o.nom){c.nom=l.nom;t.push(`Nouveau nom, au lieu de « ${nomDe(o)} »`)}
-    if(l.c!==o.c){c.classe=l.c;t.push(`Classe ${o.c||'inconnue'} → ${l.c}`)}
-    for(const k in l.st)if(l.st[k]!==o.st[k]){(c.stats??={})[k]=l.st[k];t.push(`${STATS[k]} : ${nb1(o.st[k])} % → ${nb1(l.st[k])} %`)}
-    if(l.k==='ship'&&l.look&&l.look.pieces+''!==o.look.pieces+''){c.pieces=l.look.pieces;t.push(l.look.pieces.length?'Nouvelle forme : '+lirePieces(COQUES[l.sous],l.look.pieces).map((j,k)=>obj(DON.pieces[COQUES[l.sous]][k][j])[0]).join(', '):'Pièces effacées, forme tirée du numéro')}
-    if(l.k!=='ship'&&l.look&&JSON.stringify(l.look)!==JSON.stringify(o.look)){c.apparence=envoi(l.look);t.push(l.sous!==o.sous?`Modèle ${o.sous} → ${l.sous}`:'Nouvelle apparence')}
+    if(neuf){ordres.push({quoi:'nouvelOutil',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st,apparence:envoi(l.look)});t.push($t`Nouvel outil ajouté à ta collection : ${$t(l.sous)}, classe ${l.c}`)}else{
+    if(l.nom!==o.nom){c.nom=l.nom;t.push($t`Nouveau nom, au lieu de « ${nomDe(o)} »`)}
+    if(l.c!==o.c){c.classe=l.c;t.push($t`Classe ${o.c||'inconnue'} → ${l.c}`)}
+    for(const k in l.st)if(l.st[k]!==o.st[k]){(c.stats??={})[k]=l.st[k];t.push(`${$t(STATS[k])} : ${nb1(o.st[k])} % → ${nb1(l.st[k])} %`)}
+    if(l.k==='ship'&&l.look&&l.look.pieces+''!==o.look.pieces+''){c.pieces=l.look.pieces;t.push(l.look.pieces.length?`${$t`Nouvelle forme :`} `+lirePieces(COQUES[l.sous],l.look.pieces).map((j,k)=>obj(DON.pieces[COQUES[l.sous]][k][j])[0]).join(', '):$t`Pièces effacées, forme tirée du numéro`)}
+    if(l.k!=='ship'&&l.look&&JSON.stringify(l.look)!==JSON.stringify(o.look)){c.apparence=envoi(l.look);t.push(l.sous!==o.sous?$t`Modèle ${$t(o.sous)} → ${$t(l.sous)}`:$t`Nouvelle apparence`)}
     if(Object.keys(c).length)ordres.push({quoi:{tool:'outil',ship:'vaisseau',cargo:'cargo',veh:'vehicule'}[l.k],...(l.k==='cargo'?{}:{i:l.i}),...c});}
     l.inv.forEach((v,m)=>{const u=o.inv[m];if(v===u||JSON.stringify(v)===JSON.stringify(u))return;
       const xy=(i,w=v.w)=>[i%w,i/w|0],liste=f=>v.on.flatMap((_,i)=>f(i)?[xy(i)]:[]);
@@ -115,24 +140,24 @@ function changements(A,B){
         objets:v.a.flatMap((s,i)=>s?[s.de!=null?{de:s.de,...(s.dou?{dou:s.dou}:{}),en:xy(i),...(s.q!==origine(s,v).q?{q:s.q}:{})}:{id:s.id,en:xy(i),...(s.q!=null?{q:s.q}:{})}]:[])});
       const p=l.inv.length>1?v.nom+' : ':'',av=new Map(u.a.flatMap((s,i)=>s?[[s.de,[s,xy(i,u.w)+'']]]:[])),plus=[],q=[],recus=new Map,envois=new Map,range=(M,k,s)=>M.has(k)?M.get(k).push(s):M.set(k,[s]);let bouge=0;
       v.a.forEach((s,i)=>{if(!s)return;if(s.de==null)return plus.push(s);if(s.dou)return range(recus,s.dou,s);const [x,e]=av.get(s.de);av.delete(s.de);if(xy(i)+''!==e)bouge++;if(x.q!==s.q)q.push(`${obj(s.id)[0]} ${nb(x.q)} → ${nb(s.q)}`)});
-      const nommer=l=>{const m=new Map;l.forEach(s=>{const n=obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')+(s.q>1?' × '+nb(s.q):'');m.set(n,(m.get(n)||0)+1)});return[...m].map(([n,k])=>n+(k>1?` (${k} fois)`:'')).join(', ')};
+      const nommer=l=>{const m=new Map;l.forEach(s=>{const n=obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')+(s.q>1?' × '+nb(s.q):'');m.set(n,(m.get(n)||0)+1)});return[...m].map(([n,k])=>n+(k>1?` ${$t`(${k} fois)`}`:'')).join(', ')};
       const moins=[...av.values()].map(x=>x[0]).filter(s=>{const w=partis.get(v.ou+'/'+s.de);if(w)range(envois,w,s);return!w});
-      for(const [w,l] of recus)t.push(`${p}reçu de ${lieux.get(w).n} : ${nommer(l)}`);for(const [w,l] of envois)t.push(`${p}envoyé vers ${lieux.get(w).n} : ${nommer(l)}`);
-      if(plus.length)t.push(p+'ajout de '+nommer(plus));if(moins.length)t.push(p+'retrait de '+nommer(moins));if(q.length)t.push(p+'quantités : '+q.join(', '));if(bouge)t.push(p+bouge+(bouge>1?' objets déplacés':' objet déplacé'));
-      if(v.w!==u.w||v.h!==u.h)t.push(`${p}taille ${u.w} × ${u.h} → ${v.w} × ${v.h}`);
+      for(const [w,l] of recus)t.push($t`${p}reçu de ${lieux.get(w).n} : ${nommer(l)}`);for(const [w,l] of envois)t.push($t`${p}envoyé vers ${lieux.get(w).n} : ${nommer(l)}`);
+      if(plus.length)t.push(p+`${$t`ajout de`} `+nommer(plus));if(moins.length)t.push(p+`${$t`retrait de`} `+nommer(moins));if(q.length)t.push(p+`${$t`quantités :`} `+q.join(', '));if(bouge)t.push(p+bouge+(bouge>1?` ${$t`objets déplacés`}`:` ${$t`objet déplacé`}`));
+      if(v.w!==u.w||v.h!==u.h)t.push($t`${p}taille ${u.w} × ${u.h} → ${v.w} × ${v.h}`);
       const dif=(k,oui,non)=>{const a=v[k].filter(Boolean).length,b=u[k].filter(Boolean).length;if(a!==b)t.push(`${p}${b} → ${a} ${oui}`);else if(v[k].some((x,i)=>x!==(u.w===v.w&&u[k][i])))t.push(p+non)};
-      dif('on','cases ouvertes','cases ouvertes modifiées');dif('sup','cases surchargées','cases surchargées déplacées')});
+      dif('on',$t`cases ouvertes`,$t`cases ouvertes modifiées`);dif('sup',$t`cases surchargées`,$t`cases surchargées déplacées`)});
     if(t.length)texte.push([nomDe(l)+rang(l,B.L),t]);
   });
-  B.F.forEach(f=>{const o=A.F[f.i],t=[],c={};if(!o){ordres.push({quoi:'nouvelleFregate',type:f.type,race:f.race,graine:f.graine,classe:f.c,stats:f.st,traits:f.tr,...(f.nom?{nom:f.nom}:{})});texte.push([nomF(f),[`Nouvelle frégate dans ta flotte : ${TYPEF[f.type]}, classe ${f.c}`]]);return}
-    if(f.nom!==o.nom){c.nom=f.nom;t.push(`Nouveau nom, au lieu de « ${nomF(o)} »`)}if(f.c!==o.c){c.classe=f.c;t.push(`Classe ${o.c} → ${f.c}`)}
-    if(f.st+''!==o.st+''){c.stats=f.st;f.st.forEach((x,k)=>{if(k<5&&x!==o.st[k])t.push(`${STATF[k]} : ${o.st[k]} → ${x}`)})}
-    if(f.tr+''!==o.tr+''){c.traits=f.tr;f.tr.forEach((x,k)=>{if(x!==o.tr[k])t.push(`Trait : ${trait(o.tr[k])?.[0]||'aucun'} → ${trait(x)?.[0]||'aucun'}`)})}
-    if(f.abime!==o.abime){c.reparer=true;t.push('Frégate réparée')}
+  B.F.forEach(f=>{const o=A.F[f.i],t=[],c={};if(!o){ordres.push({quoi:'nouvelleFregate',type:f.type,race:f.race,graine:f.graine,classe:f.c,stats:f.st,traits:f.tr,...(f.nom?{nom:f.nom}:{})});texte.push([nomF(f),[$t`Nouvelle frégate dans ta flotte : ${$t(TYPEF[f.type])}, classe ${f.c}`]]);return}
+    if(f.nom!==o.nom){c.nom=f.nom;t.push($t`Nouveau nom, au lieu de « ${nomF(o)} »`)}if(f.c!==o.c){c.classe=f.c;t.push($t`Classe ${o.c} → ${f.c}`)}
+    if(f.st+''!==o.st+''){c.stats=f.st;f.st.forEach((x,k)=>{if(k<5&&x!==o.st[k])t.push(`${$t(STATF[k])} : ${o.st[k]} → ${x}`)})}
+    if(f.tr+''!==o.tr+''){c.traits=f.tr;f.tr.forEach((x,k)=>{if(x!==o.tr[k])t.push($t`Trait : ${trait(o.tr[k])?.[0]||'aucun'} → ${trait(x)?.[0]||'aucun'}`)})}
+    if(f.abime!==o.abime){c.reparer=true;t.push($t`Frégate réparée`)}
     if(t.length){ordres.push({quoi:'fregate',i:f.i,...c});texte.push([nomF(f),t])}});
   const nomI=(S,k,i)=>nomDe(S.L.find(l=>l.k===k&&l.i===i)||{nom:'?'});
-  if(A.cur!==B.cur){ordres.push({quoi:'vaisseauActuel',i:B.cur});texte.push(['Vaisseau actuel',[nomI(A,'ship',A.cur)+' → '+nomI(B,'ship',B.cur)]])}
-  if(A.tcur!==B.tcur){ordres.push({quoi:'outilActuel',i:B.tcur});texte.push(['Outil actuel',[nomI(A,'tool',A.tcur)+' → '+nomI(B,'tool',B.tcur)]])}
+  if(A.cur!==B.cur){ordres.push({quoi:'vaisseauActuel',i:B.cur});texte.push([$t`Vaisseau actuel`,[nomI(A,'ship',A.cur)+' → '+nomI(B,'ship',B.cur)]])}
+  if(A.tcur!==B.tcur){ordres.push({quoi:'outilActuel',i:B.tcur});texte.push([$t`Outil actuel`,[nomI(A,'tool',A.tcur)+' → '+nomI(B,'tool',B.tcur)]])}
   return{ordres,texte};
 }
-const nb=n=>Math.round(n).toLocaleString('fr'),nb1=n=>n.toLocaleString('fr',{maximumFractionDigits:1});
+const nb=n=>Math.round(n).toLocaleString(LG),nb1=n=>n.toLocaleString(LG,{maximumFractionDigits:1});

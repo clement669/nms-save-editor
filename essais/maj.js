@@ -14,7 +14,7 @@ const g=http.createServer((q,r)=>{vus.push(q.url+' '+q.headers['user-agent']);co
 await new Promise(r=>g.listen(0,'127.0.0.1',r));
 const s=spawn(path.join(A,exe),['--dossier',D,'--copies',path.join(T,'copies'),'--sans-fenetre'],{env:{...process.env,EDITEUR_ESSAI_MAJ:'http://127.0.0.1:'+g.address().port}}),url=await new Promise(r=>s.stdout.once('data',d=>r(String(d).trim())));
 let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},h=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),etat=()=>['LISEZMOI.md',exe,...fs.readdirSync(A+'/donnees').map(f=>'donnees/'+f)].filter(f=>fs.existsSync(path.join(A,f))).map(f=>f+h(path.join(A,f))).join();
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1440,height:960}}),err=[];p.on('pageerror',e=>err.push(e.message));
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({locale:"fr-FR",viewport:{width:1440,height:960}}),err=[];p.on('pageerror',e=>err.push(e.message));
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');await p.click('#nav [data-p=version]');await p.waitForSelector('text=est à jour');ok('rien de publié : à jour',true);
 const init=etat(),chercher=async m=>{mode=m;const b=p.locator('[data-a=chercherMaj]');if(await b.count())await b.click();else{await p.reload();await p.waitForSelector('body.ouvert');await p.click('#nav [data-p=version]')}await p.waitForFunction(()=>!/Recherche en cours/.test(document.getElementById('vers_c').textContent))};
