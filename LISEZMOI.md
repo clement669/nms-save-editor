@@ -1,4 +1,4 @@
-# Éditeur de sauvegarde pour No Man's Sky (essai 0.1.8)
+# Éditeur de sauvegarde pour No Man's Sky (essai 0.1.9)
 
 Pour la version Steam sur Windows. Double-clique sur `EditeurSauvegardeNMS.exe` : la partie la plus récente s'ouvre.
 

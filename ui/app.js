@@ -32,7 +32,7 @@ function bloquer(t,p){document.body.classList.remove('ouvert');$('sv').hidden=$(
 async function demarrer(){
   $('re').hidden=true;$('at').textContent='Ouverture de ta partie';$('ap').textContent='';
   try{
-    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));preparerFamilles();options()}
+    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));VUES=await api('apercus').catch(()=>({}));preparerFamilles();options()}
     const j=await lister();
     if(!j.dossiers)return bloquer('Aucune sauvegarde trouvée','Le dossier des sauvegardes de No Man’s Sky (version Steam) n’existe pas sur ce PC.');
     if(!parties.length)return bloquer('Aucune sauvegarde trouvée','Le dossier des sauvegardes est vide. Lance le jeu et enregistre une partie, puis réessaie.');
@@ -101,9 +101,9 @@ function dLieu(){
 /* Aperçu 3D en tête de page, seulement quand la sauvegarde dit quelles pièces montrer. */
 const formable=l=>l.k==='ship'?!!COQUES[l.sous]:l.k==='tool'&&!!l.look.modele;
 function dHero(l){
-  const ty=l.k==='ship'?COQUES[l.sous]:'',r=ty&&l.look.pieces.length?lirePieces(ty,l.look.pieces):null,ids=r&&r.map((j,k)=>DON.pieces[ty][k][j]),outil=l.k==='tool'&&l.look.modele&&!VARIE.includes(l.look.modele)&&(l.look.modele!=='staff'||l.look.pieces.length);
+  const ty=l.k==='ship'?COQUES[l.sous]:'',r=ty&&connues(l).length?lirePieces(ty,connues(l)):null,ids=r&&r.map((j,k)=>DON.pieces[ty][k][j]),dit=ids&&!l.look.pieces.length,outil=l.k==='tool'&&l.look.modele&&!VARIE.includes(l.look.modele)&&(l.look.modele!=='staff'||l.look.pieces.length);
   $('hship').hidden=!ids&&!outil;if($('hship').hidden)return;
-  $('hnom').innerHTML=`<p>${esc(ids?ids.map(x=>obj(x)[0]).join(', '):l.look.modele==='staff'?piecesBaton(l.look).map(x=>obj(x)[0]).join(', '):l.sous)}</p>`;
+  $('hnom').innerHTML=`<p>${esc(ids?ids.map(x=>obj(x)[0]).join(', ')+(dit?'. Pièces indiquées par toi, couleurs supposées.':''):l.look.modele==='staff'?piecesBaton(l.look).map(x=>obj(x)[0]).join(', '):l.sous)}</p>`;
   if(ids)view3d($('hero3d'),ty,ids,l.look.teintes);else view3d($('hero3d'),l.look.modele,{pick:choixPieces(l.look),graine:l.look.graine});
 }
 function dGrille(){
@@ -209,6 +209,8 @@ const TY={Fighter:['Chasseur',['Fuselage','Propulseur','Ailes']],Dropship:['Tran
 window.DATA={get ships(){return DON.pieces}};
 const pieces=()=>DON.pieces[B.ty].map((l,i)=>l[B.p[i]]),court=n=>n.replace(/^(Fuselage|Cockpit|Coque|Ailes?|Voile solaire|Moteurs?)\s+(de |en (?=[a-z]{2}))?/,'').replace(/\ben ([a-z])\b/i,(_,c)=>'en '+c.toUpperCase()).replace(/^./,c=>c.toUpperCase());
 const coques=()=>S.L.filter(l=>l.k==='ship'&&COQUES[l.sous]),coqueVisee=()=>B.dest[0]==='s'?coques().find(l=>'s'+l.i===B.dest):null;
+/* Aile de chasseur, avec ou sans l'aileron central quand le jeu a les deux. */
+const ailette=oui=>{const F=DON.pieces.Fighter[2],n=F[B.p[2]].replace(/_FI$/,'');B.p[2]=Math.max(F.indexOf(n),oui?F.indexOf(n+'_FI'):-1)};
 const soutes=()=>S.L.flatMap((l,i)=>l.inv.flatMap((v,o)=>v.t||v.fige?[]:[{k:i+'.'+o,l,v,n:nomDe(l)+rang(l,S.L)+(l.inv.length>2||v.nom==='Cargaison'?', '+v.nom.toLowerCase():''),libre:v.a.filter((s,j)=>!s&&v.on[j]).length}])).filter(x=>x.v.on.some(Boolean));
 function dBuild(){
   const cv=coqueVisee();if(cv&&COQUES[cv.sous]!==B.ty)B.dest='';const cible=coqueVisee(),sci=B.ty==='Scientific',p=pieces().map(obj),memes=sci&&B.p[1]===B.p[2],D=soutes();
@@ -216,12 +218,13 @@ function dBuild(){
   $('types').innerHTML=Object.entries(TY).map(([k,[n]])=>`<button data-ty="${k}" aria-pressed="${k===B.ty}">${n}</button>`).join('');
   $('names').innerHTML=`<h2 style="font-size:20px">${esc((memes?[p[0][0],p[1][0]+' des deux côtés']:p.map(x=>x[0])).join(', '))}${cible?'':', réacteur '+B.c}</h2>`;
   if(!cible&&!D.some(x=>x.k===B.dest&&x.libre>=4))B.dest=(D.find(x=>x.libre>=4&&x.l.k==='ship'&&x.l.i===S.cur)||D.find(x=>x.libre>=4))?.k||'';
-  $('btitre').textContent=cible?'Modifier '+nomDe(cible):'Construire un vaisseau';$('bgo').textContent=cible?'Appliquer à ce vaisseau':'Ajouter les 4 pièces';$('bgo').dataset.a=cible?'reformer':'envoyer';$('borig').hidden=!cible?.look.pieces.length;
-  $('bnote').textContent=cible?(cible.look.pieces.length?'':'La sauvegarde ne dit pas quelles pièces ce vaisseau porte aujourd’hui : l’aperçu montre celles que tu choisis ici. ')+'Son nom, sa classe, son équipement et sa soute sont gardés. « Forme du numéro », disponible ensuite, efface les pièces : le jeu calcule alors la forme à partir du numéro du vaisseau. À éviter pour un vaisseau assemblé par toi, qui perdrait ses pièces. Les teintes en jeu peuvent différer de l’aperçu.':'Les 4 pièces sont le fuselage, ses éléments et le réacteur de la classe choisie. Tu assembles ensuite le vaisseau en jeu, au fabricateur d’une station spatiale. Les détails de l’aperçu viennent du jeu, mais les teintes peuvent différer.';
+  $('btitre').textContent=cible?'Modifier '+nomDe(cible):'Construire un vaisseau';$('bgo').textContent=cible?'Appliquer à ce vaisseau':'Ajouter les 4 pièces';$('bgo').dataset.a=cible?'reformer':'envoyer';$('borig').hidden=!cible?.look.pieces.length;$('bvue').hidden=!cible||!!cible.look.pieces.length;
+  $('bnote').textContent=cible?(cible.look.pieces.length?'':'La sauvegarde ne dit pas quelles pièces ce vaisseau porte aujourd’hui. Pour le voir sur sa page, choisis les mêmes pièces qu’en jeu, puis « Aperçu seulement » : ta sauvegarde ne change pas. « Appliquer à ce vaisseau » change au contraire sa forme en jeu. ')+'Son nom, sa classe, son équipement et sa soute sont gardés. « Forme du numéro », disponible ensuite, efface les pièces : le jeu calcule alors la forme à partir du numéro du vaisseau. À éviter pour un vaisseau assemblé par toi, qui perdrait ses pièces. Les teintes en jeu peuvent différer de l’aperçu.':'Les 4 pièces sont le fuselage, ses éléments et le réacteur de la classe choisie. Tu assembles ensuite le vaisseau en jeu, au fabricateur d’une station spatiale. Les détails de l’aperçu viennent du jeu, mais les teintes peuvent différer.';
   const V=coques().filter(l=>COQUES[l.sous]===B.ty);
   $('dest').innerHTML=(V.length?`<optgroup label="Changer la forme d’un vaisseau">${V.map(l=>`<option value="s${l.i}">${esc(nomDe(l)+rang(l,S.L))}</option>`).join('')}</optgroup>`:'')+'<optgroup label="Envoyer les pièces vers">'+D.map(x=>`<option value="${x.k}" ${x.libre<4?'disabled':''}>${esc(x.n)} (${x.libre} ${x.libre>1?'cases libres':'case libre'})</option>`).join('')+'</optgroup>';$('dest').value=B.dest;$('bgo').disabled=!B.dest;
   const y=[...$('parts').querySelectorAll('.pick')].map(e=>e.scrollTop),ordre=B.ty==='Sail'?[0,1,2]:sci?(B.pair?[0,1]:[0,1,2]):[0,2,1];
-  $('parts').innerHTML=ordre.map(i=>`<div><h2>${sci&&B.pair&&i?'Ailes':TY[B.ty][1][i]}</h2>${sci&&i===1?`<label class="chk"><input type="checkbox" id="pair" ${B.pair?'checked':''}><span>La même aile des deux côtés</span></label>`:''}<div class="pick">${DON.pieces[B.ty][i].map((x,j)=>`<button data-pi="${i}" data-j="${j}" aria-pressed="${B.p[i]===j}" title="${esc(obj(x)[0])}">${icone(obj(x)[1])}${esc(court(obj(x)[0]))}</button>`).join('')}</div></div>`).join('')
+  const FI=B.ty==='Fighter'&&DON.pieces.Fighter[2],aile=FI&&FI[B.p[2]].replace(/_FI$/,'');
+  $('parts').innerHTML=ordre.map(i=>`<div><h2>${sci&&B.pair&&i?'Ailes':TY[B.ty][1][i]}</h2>${sci&&i===1?`<label class="chk"><input type="checkbox" id="pair" ${B.pair?'checked':''}><span>La même aile des deux côtés</span></label>`:''}${FI&&i===2?`<label class="chk"><input type="checkbox" id="fin" ${FI[B.p[2]].endsWith('_FI')?'checked':''} ${FI.includes(aile+'_FI')?'':'disabled'}><span>Avec un aileron central</span></label>`:''}<div class="pick">${DON.pieces[B.ty][i].map((x,j)=>FI&&x.endsWith('_FI')?'':`<button data-pi="${i}" data-j="${j}" aria-pressed="${FI&&i===2?x===aile:B.p[i]===j}" title="${esc(obj(x)[0])}">${icone(obj(x)[1])}${esc(court(obj(x)[0]))}</button>`).join('')}</div></div>`).join('')
     +(cible?'':`<div><h2>Réacteur</h2><div class="cores">${[...RANGS].map(r=>`<button data-co="${r}" aria-pressed="${B.c===r}" aria-label="Classe ${r}">${icone(obj('SHIP_CORE_'+r)[1])}</button>`).join('')}</div><p class="hint">Classe ${B.c}. Il fixe la classe du vaisseau.</p></div>`);
   $('parts').querySelectorAll('.pick').forEach((e,k)=>e.scrollTop=y[k]||0);
 }
@@ -236,7 +239,7 @@ const graineLue=t=>{const m=t.trim().toUpperCase().match(/^(?:0X)?([1-9A-F][0-9A
 const auSort=l=>l[Math.random()*l.length|0],graineSort=()=>'0x'+[...crypto.getRandomValues(new Uint8Array(8))].map((x,i)=>(i?x:x|16).toString(16).padStart(2,'0')).join('').toUpperCase();
 const piecesBaton=look=>BATON.map(([,n,P])=>{const v=look.pieces.find(x=>x.startsWith('STAFF_'+n+'_'))?.slice(n.length+7);return Object.keys(P).find(k=>P[k]===v)||Object.keys(P)[0]});
 /* Reprend dans le constructeur les pièces du vaisseau choisi, quand elles sont connues. */
-const viserCoque=()=>{const l=coqueVisee();if(!l)return;B.ty=COQUES[l.sous];const r=lirePieces(B.ty,l.look.pieces);if(r){B.p=r;B.pair=r[1]===r[2]}};
+const viserCoque=()=>{const l=coqueVisee();if(!l)return;B.ty=COQUES[l.sous];const r=lirePieces(B.ty,connues(l));if(r){B.p=r;B.fin=B.ty==='Fighter'&&DON.pieces.Fighter[2][r[2]].endsWith('_FI');B.pair=r[1]===r[2]}};
 const outilsL=()=>S.L.filter(l=>l.k==='tool'),outilVise=()=>outilsL().find(l=>l.i+''===K.to);
 const allure=()=>({modele:K.m,graine:K.g,pieces:K.m==='staff'?K.p.map((x,i)=>`STAFF_${BATON[i][1]}_${BATON[i][2][x]}`):[],...(K.m==='classic'?{grand:K.fam!=='rifle'}:{})});
 const choixPieces=look=>Object.fromEntries(look.pieces.map(x=>{const [,g,n]=x.match(/^STAFF_([A-Z]+)_(\w+)$/)||[];return['_STAFF'+g+'_','_STAFF'+g+'_'+n]}));
@@ -356,6 +359,8 @@ const act={
   modifier(){const l=L();if(l.k==='ship'){B.dest='s'+l.i;if(COQUES[l.sous]!==B.ty)B.p=[0,0,0];viserCoque();return aller('build')}
     const k=l.look;K.to=l.i+'';K.m=k.modele;K.g=k.graine;K.c=l.c||'S';if(k.modele==='classic'&&l.fam)K.fam=l.fam;if(k.modele==='staff')K.p=piecesBaton(k);aller('buildo')},
   reformer(){const l=coqueVisee(),n=DON.pieces[B.ty].map((x,k)=>pieceSauvee(B.ty,k,x[B.p[k]]));if(l.look.pieces+''===n+'')return dire('Ce vaisseau a déjà cette forme.');change(()=>{const x=coqueVisee();x.look={...x.look,pieces:n}});dire(nomDe(l)+' a une nouvelle forme. Il reste à enregistrer.')},
+  async montrer(){const l=coqueVisee(),n=DON.pieces[B.ty].map((x,k)=>pieceSauvee(B.ty,k,x[B.p[k]]));
+    try{VUES=await api('apercus',{graine:l.look.graine,type:B.ty,pieces:n});dire(nomDe(l)+' s’affiche maintenant avec ces pièces sur sa page. Ta sauvegarde n’a pas changé.')}catch(e){dire(e.message)}},
   origine(){const l=coqueVisee();change(()=>{const x=coqueVisee();x.look={...x.look,pieces:[]}});dire(nomDe(l)+' prend la forme que le jeu tire de son numéro. Il reste à enregistrer.')},
   envoyer(){const [i,o]=B.dest.split('.').map(Number),ids=[...pieces(),'SHIP_CORE_'+B.c],n=soutes().find(x=>x.k===B.dest).n;
     change(()=>{const v=S.L[i].inv[o];ids.forEach(id=>{const j=v.a.findIndex((s,k)=>!s&&v.on[k]);v.a[j]={id,q:1,max:maxi(id,v.g)}})});dire('4 pièces ajoutées : '+n+'. Il reste à enregistrer.')}
@@ -379,7 +384,7 @@ document.addEventListener('click',e=>{
   else if(d.cu){const l=S.L[+d.cu];change(()=>l.k==='ship'?S.cur=l.i:S.tcur=l.i);dire(nomDe(l)+(l.k==='ship'?' devient ton vaisseau actuel.':' devient ton outil actuel.'))}
   else if(d.w&&b.matches('.win'))hote.postMessage(d.w);
   else if(d.ty){B.ty=d.ty;B.p=[0,0,0];$('parts').innerHTML='';dBuild()}
-  else if(d.pi){B.p[d.pi]=+d.j;if(B.ty==='Scientific'&&B.pair&&+d.pi)B.p[1]=B.p[2]=+d.j;dBuild()}
+  else if(d.pi){B.p[d.pi]=+d.j;if(B.ty==='Fighter'&&d.pi==='2')ailette(B.fin);if(B.ty==='Scientific'&&B.pair&&+d.pi)B.p[1]=B.p[2]=+d.j;dBuild()}
   else if(d.co){B.c=d.co;dBuild()}
   else if(d.fr){fr=fr===+d.fr?-1:+d.fr;dFregates()}
   else if(d.km){K.m=d.km;dBuildO()}
@@ -410,6 +415,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(t.id==='kfam'){K.fam=t.value;dBuildO()}
   else if(t.id==='kgr'){const g=graineLue(t.value);if(g)K.g=g;else dire('Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.');dBuildO()}
   else if(t.id==='kto'){K.to=t.value;const l=outilVise();if(l){K.c=l.c||'S';if(K.m==='classic'&&l.look.modele==='classic')K.fam=l.fam}dBuildO()}
+  else if(t.id==='fin'){B.fin=t.checked;ailette(B.fin);dBuild()}
   else if(t.id==='pair'){B.pair=t.checked;if(B.pair)B.p[2]=B.p[1];dBuild()}
 });
 let de=null;const G=$('grid');

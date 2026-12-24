@@ -101,6 +101,24 @@ app.MapPost("/api/copies", async (HttpRequest r) =>
         return Json("{\"id\":\"" + Id(cible) + "\"}");
     }
 });
+// Pièces indiquées par le joueur pour l'aperçu d'un vaisseau : rangées à part, jamais dans la sauvegarde.
+string vues = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(copies))!, "apercus.json");
+Dictionary<string, string[]> Vues()
+{
+    var l = new Dictionary<string, string[]>();
+    try { if (File.Exists(vues)) using (var q = JsonDocument.Parse(File.ReadAllText(vues))) foreach (var x in q.RootElement.EnumerateObject()) l[x.Name] = [.. x.Value.EnumerateArray().Select(y => y.GetString() ?? "")]; }
+    catch (Exception e) when (e is System.Text.Json.JsonException or IOException or InvalidOperationException) { l.Clear(); }
+    return l;
+}
+static string EnJson(Dictionary<string, string[]> l) => "{" + string.Join(",", l.Select(x => Texte(x.Key) + ":[" + string.Join(",", x.Value.Select(Texte)) + "]")) + "}";
+app.MapGet("/api/apercus", () => Json(EnJson(Vues())));
+app.MapPost("/api/apercus", async (HttpRequest r) =>
+{
+    using var q = await JsonDocument.ParseAsync(r.Body); var j = q.RootElement;
+    string graine = j.GetProperty("graine").GetString() ?? "", type = j.GetProperty("type").GetString() ?? ""; string[] pieces = [.. j.GetProperty("pieces").EnumerateArray().Select(x => x.GetString() ?? "")];
+    if (!System.Text.RegularExpressions.Regex.IsMatch(graine, "^0x[0-9A-Fa-f]{1,16}$") || !Partie.PiecesValides(type, pieces)) throw new Refus("Ces pièces ne vont pas sur ce vaisseau.");
+    lock (verrou) { var l = Vues(); l[graine] = pieces; Directory.CreateDirectory(Path.GetDirectoryName(vues)!); File.WriteAllText(vues, EnJson(l)); return Json(EnJson(l)); }
+});
 // La page garde cette connexion ouverte : quand la fenêtre se ferme, l'éditeur s'arrête.
 app.MapGet("/api/version", async () =>
 {

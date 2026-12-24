@@ -89,12 +89,14 @@ public static class Partie
         static string Nom(string type, int k, string x) => type != "Scientific" || k == 0 ? x : "SCIEN_" + (k == 1 ? "L_" : "R_") + (x == "SCIEN_WINGEMP" ? "NONE" : x["SCIEN_".Length..]);
         return j.RootElement.GetProperty("pieces").EnumerateObject().ToDictionary(t => t.Name, t => t.Value.EnumerateArray().Select((l, k) => l.EnumerateArray().Select(x => Nom(t.Name, k, x.GetString()!)).ToHashSet()).ToArray());
     });
+    /// <summary>Vrai si ces trois pièces forment un vaisseau de ce type.</summary>
+    public static bool PiecesValides(string type, string[] pieces) => Formes.Value.TryGetValue(type, out var f) && pieces.Length == 3 && pieces.Select((x, k) => f[k].Contains(x)).All(x => x);
+
     static void PiecesVaisseau(JsonObject P, JsonObject vaisseau, int i, string[] pieces)
     {
         string fichier = vaisseau.GetObject("Resource")?.GetString("Filename") ?? "", nom = fichier.Split('/')[^1].Split('.')[0].ToUpperInvariant();
         if (!Coques.TryGetValue(nom, out var type)) throw new Refus("La forme de ce type de vaisseau ne se change pas.");
-        var f = Formes.Value[type];
-        if (pieces.Length != 0 && (pieces.Length != 3 || pieces.Where((x, k) => !f[k].Contains(x)).Any())) throw new Refus("Ces pièces ne vont pas sur ce vaisseau.");
+        if (pieces.Length != 0 && !PiecesValides(type, pieces)) throw new Refus("Ces pièces ne vont pas sur ce vaisseau.");
         // Le jeu range l'apparence des vaisseaux 1 à 6 aux places 3 à 8, et celle des vaisseaux 7 à 12 aux places 17 à 22.
         var l = P.GetArray("CharacterCustomisationData"); int k = i < 6 ? i + 3 : i + 11;
         var groupes = l is { Length: 26 } && i < 12 ? l.GetObject(k).GetObject("CustomData")?.GetArray("DescriptorGroups") : null;

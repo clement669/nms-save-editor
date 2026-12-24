@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 0.1.9
+
+- « Aperçu seulement » : indique les pièces d'un vaisseau pour voir son aperçu 3D sur sa page, sans changer ta sauvegarde.
+- Chasseurs : l'aileron central peut être ajouté aux ailes qui l'acceptent.
+
 ## 0.1.8
 
 - L'aperçu 3D reprend la peinture du vaisseau, quand la sauvegarde la donne.

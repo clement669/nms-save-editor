@@ -2,6 +2,8 @@
 let CAT={},DON={};
 const RANGS='CBAS';
 const genre=(t,f)=>(t.find(([k])=>f.toUpperCase().split('/').slice(-2).join('/').includes(k))||[,'Modèle inconnu'])[1];
+/* Pièces d'un vaisseau : celles de la sauvegarde, sinon celles que le joueur a indiquées pour l'aperçu (rangées par numéro d'apparence). */
+let VUES={};const connues=l=>l.look.pieces.length?l.look.pieces:VUES[l.look.graine]||[];
 const perso=(P,i)=>P.CharacterCustomisationData?.[i<6?i+3:i+11]?.CustomData;
 /* Peinture d'un vaisseau : pour chaque matière de l'aperçu, la palette que les fichiers du jeu lui donnent. */
 const TEINTES={paint:'Paint Primary',detail1:'Paint Primary',accent:'Undercoat Alternative1',detail2:'Undercoat Alternative1',accent2:'Paint Alternative4',voile:'SailShip_Sails Primary'};
@@ -43,7 +45,7 @@ function lire(d){
   P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu('Multi-outils','tool',i,t.Name||'',g+' sans nom',g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,'Technologies',['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
     const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
-    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')],COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),teintes:lireTeintes(perso(P,i)?.Colours)}}:{})});
+    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')],COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{})});
   if(P.CurrentFreighter?.Filename)lieu('Cargo et coffres','cargo',0,P.PlayerFreighterName||'','Cargo sans nom','Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory','Soute'),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly','Technologies',['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo','Cargaison')],{fam:'Freighter'});
   const coffre=(k,n)=>lieu('Cargo et coffres','',0,n,'','Rangement','',{},[inventaire(P[k],k,'Contenu')]);
   for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory','Coffre '+(i-1));
