@@ -9,7 +9,7 @@ namespace Editeur;
 /// <summary>Un refus expliqué au joueur. Rien n'a été écrit quand elle est levée.</summary>
 public sealed class Refus(string message) : Exception(message);
 
-// NMSE: hi vectorcmdr! This is the file to start with if you want to plug my editor into yours.
+// NMSE: hi vectorcmdr! If you ever feel like looking around, this file is a good place to start.
 // Your engine is in moteur/, in its own namespaces. I only touched two files there: AppConfig.cs
 // (settings folder) and JsonParser.cs (numbers keep the exact spelling the game gave them, e-8 vs E-8).
 // Everything in this class works on your JsonObject, so Appliquer() should run on a save you already have open.
@@ -35,7 +35,7 @@ public static class Partie
 
     // NMSE: the interface never edits the save itself. It sends a short list of orders ("quoi" says what:
     // vaisseau = ship, outil = multi-tool, inventaire = inventory...) and this method checks and applies them.
-    // So you can keep the engine and drop my UI, or call this from a WinForms panel: it only needs that list.
+    // It doesn't depend on my UI: anything that can produce that list could call it, a WinForms panel included.
     /* ---- Application des changements ---- */
     public static void Appliquer(JsonObject d, JsonElement changements, IReadOnlyDictionary<string, Objet> catalogue)
     {
@@ -386,7 +386,7 @@ public static class Partie
         var s = new JsonObject();
         s.Add("Type", t);
         // NMSE: I pick this number at random. Your seed search does it much better, but you asked for the
-        // game-derived code not to be reused, so I left it alone. In NMSE, this is the line to improve.
+        // game-derived code not to be reused, so I left it alone.
         // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets.
         s.Add("Id", "^" + id + (x.Numero ? "#" + Random.Shared.Next(100000).ToString("D5") : ""));
         s.Add("Amount", n); s.Add("MaxAmount", max); s.Add("DamageFactor", 0.0); s.Add("FullyInstalled", true); s.Add("AddedAutomatically", false); s.Add("Index", index);
@@ -394,7 +394,7 @@ public static class Partie
     }
 
     /* ---- Enregistrement ---- */
-    // NMSE: you surely have your own saving routine, so skip this one if you merge the rest. It is just very
+    // NMSE: you have your own saving routine, so this one is probably of little use to you. It is just very
     // cautious: SaveFileManager writes to a temp folder, I read the result back, and only then replace the file.
     /// <summary>Copie de sécurité, écriture à part, relecture, puis seulement remplacement du fichier du jeu.</summary>
     public static string Enregistrer(string fichier, JsonObject d, string attendu, string dossierCopies)

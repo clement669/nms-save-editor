@@ -59,7 +59,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 
 This editor runs on the open source engine of **[NMSE (No Man's Save Editor)](https://github.com/vectorcmdr/NMSE)**, by **vectorcmdr**. Reading and writing No Man's Sky saves correctly is the hard part, and that work is theirs. A huge thank you for making it and for sharing it. My version simply adds a few features and an interface that I personally find nicer to use.
 
-> **A note for vectorcmdr:** help yourself! Take ideas, take the code, put it straight into NMSE if you like it, and maintain it there if you want to. I'd be delighted, and there's no obligation at all. I left comments starting with `NMSE:` in the source to show where things plug in. The best place to start is `Partie.cs`.
+> **A note for vectorcmdr:** if anything here is useful to you, feel free to draw on it, or to use the code in NMSE and maintain it there, if you ever wish to. I'm perfectly fine with that, and it would be my pleasure. Just in case, comments starting with `NMSE:` in the source explain how the pieces fit together, beginning with `Partie.cs`.
 
 ## Licence
 

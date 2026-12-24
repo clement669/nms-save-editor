@@ -1,6 +1,6 @@
 /* Placement des technologies : regrouper une même famille et viser les cases surchargées.
    Le calcul est une estimation, pas la formule exacte du jeu. */
-/* NMSE: this file knows nothing about the page or the save, so it should be the easiest one to take.
+/* NMSE: this file knows nothing about the page or the save, so it stands on its own.
    Give ranger() an inventory and a list of technologies, it returns the layout. It would port to C# without much trouble. */
 const FA={};function preparerFamilles(){for(const g in DON.familles){const f=DON.familles[g];[...f.core,...f.unit].forEach(i=>FA[i]=g);if(f.mod)for(const r of '01234X')FA[f.mod+r]=g}}
 const RNG={C:1,B:2,A:3,S:4,X:'X'},famille=id=>FA[id]||obj(id)[7]||'',divers=g=>!g||/misc$/.test(g),couleur=id=>{const g=famille(id);return divers(g)?'':DON.familles[g]?.c||DON.couleurs[g]||''};

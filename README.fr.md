@@ -59,7 +59,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 
 Cet éditeur s'appuie sur le moteur open source de **[NMSE (No Man's Save Editor)](https://github.com/vectorcmdr/NMSE)**, de **vectorcmdr**. Lire et écrire correctement les sauvegardes de No Man's Sky, c'est le plus difficile, et ce travail est le sien. Un immense merci pour l'avoir fait, et pour l'avoir partagé. Ma version ajoute simplement des fonctionnalités et une interface graphique plus agréable selon moi.
 
-> **Un mot pour vectorcmdr :** sers-toi ! Inspire-toi de ce qui te plaît, reprends le code, intègre-le directement à NMSE et maintiens-le toi-même si tu le souhaites. J'en serais ravi, et tu n'as aucune obligation. J'ai laissé dans le code des commentaires qui commencent par `NMSE:` pour montrer où tout se branche. Le mieux est de commencer par `Partie.cs`.
+> **Un mot pour vectorcmdr :** si quelque chose ici t'est utile, libre à toi de t'en inspirer, ou d'utiliser le code dans NMSE et de l'y maintenir, si un jour tu le souhaites. Je suis parfaitement d'accord, et ce serait avec grand plaisir. Au cas où, des commentaires qui commencent par `NMSE:` expliquent dans le code comment les morceaux s'assemblent, à partir de `Partie.cs`.
 
 ## Licence
 
