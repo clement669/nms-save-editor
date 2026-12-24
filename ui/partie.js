@@ -23,6 +23,8 @@ const pieceSauvee=(ty,k,x)=>ty!=='Scientific'||!k?x:`SCIEN_${'LR'[k-1]}_${x==='S
 const lirePieces=(ty,noms)=>{const r=DON.pieces[ty].map((l,k)=>l.findIndex(x=>noms.includes(pieceSauvee(ty,k,x))));return r.includes(-1)?null:r};
 const STATS={SHIP_DAMAGE:'Dégâts',SHIP_SHIELD:'Bouclier',SHIP_HYPERDRIVE:'Hyperpropulsion',SHIP_AGILE:'Maniabilité',WEAPON_DAMAGE:'Dégâts',WEAPON_MINING:'Extraction',WEAPON_SCAN:'Scanner',FREI_HYPERDRIVE:'Hyperpropulsion',FREI_FLEET:'Coordination de la flotte'};
 
+/* NMSE: the whole UI works on this small model, not on the raw JSON. lire() builds it once from the save and
+   screens only draw what they show, which is why switching tabs feels instant. */
 /* Un inventaire : a = contenu de chaque case, on = case ouverte, sup = case surchargée.
    de = place de l'objet dans la liste d'origine : l'éditeur s'en sert pour garder toutes ses données. */
 function inventaire(x,ou,nom,cats){
@@ -88,6 +90,8 @@ function fregateNeuve(i,type,race,nom,graine){const [pri,b]=DON.fregates.depart[
   b.forEach(([a,z],k)=>f.st[k]=k===4?a:z);changerTrait(f,0,pri);meilleurs(f).forEach((id,k)=>changerTrait(f,k+1,id));return f}
 const cleLieu=l=>l.k+l.i+l.inv[0].ou;
 
+/* NMSE: undo, the summary shown before saving and the orders for Partie.cs all come from this one comparison.
+   Nothing to track while the player edits: compare before and after, and that's it. */
 /* Compare la partie de départ et la partie modifiée. Rend les ordres pour l'éditeur et leur version lisible. */
 function changements(A,B){
   const ordres=[],texte=[];

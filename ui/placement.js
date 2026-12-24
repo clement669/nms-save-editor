@@ -1,5 +1,7 @@
 /* Placement des technologies : regrouper une même famille et viser les cases surchargées.
    Le calcul est une estimation, pas la formule exacte du jeu. */
+/* NMSE: this file knows nothing about the page or the save, so it should be the easiest one to take.
+   Give ranger() an inventory and a list of technologies, it returns the layout. It would port to C# without much trouble. */
 const FA={};function preparerFamilles(){for(const g in DON.familles){const f=DON.familles[g];[...f.core,...f.unit].forEach(i=>FA[i]=g);if(f.mod)for(const r of '01234X')FA[f.mod+r]=g}}
 const RNG={C:1,B:2,A:3,S:4,X:'X'},famille=id=>FA[id]||obj(id)[7]||'',divers=g=>!g||/misc$/.test(g),couleur=id=>{const g=famille(id);return divers(g)?'':DON.familles[g]?.c||DON.couleurs[g]||''};
 const SEUL=new Set(['UT_SHIPDRIFT','LASER_XO']); // jamais ajoutés d'office
@@ -70,6 +72,7 @@ function kitDe(l,v){
   return k&&k.map(f=>f.o?{o:f.o.filter(va)}:{c:f.c.filter(va),u:f.u.filter(va),m:f.m.filter(m=>va(sommet(m)))});
 }
 const moduleDe=id=>obj(id)[2]?id.slice(0,-1):'',sommet=m=>['4','3','2','1'].map(r=>m+r).find(i=>CAT[i]?.[2])||m+'X';
+/* NMSE: "Optimiser" keeps what the player installed and improves it; "Overdrive" below installs everything that fits. */
 /* Chaque module passe au meilleur rang. Un module S ou X est gardé tel quel, avec ses effets. Au-delà de trois par famille, le jeu les bloquerait tous. */
 function ameliorer(items){
   const retire=[],n={};let mieux=0;

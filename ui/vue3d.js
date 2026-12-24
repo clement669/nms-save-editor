@@ -1,4 +1,6 @@
 /* Aperçu 3D. Chaque type de vaisseau ou de multi-outil a son fichier de modèles, chargé au premier affichage ; en attendant, on montre les vignettes. */
+/* NMSE: the 3D preview stands on its own too (three.js + one model file per ship type, see paquets/donnees).
+   A WebView2 control would be enough to show it inside a WinForms window. */
 const MESH={};
 /* Pièces affichées d'un multi-outil : dans chaque groupe du modèle, une seule option reste. pick fixe un choix, graine décide du reste.
    Ce tirage n'est pas celui du jeu : sans pick, l'aperçu n'est qu'un exemple. */

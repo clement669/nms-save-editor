@@ -58,6 +58,8 @@ app.Use(async (x, suite) =>
 static string Texte(string s) => "\"" + JsonEncodedText.Encode(s) + "\"";
 static IResult Json(string s) => Results.Text(s, "application/json", Encoding.UTF8);
 
+// NMSE: the bridge between the page in ui/ and the C# side, nothing more. If you ever want this interface in NMSE,
+// these few routes are all it talks to: list the saves, read one, send the orders back, restore a backup.
 app.MapGet("/api/parties", () => Json("{\"jeu\":" + (JeuOuvert() ? "true" : "false") + ",\"copies\":" + Texte(copies) + ",\"dossiers\":" + dossiers.Count(Directory.Exists) + ",\"parties\":[" + string.Join(",", Fichiers().Select(f =>
     $"{{\"id\":\"{Id(f)}\",\"fichier\":{Texte(Path.GetFileName(f))},\"numero\":{Numero(f)},\"date\":{new DateTimeOffset(File.GetLastWriteTimeUtc(f)).ToUnixTimeMilliseconds()},\"nom\":{Texte(NomDe(f))}}}")) + "]}"));
 static string NomDe(string f) { try { return SaveFileManager.DetectSaveNameFast(f); } catch (Exception) { return ""; } }
@@ -111,6 +113,8 @@ Dictionary<string, string[]> Vues()
     return l;
 }
 static string EnJson(Dictionary<string, string[]> l) => "{" + string.Join(",", l.Select(x => Texte(x.Key) + ":[" + string.Join(",", x.Value.Select(Texte)) + "]")) + "}";
+// NMSE: I haven't found how the game turns a seed into ship parts. If you have, I'd love to know! Until then the player
+// can say which parts a ship has, just for the preview. It goes in a small file next to the backups, never in the save.
 app.MapGet("/api/apercus", () => Json(EnJson(Vues())));
 app.MapPost("/api/apercus", async (HttpRequest r) =>
 {

@@ -6,6 +6,8 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Editeur;
 
+// NMSE: a bare Win32 window around WebView2, only there to get rid of the Windows title bar. You already have WinForms,
+// so you won't need this file: a WebView2 control pointed at the same page does the job.
 /// <summary>La fenêtre de l'éditeur : sans bandeau Windows, l'interface dessine le sien. Elle repose sur WebView2, présent sur tout Windows récent.</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 static class Fenetre

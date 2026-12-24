@@ -9,6 +9,10 @@ namespace Editeur;
 /// <summary>Un refus expliqué au joueur. Rien n'a été écrit quand elle est levée.</summary>
 public sealed class Refus(string message) : Exception(message);
 
+// NMSE: hi vectorcmdr! This is the file to start with if you want to plug my editor into yours.
+// Your engine is in moteur/, in its own namespaces. I only touched two files there: AppConfig.cs
+// (settings folder) and JsonParser.cs (numbers keep the exact spelling the game gave them, e-8 vs E-8).
+// Everything in this class works on your JsonObject, so Appliquer() should run on a save you already have open.
 /// <summary>Lit une sauvegarde, applique une liste de changements et l'enregistre sans risque.</summary>
 public static class Partie
 {
@@ -29,6 +33,9 @@ public static class Partie
         return d.GetObject(ctx)?.GetObject("PlayerStateData") ?? throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
     }
 
+    // NMSE: the interface never edits the save itself. It sends a short list of orders ("quoi" says what:
+    // vaisseau = ship, outil = multi-tool, inventaire = inventory...) and this method checks and applies them.
+    // So you can keep the engine and drop my UI, or call this from a WinForms panel: it only needs that list.
     /* ---- Application des changements ---- */
     public static void Appliquer(JsonObject d, JsonElement changements, IReadOnlyDictionary<string, Objet> catalogue)
     {
@@ -97,6 +104,8 @@ public static class Partie
         string fichier = vaisseau.GetObject("Resource")?.GetString("Filename") ?? "", nom = fichier.Split('/')[^1].Split('.')[0].ToUpperInvariant();
         if (!Coques.TryGetValue(nom, out var type)) throw new Refus("La forme de ce type de vaisseau ne se change pas.");
         if (pieces.Length != 0 && !PiecesValides(type, pieces)) throw new Refus("Ces pièces ne vont pas sur ce vaisseau.");
+        // NMSE: this is what makes the ship builder possible. Three part names in DescriptorGroups and the game
+        // uses them instead of the shape it derives from the seed. Empty list = back to the seed.
         // Le jeu range l'apparence des vaisseaux 1 à 6 aux places 3 à 8, et celle des vaisseaux 7 à 12 aux places 17 à 22.
         var l = P.GetArray("CharacterCustomisationData"); int k = i < 6 ? i + 3 : i + 11;
         var groupes = l is { Length: 26 } && i < 12 ? l.GetObject(k).GetObject("CustomData")?.GetArray("DescriptorGroups") : null;
@@ -254,6 +263,7 @@ public static class Partie
         }
     }
 
+    // NMSE: easy to miss, the tool in hand is stored twice (Multitools and WeaponInventory/CurrentWeapon).
     /// <summary>Le jeu garde un double de l'outil en main : il doit rester identique à l'original.</summary>
     static void SynchroniserOutil(JsonObject P)
     {
@@ -375,6 +385,8 @@ public static class Partie
         var t = new JsonObject(); t.Add("InventoryType", x.Type);
         var s = new JsonObject();
         s.Add("Type", t);
+        // NMSE: I pick this number at random. Your seed search does it much better, but you asked for the
+        // game-derived code not to be reused, so I left it alone. In NMSE, this is the line to improve.
         // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets.
         s.Add("Id", "^" + id + (x.Numero ? "#" + Random.Shared.Next(100000).ToString("D5") : ""));
         s.Add("Amount", n); s.Add("MaxAmount", max); s.Add("DamageFactor", 0.0); s.Add("FullyInstalled", true); s.Add("AddedAutomatically", false); s.Add("Index", index);
@@ -382,6 +394,8 @@ public static class Partie
     }
 
     /* ---- Enregistrement ---- */
+    // NMSE: you surely have your own saving routine, so skip this one if you merge the rest. It is just very
+    // cautious: SaveFileManager writes to a temp folder, I read the result back, and only then replace the file.
     /// <summary>Copie de sécurité, écriture à part, relecture, puis seulement remplacement du fichier du jeu.</summary>
     public static string Enregistrer(string fichier, JsonObject d, string attendu, string dossierCopies)
     {
