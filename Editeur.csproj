@@ -35,7 +35,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Remove="paquets/**;donnees/**" /><None Remove="paquets/**;donnees/**" />
-    <EmbeddedResource Include="ui/**" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ui/**" LogicalName="ui/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
     <None Include="paquets/donnees/**" Link="donnees/%(Filename)%(Extension)" TargetPath="donnees/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <EmbeddedResource Include="moteur/mapping.json" LogicalName="mapping.json" />
   </ItemGroup>

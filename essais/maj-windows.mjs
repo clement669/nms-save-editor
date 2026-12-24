@@ -14,7 +14,7 @@ const attendre=async(f,n=60)=>{for(let i=0;i<n;i++){try{const v=await f();if(v)r
 const journal=()=>{const f=path.join(process.env.LOCALAPPDATA,'EditeurSauvegardeNMS','erreur.txt');if(fs.existsSync(f))console.log('JOURNAL',fs.readFileSync(f,'utf8'))};
 const v0=await attendre(()=>api('ici'));if(!v0){console.log('KO ne démarre pas',arret);journal();process.exit(1)}console.log('départ',v0.actuelle);
 if(fenetre){ok('fenêtre ouverte',await attendre(()=>/diteur de sauvegarde/.test(titres()),30));await pause(4000);capture(1);journal()}
-ok('images servies',(await fetch(u+'/icones-0.webp')).ok);ok('nouvelle version vue',(await api('version')).nouvelle);await api('version','POST');
+ok('images servies',(await fetch(u+'/icones-0.webp')).ok);ok('polices servies',(await fetch(u+'/polices/p1.woff2')).ok&&(await fetch(u+'/polices/p2.woff2')).ok);ok('nouvelle version vue',(await api('version')).nouvelle);await api('version','POST');
 const v=await attendre(async()=>(await api('ici')).actuelle==='9.9.9');ok('nouvelle version lancée',v);ok('application remplacée',h(fs.readFileSync(exe))!==debut);ok('images toujours servies',(await fetch(u+'/icones-0.webp')).ok);
 if(fenetre){ok('fenêtre rouverte',await attendre(()=>/diteur de sauvegarde/.test(titres()),30));await pause(4000);capture(2)}else await pause(4000);
 ok('anciens fichiers effacés',!fs.readdirSync(A,{recursive:true}).some(f=>String(f).endsWith('.ancien')));
