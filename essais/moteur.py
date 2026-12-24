@@ -1,0 +1,108 @@
+"""Essais du serveur sur une copie de sauvegarde : python -I essais/moteur.py <dossier contenant save5.hg et mf_save5.hg>"""
+import sys,os,json,shutil,subprocess,tempfile,urllib.request,urllib.error,struct,time,hashlib
+import lz4.block
+src=sys.argv[1];R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=tempfile.mkdtemp();D=T+'/st_1';C=T+'/copies';shutil.copytree(src,D)
+for f in os.listdir(D):os.chmod(D+'/'+f,0o644)
+F=D+'/save5.hg';KEY='k'*20
+def raw(f):
+    b=open(f,'rb').read();o=0;t=b''
+    while o<len(b):
+        m,c,d,_=struct.unpack_from('<IIII',b,o);assert m==0xFEEDA1E5;t+=lz4.block.decompress(b[o+16:o+16+c],uncompressed_size=d);o+=16+c
+    return t
+env=dict(os.environ,DOTNET_ROOT='/home/user/dotnet')
+p=subprocess.Popen([os.environ.get('APPLI',R+'/bin/Debug/net10.0/EditeurSauvegardeNMS'),'--dossier',D,'--copies',C,'--cle',KEY,'--sans-fenetre','--rester'],stdout=subprocess.PIPE,text=True,env=env)
+U=p.stdout.readline().strip().split('/#')[0]
+def req(path,data=None,h=None):
+    r=urllib.request.Request(U+path,None if data is None else json.dumps(data).encode(),{'X-Cle':KEY,**(h or {})})
+    try:
+        with urllib.request.urlopen(r) as x:return x.status,x.read()
+    except urllib.error.HTTPError as e:return e.code,e.read()
+n=0
+def ok(nom,v):
+    global n;n+=not v;print('ok ' if v else 'KO ',nom)
+try:
+    avant=raw(F);sha=hashlib.sha256(open(F,'rb').read()).hexdigest()
+    ok('refus sans clé',req('/api/parties',h={'X-Cle':'x'})[0]==403)
+    ok('refus autre hôte',req('/',h={'Host':'exemple.com'})[0]==403)
+    s,l=req('/api/parties');l=json.loads(l);ok('liste '+str(l['parties'][0]['nom']),len(l['parties'])==1);I=l['parties'][0]['id']
+    def ouvrir():
+        d=json.loads(req('/api/partie/'+I)[1]);return d['empreinte'],d['donnees']['BaseContext']['PlayerStateData'],d['donnees']
+    e,P,d0=ouvrir()
+    def ecrire(ch,emp=None):
+        s,r=req('/api/partie/'+I,{'empreinte':emp or ouvrir()[0],'changements':ch});return s,json.loads(r)
+    s,r=ecrire([]);ok('sans changement : contenu identique octet pour octet',s==200 and raw(F)==avant)
+    ok('copie de sécurité exacte',hashlib.sha256(open(r['copie']+'/save5.hg','rb').read()).hexdigest()==sha)
+    a=open(src+'/mf_save5.hg','rb').read();ok('taille du fichier mf',len(a)==os.path.getsize(D+'/mf_save5.hg'))
+    ok('refus si le fichier a changé',ecrire([],'00')[0]==409)
+    for nom,c in{'classe':[{'quoi':'vaisseau','i':0,'classe':'Z'}],'emplacement vide':[{'quoi':'vaisseau','i':9,'nom':'x'}],'nom vide':[{'quoi':'vaisseau','i':0,'nom':' '}],'stat':[{'quoi':'vaisseau','i':0,'stats':{'SHIP_DAMAGE':1e9}}],'stat inconnue':[{'quoi':'vaisseau','i':0,'stats':{'ABC':1}}],'chemin':[{'quoi':'inventaire','ou':'Pets','ouvertes':[],'objets':[],'surcharges':[]}],'inconnu':[{'quoi':'zzz'}]}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    ch=[{'quoi':'vaisseau','i':2,'nom':'Étoile « Ω » 星','classe':'A','stats':{'SHIP_DAMAGE':75,'SHIP_AGILE':30.5}},{'quoi':'outil','i':1,'nom':'Bâton'},{'quoi':'vaisseauActuel','i':0},{'quoi':'outilActuel','i':1}]
+    s,r=ecrire(ch);ok('noms, classes, stats',s==200);_,Q,d1=ouvrir();v=Q['ShipOwnership'][2]
+    ok('nom accentué relu',v['Name']==ch[0]['nom'] and Q['Multitools'][1]['Name']=='Bâton')
+    ok('classe et stats dans les deux inventaires',all(v[k]['Class']['InventoryClass']=='A' and v[k]['BaseStatValues'][0]['Value']==75 and v[k]['BaseStatValues'][3]['Value']==30.5 for k in('Inventory','Inventory_TechOnly')))
+    ok('vaisseau et outil actuels',Q['PrimaryShip']==0 and Q['ActiveMultioolIndex']==1 and Q['WeaponInventory']==Q['Multitools'][1]['Store'] and Q['CurrentWeapon']['Filename']==Q['Multitools'][1]['Resource']['Filename'] and Q['CurrentWeapon']['GenerationSeed']==Q['Multitools'][1]['Seed'])
+    def diff(a,b,p='',o=None):
+        o=[] if o is None else o
+        if type(a)!=type(b):o.append(p)
+        elif isinstance(a,dict):
+            for k in a.keys()|b.keys():diff(a.get(k),b.get(k),p+'/'+k,o)
+        elif isinstance(a,list) and len(a)==len(b):
+            for i,(x,y) in enumerate(zip(a,b)):diff(x,y,p+'/'+str(i),o)
+        elif a!=b:o.append(p)
+        return o
+    L=sorted({'/'.join(x.split('/')[3:6]) for x in diff(d0,d1)});ok('rien d’autre n’a bougé : '+', '.join(L),all(x.startswith(('ShipOwnership/2','Multitools/1','PrimaryShip','ActiveMult','WeaponInv','CurrentWeapon')) for x in L))
+    # Inventaire : échange, retrait, quantité, ajouts, cases
+    inv=Q['ShipOwnership'][0]['Inventory'];S=inv['Slots'];pos=lambda x:[x['Index']['X'],x['Index']['Y']]
+    ob=[{'de':i,'en':pos(x)} for i,x in enumerate(S)][:-1];ob[0]['en'],ob[1]['en']=ob[1]['en'],ob[0]['en'];ob[2]['q']=3
+    occ={tuple(o['en']) for o in ob};lib=[(x,y) for y in range(12) for x in range(10) if (x,y) not in occ]
+    ouv=[[x,y] for y in range(12) for x in range(10)]
+    inv_ch={'quoi':'inventaire','ou':'ShipOwnership.0.Inventory','objets':ob+[{'id':'COMPUTER','q':20,'en':lib[0]},{'id':'FUEL1','q':9999,'en':lib[1]}],'ouvertes':ouv,'surcharges':[]}
+    s,r=ecrire([inv_ch]);ok('inventaire '+str(r),s==200);Z=ouvrir()[1]['ShipOwnership'][0]['Inventory']
+    ok('objets',len(Z['Slots'])==len(S)+1 and Z['Slots'][0]['Id']==S[0]['Id'] and pos(Z['Slots'][0])==pos(S[1]) and Z['Slots'][2]['Amount']==3 and Z['Slots'][-2]['MaxAmount']==20 and Z['Slots'][-1]['Type']['InventoryType']=='Substance' and len(Z['ValidSlotIndices'])==120)
+    t=Q['ShipOwnership'][3]['Inventory_TechOnly'];pr={tuple(pos(x)) for x in t['Slots']};lib=[(x,y) for y in range(6) for x in range(10) if (x,y) not in pr]
+    s,r=ecrire([{'quoi':'inventaire','ou':'ShipOwnership.3.Inventory_TechOnly','taille':[10,6],'objets':[{'de':i,'en':pos(x)} for i,x in enumerate(t['Slots'])]+[{'id':'UP_HYP4','en':lib[0]}],'ouvertes':[[x,y] for y in range(6) for x in range(10)],'surcharges':[[0,0],[1,0]]}])
+    Z=ouvrir()[1]['ShipOwnership'][3]['Inventory_TechOnly'] if s==200 else r;ok('technologie : '+str(Z['Slots'][-1]) if s==200 else str(r),s==200 and Z['Slots'][-1]['Id'].startswith('^UP_HYP4#') and len(Z['Slots'][-1]['Id'])==14 and len(Z['SpecialSlots'])==2)
+    for nom,m in{'doublon':{'objets':[{'de':0,'en':[0,0]},{'de':1,'en':[0,0]}]},'origine double':{'objets':[{'de':0,'en':[0,0]},{'de':0,'en':[1,0]}]},'trop grand':{'taille':[11,12]},'hors grille':{'objets':[{'de':0,'en':[10,0]}]},'quantité':{'objets':[{'id':'COMPUTER','q':21,'en':[0,0]}]},'objet inconnu':{'objets':[{'id':'ZZZ','en':[0,0]}]}}.items():
+        s,r=ecrire([{**inv_ch,**m}]);ok('refus '+nom+' : '+r['erreur'],s==409)
+    c=json.loads(req('/api/copies')[1]);ok(str(len(c))+' copies',len(c)==4);s,r=req('/api/copies',{'nom':c[-1]['nom']});ok('restauration à l’identique',s==200 and hashlib.sha256(open(F,'rb').read()).hexdigest()==sha and open(D+'/mf_save5.hg','rb').read()==a)
+    ok('refus copie hors dossier',req('/api/copies',{'nom':'../st_1'})[0]==409)
+    # Multi-outils : ajout dans une place libre, bâton par pièces, changement d'apparence
+    _,P,d0=ouvrir();vide=next(i for i,t in enumerate(P['Multitools']) if not t['Seed'][0]);st={'WEAPON_DAMAGE':20,'WEAPON_MINING':40.5,'WEAPON_SCAN':90}
+    bat={'modele':'staff','graine':'0x1A2B3C4D5E6F7081','pieces':['STAFF_HEAD_5A','STAFF_CORE_5','STAFF_POLE_7']};no={'quoi':'nouvelOutil','i':vide,'nom':'Bâton d’essai','classe':'S','stats':st,'apparence':bat}
+    eq={'quoi':'inventaire','ou':f'Multitools.{vide}.Store','objets':[{'id':x,'en':[i,0]} for i,x in enumerate(('LASER','SCAN1','SCANBINOC1','BOLT','TERRAINEDITOR'))],'ouvertes':[[x,y] for y in range(6) for x in range(10)],'surcharges':[[0,0]]}
+    A=lambda **k:[{**no,'apparence':{**bat,**k}}]
+    for nom,c in{'place prise':[{**no,'i':0}],'place inexistante':[{**no,'i':99}],'modèle inconnu':A(modele='../X'),'pièce inconnue':A(pieces=['STAFF_HEAD_9','STAFF_CORE_5','STAFF_POLE_7']),'pièces dans le désordre':A(pieces=['STAFF_CORE_5','STAFF_HEAD_5','STAFF_POLE_7']),'pièces sur un autre modèle':A(modele='royal'),'cœur 5A':A(pieces=['STAFF_HEAD_5','STAFF_CORE_5A','STAFF_POLE_7']),'numéro':A(graine='0xZ'),'numéro nul':A(graine='0x0'),'outil sans classe':[{k:v for k,v in no.items() if k!='classe'}],'apparence sur place vide':[{'quoi':'outil','i':vide,'apparence':bat}]}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([no,eq]);ok('outil ajouté '+str(r)[:80],s==200);_,Q,d1=ouvrir();t=Q['Multitools'][vide];m=P['Multitools'][0]
+    ok('même structure qu’un outil du jeu',sorted(t)==sorted(m) and sorted(t['Store'])==sorted(m['Store']) and [sorted(x) for x in t['Store']['Slots'][:1]]==[sorted(m['Store']['Slots'][0])] and t['ScreenData']==m['ScreenData'] and t['Layout']==m['Layout'])
+    ok('modèle, pièces, numéro, classe, stats',t['Resource']['Filename'].endswith('/STAFFMULTITOOL.SCENE.MBIN') and t['CustomisationData']['DescriptorGroups']==['^'+x for x in bat['pieces']] and t['Seed']==[True,bat['graine']] and t['Store']['Class']['InventoryClass']=='S' and {x['BaseStatID'][1:]:x['Value'] for x in t['Store']['BaseStatValues']}==st and len(t['Store']['Slots'])==5 and len(t['Store']['ValidSlotIndices'])==60)
+    L=sorted({'/'.join(x.split('/')[3:5]) for x in diff(d0,d1)});ok('ajout : rien d’autre n’a bougé : '+str(L),L==[f'Multitools/{vide}'])
+    s,r=ecrire([{'quoi':'outil','i':0,'apparence':{'modele':'royal','graine':'0xABC'}}]);_,Z,d2=ouvrir();y=Z['Multitools'][0];L=sorted({'/'.join(x.split('/')[3:7]) for x in diff(d1,d2)})
+    ok('apparence changée, équipement gardé '+str(L),s==200 and y['Resource']['Filename'].endswith('/ROYALMULTITOOL.SCENE.MBIN') and y['Seed']==[True,'0xABC'] and y['Store']==Q['Multitools'][0]['Store'] and all(x.startswith(('Multitools/0/Resource','Multitools/0/Seed','Multitools/0/Custom','CurrentWeapon')) for x in L))
+    s,r=ecrire([{'quoi':'outilActuel','i':vide}]);Z=ouvrir()[1];ok('nouvel outil pris en main',s==200 and Z['ActiveMultioolIndex']==vide and Z['WeaponInventory']==t['Store'] and Z['CurrentWeapon']['Filename']==t['Resource']['Filename'])
+    # Cargo, véhicules, objets envoyés d'un inventaire à l'autre
+    _,P,d0=ouvrir();s,r=ecrire([{'quoi':'cargo','nom':'Cargo d’essai','classe':'B','stats':{'FREI_HYPERDRIVE':19,'FREI_FLEET':20}},{'quoi':'vehicule','i':0,'nom':'Tout-terrain'}]);_,Q,d1=ouvrir()
+    L=sorted({'/'.join(x.split('/')[3:6]) for x in diff(d0,d1)});ok('cargo et véhicule : '+str(L),s==200 and Q['PlayerFreighterName']=='Cargo d’essai' and Q['VehicleOwnership'][0]['Name']=='Tout-terrain' and all(Q[k]['Class']['InventoryClass']=='B' and [x['Value'] for x in Q[k]['BaseStatValues']]==[19,20] for k in('FreighterInventory','FreighterInventory_TechOnly')) and all(x.startswith(('PlayerFreighterName','VehicleOwnership/0/Name','FreighterInventory/Class','FreighterInventory/BaseStat','FreighterInventory_TechOnly/Class','FreighterInventory_TechOnly/BaseStat')) for x in L))
+    def tel(ou,sauf=(),plus=(),X=None):
+        v=X or Q
+        for k in ou.split('.'):v=v[int(k)] if k.isdigit() else v[k]
+        return {'quoi':'inventaire','ou':ou,'objets':[{'de':i,'en':pos(x)} for i,x in enumerate(v['Slots']) if i not in sauf]+list(plus),'ouvertes':[pos({'Index':x}) for x in v['ValidSlotIndices']],'surcharges':[pos(x) for x in v['SpecialSlots'] if x['Type']['InventorySpecialSlotType']=='TechBonus']}
+    def trou(v):p={tuple(pos(x)) for x in v['Slots']};return next([x['X'],x['Y']] for x in v['ValidSlotIndices'] if (x['X'],x['Y']) not in p)
+    s1='Chest10Inventory';c1='FreighterInventory';k=next(i for i,x in enumerate(Q[s1]['Slots']) if x['Type']['InventoryType']=='Substance');e1={'de':k,'dou':s1,'en':trou(Q[c1])};mod=next(i for i,x in enumerate(Q['ShipOwnership'][0]['Inventory_TechOnly']['Slots']) if '#' in x['Id']);t0,t1='ShipOwnership.0.Inventory_TechOnly','ShipOwnership.1.Inventory_TechOnly';e2={'de':mod,'dou':t0,'en':trou(Q['ShipOwnership'][1]['Inventory_TechOnly'])}
+    for nom,c in{'objet dédoublé':[tel(s1),tel(c1,plus=[e1])],'source absente':[tel(c1,plus=[e1])],'objet pris deux fois':[tel(s1,[k]),tel(c1,plus=[e1,{**e1,'en':[pos({'Index':x}) for x in Q[c1]['ValidSlotIndices'] if pos({'Index':x}) not in [e1['en']]+[pos(y) for y in Q[c1]['Slots']]][0]}])],'module dans une soute':[tel(t0,[mod]),tel(c1,plus=[{**e2,'en':e1['en']}])],'pile dans les technologies':[tel(s1,[k]),tel(t1,plus=[{**e1,'en':e2['en']}])],'même inventaire deux fois':[tel(s1),tel(s1)],'cargo sans nom':[{'quoi':'cargo','nom':''}]}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    def tout(X):return sorted((x['Id'],x['Amount']) for v in[X[s1],X[c1],X['ShipOwnership'][0]['Inventory_TechOnly'],X['ShipOwnership'][1]['Inventory_TechOnly']] for x in v['Slots'])
+    s,r=ecrire([tel(s1,[k]),tel(c1,plus=[e1]),tel(t0,[mod]),tel(t1,plus=[e2])]);Z=ouvrir()[1];a1,b1=Q[s1]['Slots'][k],Z[c1]['Slots'][-1];a2,b2=Q['ShipOwnership'][0]['Inventory_TechOnly']['Slots'][mod],Z['ShipOwnership'][1]['Inventory_TechOnly']['Slots'][-1]
+    ok('objets envoyés ailleurs, rien de perdu ni de dédoublé '+str(r)[:60],s==200 and tout(Z)==tout(Q) and {**a1,'Index':0}=={**b1,'Index':0} and {**a2,'Index':0}=={**b2,'Index':0} and len(Z[s1]['Slots'])==len(Q[s1]['Slots'])-1)
+    # Frégates
+    _,P,d0=ouvrir();f0=P['FleetFrigates'][0];st=[50,7,26,6,9,6,2,0,0,0,0];tr=['MINING_PRI','FUEL_TER_6','','MINING_SEC_4','SPEED_TER_2'];mod={'quoi':'fregate','i':0,'nom':'Frégate d’essai','classe':'A','stats':st,'traits':tr,'reparer':True}
+    n1={'quoi':'nouvelleFregate','type':'Combat','race':'Traders','graine':'0xABCDEF','classe':'S','stats':[22,2,4,2,8,0,6,0,0,0,0],'traits':['COMBAT_PRI','COMBAT_SEC_3','COMBAT_SEC_6','SPEED_TER_5','SPEED_TER_6']}
+    for nom,c in{'frégate inconnue':[{**mod,'i':99}],'statistique 51':[{**mod,'stats':[51]+st[1:]}],'dix statistiques':[{**mod,'stats':st[1:]}],'trait inconnu':[{**mod,'traits':['X']+tr[1:]}],'trait double':[{**mod,'traits':tr[:4]+['MINING_SEC_4']}],'type inconnu':[{**n1,'type':'Normandy'}],'équipage inconnu':[{**n1,'race':'X'}],'flotte pleine':[n1]*30}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([mod,n1]);_,Q,d1=ouvrir();a,b=Q['FleetFrigates'][0],Q['FleetFrigates'][-1]
+    ok('frégate modifiée',s==200 and a['CustomName']=='Frégate d’essai' and a['Stats']==st and a['TraitIDs']==['^'+x for x in tr] and a['InventoryClass']['InventoryClass']=='A' and {k:v for k,v in a.items() if k not in('CustomName','Stats','TraitIDs','InventoryClass')}=={k:(0 if k in('DamageTaken','RepairsMade') else v) for k,v in f0.items() if k not in('CustomName','Stats','TraitIDs','InventoryClass')})
+    ok('frégate ajoutée',len(Q['FleetFrigates'])==len(P['FleetFrigates'])+1 and list(b)==list(f0) and b['FrigateClass']['FrigateClass']=='Combat' and b['ResourceSeed']==[True,'0xABCDEF'] and b['Stats']==n1['stats'] and b['TotalNumberOfExpeditions']==0 and b['CustomName']=='')
+    L=sorted({'/'.join(x.split('/')[3:4]) for x in diff(d0,d1)});ok('flotte : rien d’autre n’a bougé '+str(L),L==['FleetFrigates'])
+    ok('aucun fichier oublié',sorted(os.listdir(D))==['mf_save5.hg','save5.hg'])
+finally:p.kill();shutil.rmtree(T)
+print('échecs',n);sys.exit(n>0)

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>EditeurSauvegardeNMS</AssemblyName>
+    <RootNamespace>Editeur</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.6</Version>
+    <ApplicationIcon>icone/icone.ico</ApplicationIcon>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+    <Moteur>$(MSBuildThisFileDirectory)moteur/</Moteur>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)'=='win-x64'">
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)'!=''">
+    <PublishTrimmed>true</PublishTrimmed>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Remove="paquets/**;donnees/**" /><None Remove="paquets/**;donnees/**" />
+    <EmbeddedResource Include="ui/**" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="paquets/donnees/**" Link="donnees/%(Filename)%(Extension)" TargetPath="donnees/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <EmbeddedResource Include="moteur/mapping.json" LogicalName="mapping.json" />
+  </ItemGroup>
+  <!-- On retire les bibliothèques inutilisées, mais celles qui servent restent entières : les réduire empêche le serveur de démarrer. -->
+  <Target Name="GarderEntier" BeforeTargets="PrepareForILLink">
+    <ItemGroup>
+      <ManagedAssemblyToLink>
+        <IsTrimmable>true</IsTrimmable>
+        <TrimMode>copyused</TrimMode>
+      </ManagedAssemblyToLink>
+    </ItemGroup>
+  </Target>
+</Project>

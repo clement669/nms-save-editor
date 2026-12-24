@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Éditeur de sauvegarde</title><link rel="icon" href="icone.ico"><link rel="stylesheet" href="style.css"></head><body>
+<div id="top"><b>Éditeur de sauvegarde</b><div id="sv" hidden><button id="svb" aria-haspopup="true" aria-expanded="false" aria-controls="svm"></button><div id="svm" hidden></div></div><span class="r" id="info"></span></div>
+<div id="jeu" role="status" hidden>No Man’s Sky est ouvert. Tu peux préparer tes changements, mais il faudra fermer le jeu pour les enregistrer.</div>
+<main id="attente"><h1 id="at">Ouverture de ta partie</h1><p id="ap"></p><button class="btn go" id="re" hidden>Réessayer</button></main>
+<nav id="nav" aria-label="Contenu de la partie"></nav>
+<main id="main" tabindex="-1">
+<section id="p_lieu" hidden>
+ <div class="head" id="titre"></div>
+ <div class="tabs" role="tablist" id="tabs"></div>
+ <div id="alerte"></div>
+ <div class="work" id="inv"><section>
+  <div class="bar" id="outils"></div><div class="bar cells" id="cells"></div>
+  <div class="game"><div class="grid" id="grid"></div></div>
+  <p class="hint" id="hint"></p><div class="sum" id="sum"></div></section>
+  <aside><div class="det" id="det"></div>
+   <h2>Ajouter</h2><input type="search" id="q" aria-label="Chercher un objet à ajouter" autocomplete="off">
+   <div class="ranks chips" id="chips" role="group" aria-label="Filtrer par rang"></div>
+   <div id="flt" hidden></div>
+   <label class="chk" id="autoL"><input type="checkbox" id="auto" checked><span>Avec une technologie, ajouter ses modules S au meilleur endroit</span></label>
+   <div class="res" id="res"></div></aside></div>
+ <div id="stats" hidden></div>
+</section>
+<section id="p_vaisseaux" hidden><div class="head"><h1>Vaisseaux</h1><p>Le vaisseau actuel est celui que tu pilotes en ouvrant la partie.</p></div><div class="list" id="l_ship"></div></section>
+<section id="p_outils" hidden><div class="head"><h1>Multi-outils</h1><p>L’outil actuel est celui que tu tiens en main en ouvrant la partie.</p></div><div class="list" id="l_tool"></div></section>
+<section id="p_cherche" hidden><div class="head"><h1>Où est mon objet ?</h1></div><div style="max-width:760px;margin-top:16px"><input type="search" id="qo" placeholder="Nom, ou nom et rang : bouclier S" aria-label="Chercher dans toute la partie" autocomplete="off"><p class="hint" id="nbr"></p><div id="reso"></div></div></section>
+<section id="p_build" hidden><div class="head" id="hbuild"><h1>Construire un vaisseau</h1><div class="seg" id="types" role="group" aria-label="Type de vaisseau"></div></div>
+ <div class="build"><section><div class="stage v3" id="stage"></div><div class="recap"><div id="names"></div>
+  <div class="line"><label for="dest">Envoyer les pièces vers</label><select id="dest"></select></div>
+  <div class="line"><button class="btn go" data-a="envoyer">Ajouter les 4 pièces</button><button class="btn" data-a="hasard">Au hasard</button></div>
+  <p class="hint" style="margin:0">Les 4 pièces sont le fuselage, ses éléments et le réacteur de la classe choisie. Tu assembles ensuite le vaisseau en jeu, au fabricateur d’une station spatiale. Les détails de l’aperçu viennent du jeu, mais les teintes peuvent différer.</p></div></section><aside id="parts"></aside></div></section>
+<section id="p_buildo" hidden><div class="head" id="hbuildo"><h1>Construire un multi-outil</h1></div>
+ <div class="build"><section><div class="stage v3" id="stageo"></div><div class="recap"><div id="nameso"></div>
+  <div class="line"><label for="kto">Destination</label><select id="kto"></select></div>
+  <div class="line" id="knom"><label for="tname">Nom</label><input id="tname" maxlength="40" placeholder="Facultatif" autocomplete="off"></div>
+  <div class="line"><button class="btn go" id="kgo" data-a="forger"></button><button class="btn" id="kde" data-a="hasardo">Au hasard</button></div>
+  <p class="hint" id="knote" style="margin:0"></p></div></section><aside id="partso"></aside></div></section>
+<section id="p_fregates" hidden><div class="head"><h1>Frégates</h1><p>La flotte de ton cargo.</p></div><div class="list" id="l_fr"></div></section>
+<section id="p_copies" hidden><div class="head"><h1>Copies de sécurité</h1><p>Une copie est faite avant chaque enregistrement.</p></div><p class="hint" id="oucop"></p><div class="list" id="l_cop"></div><p class="hint">Le moteur de lecture et d’écriture vient de NMSE, par vectorcmdr, sous licence libre AGPL v3. Cet éditeur suit la même licence.</p></section>
+<section id="p_version" hidden><div class="head"><h1>Version et mises à jour</h1></div><div class="sbox" id="vers_c"></div><p class="hint">À l’ouverture, l’éditeur demande à GitHub s’il existe une version plus récente. Rien de ta partie n’est envoyé, et rien ne s’installe sans ton accord. Ta sauvegarde et tes copies de sécurité ne sont pas touchées.</p></section>
+</main>
+<div id="foot" hidden><span id="cnt"></span><button class="btn" data-a="annuler">Annuler</button><button class="btn go" data-a="revoir">Enregistrer</button></div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="msg" role="status" hidden></div>
+<script src="three.min.js"></script><script src="partie.js"></script><script src="placement.js"></script><script src="vue3d.js"></script><script src="app.js"></script>
+</body></html>
