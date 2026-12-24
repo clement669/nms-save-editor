@@ -19,4 +19,5 @@ const v=await attendre(async()=>(await api('ici')).actuelle==='9.9.9');ok('nouve
 if(fenetre){ok('fenêtre rouverte',await attendre(()=>/diteur de sauvegarde/.test(titres()),30));await pause(4000);capture(2)}else await pause(4000);
 ok('anciens fichiers effacés',!fs.readdirSync(A,{recursive:true}).some(f=>String(f).endsWith('.ancien')));
 if(fenetre)ps('Get-Process EditeurSauvegardeNMS | % { $_.CloseMainWindow() }');
-ok(fenetre?'s’arrête quand on ferme la fenêtre':'s’arrête sans fenêtre',await attendre(async()=>{try{await fetch(u);return false}catch{return true}},fenetre?16:80));journal();g.close();console.log('échecs',ko);process.exit(ko?1:0);
+else await pause(26000); // chaque demande repousse l'arrêt : on attend donc sans rien demander
+ok(fenetre?'s’arrête quand on ferme la fenêtre':'s’arrête sans fenêtre',await attendre(async()=>{try{await fetch(u);return false}catch{return true}},16));journal();g.close();console.log('échecs',ko);process.exit(ko?1:0);
