@@ -37,7 +37,7 @@ var b = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [] }
 b.Logging.ClearProviders();
 b.WebHost.ConfigureKestrel(k => { k.Listen(System.Net.IPAddress.Loopback, int.Parse(Option("--port") ?? "0")); k.Limits.MaxRequestBodySize = 8 << 20; });
 var app = b.Build();
-DateTime vu = DateTime.UtcNow; int ouvertes = 0;
+DateTime vu = DateTime.UtcNow; int ouvertes = 0; bool propre = false; // propre : l'éditeur a sa propre fenêtre
 
 app.Use(async (x, suite) =>
 {
@@ -110,7 +110,7 @@ app.MapGet("/api/version", async () =>
 app.MapGet("/api/ici", () => Json($"{{\"actuelle\":\"{MiseAJour.Version}\"}}"));
 app.MapPost("/api/version", async (HttpContext x) =>
 {
-    await MiseAJour.Installer(); MiseAJour.Relancer(x.Connection.LocalPort, cle, args);
+    await MiseAJour.Installer(); MiseAJour.Relancer(x.Connection.LocalPort, cle, args, propre);
     _ = Task.Run(async () => { await Task.Delay(700); Environment.Exit(0); }); return Json("{}");
 });
 
@@ -136,12 +136,19 @@ app.MapGet("/{**p}", (string? p) =>
 
 app.Start();
 string adresse = app.Urls.First() + "/#" + cle;
-if (args.Contains("--sans-fenetre")) Console.WriteLine(adresse); else Fenetre(adresse);
-if (!args.Contains("--rester")) _ = Task.Run(async () => { while (true) { await Task.Delay(2000); if (Volatile.Read(ref ouvertes) == 0 && DateTime.UtcNow - vu > TimeSpan.FromSeconds(20)) app.Lifetime.StopApplication(); } });
+bool FenetrePropre()
+{
+#if FENETRE
+    if (!args.Contains("--edge")) propre = Fenetre.Ouvrir(adresse, app.Lifetime.StopApplication);
+#endif
+    return propre;
+}
+if (args.Contains("--sans-fenetre")) Console.WriteLine(adresse); else if (!FenetrePropre()) FenetreEdge(adresse);
+if (!propre && !args.Contains("--rester")) _ = Task.Run(async () => { while (true) { await Task.Delay(2000); if (Volatile.Read(ref ouvertes) == 0 && DateTime.UtcNow - vu > TimeSpan.FromSeconds(20)) app.Lifetime.StopApplication(); } });
 app.WaitForShutdown();
 
-// Edge est présent sur tout Windows récent et sait ouvrir une page dans une fenêtre simple, sans barre d'adresse.
-static void Fenetre(string url)
+// Sans WebView2, on passe par Edge : il est présent sur tout Windows récent et sait ouvrir une page dans une fenêtre simple, sans barre d'adresse.
+static void FenetreEdge(string url)
 {
     foreach (var d in new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles })
     {

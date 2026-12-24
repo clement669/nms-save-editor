@@ -77,6 +77,29 @@ public static class Partie
         // Le jeu garde la classe dans chaque inventaire du vaisseau, et les stats dans les deux premiers.
         Classe(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"), s.GetObject("Inventory_Cargo"));
         Stats(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"));
+        if (c.TryGetProperty("pieces", out var p)) PiecesVaisseau(P, s, c.GetProperty("i").GetInt32(), [.. p.EnumerateArray().Select(x => x.GetString() ?? "")]);
+    }
+
+    /* ---- Forme d'un vaisseau : trois pièces choisies, ou aucune pour revenir à celle que le jeu tire du numéro d'apparence ---- */
+    static readonly Dictionary<string, string> Coques = new() { ["FIGHTER_PROC"] = "Fighter", ["DROPSHIP_PROC"] = "Dropship", ["SCIENTIFIC_PROC"] = "Scientific", ["SAILSHIP_PROC"] = "Sail" };
+    static readonly Lazy<Dictionary<string, HashSet<string>[]>> Formes = new(() =>
+    {
+        using var s = typeof(Partie).Assembly.GetManifestResourceStream("ui/donnees.json")!; using var j = JsonDocument.Parse(s);
+        // Les ailes d'un explorateur ont un nom par côté, et « aucune aile » s'y écrit NONE.
+        static string Nom(string type, int k, string x) => type != "Scientific" || k == 0 ? x : "SCIEN_" + (k == 1 ? "L_" : "R_") + (x == "SCIEN_WINGEMP" ? "NONE" : x["SCIEN_".Length..]);
+        return j.RootElement.GetProperty("pieces").EnumerateObject().ToDictionary(t => t.Name, t => t.Value.EnumerateArray().Select((l, k) => l.EnumerateArray().Select(x => Nom(t.Name, k, x.GetString()!)).ToHashSet()).ToArray());
+    });
+    static void PiecesVaisseau(JsonObject P, JsonObject vaisseau, int i, string[] pieces)
+    {
+        string fichier = vaisseau.GetObject("Resource")?.GetString("Filename") ?? "", nom = fichier.Split('/')[^1].Split('.')[0].ToUpperInvariant();
+        if (!Coques.TryGetValue(nom, out var type)) throw new Refus("La forme de ce type de vaisseau ne se change pas.");
+        var f = Formes.Value[type];
+        if (pieces.Length != 0 && (pieces.Length != 3 || pieces.Where((x, k) => !f[k].Contains(x)).Any())) throw new Refus("Ces pièces ne vont pas sur ce vaisseau.");
+        // Le jeu range l'apparence des vaisseaux 1 à 6 aux places 3 à 8, et celle des vaisseaux 7 à 12 aux places 17 à 22.
+        var l = P.GetArray("CharacterCustomisationData"); int k = i < 6 ? i + 3 : i + 11;
+        var groupes = l is { Length: 26 } && i < 12 ? l.GetObject(k).GetObject("CustomData")?.GetArray("DescriptorGroups") : null;
+        if (groupes == null) throw new Refus("Cette sauvegarde ne sait pas garder les pièces d'un vaisseau.");
+        groupes.Clear(); foreach (var x in pieces) groupes.Add("^" + x);
     }
 
     static void Cargo(JsonObject P, JsonElement c)

@@ -5,7 +5,7 @@
     <RootNamespace>Editeur</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.6</Version>
+    <Version>0.1.7</Version>
     <ApplicationIcon>icone/icone.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
@@ -14,6 +14,9 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(RuntimeIdentifier)'=='win-x64'">
     <OutputType>WinExe</OutputType>
+    <DefineConstants>$(DefineConstants);FENETRE</DefineConstants>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <PropertyGroup Condition="'$(RuntimeIdentifier)'!=''">
     <PublishTrimmed>true</PublishTrimmed>
@@ -24,6 +27,12 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>none</DebugType>
   </PropertyGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)'=='win-x64'">
+    <!-- Seul le cœur de WebView2 sert : pas ses parties WPF et Windows Forms. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" ExcludeAssets="all" GeneratePathProperty="true" />
+    <Reference Include="Microsoft.Web.WebView2.Core" HintPath="$(PkgMicrosoft_Web_WebView2)/lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.dll" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" Link="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Content Remove="paquets/**;donnees/**" /><None Remove="paquets/**;donnees/**" />
     <EmbeddedResource Include="ui/**" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />

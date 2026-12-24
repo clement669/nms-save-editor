@@ -2,7 +2,7 @@ name: Publier
 # Essaie chaque changement sous Windows. Publie une version quand le numéro change dans Editeur.csproj.
 on:
   push:
-    branches: [main]
+    branches: [main, 'essai/**']
 permissions:
   contents: write
 jobs:
@@ -25,8 +25,13 @@ jobs:
       - shell: pwsh
         run: |
           foreach ($d in 'pub','suivante') { Push-Location $d; tar -a -c -f "../$d.zip" EditeurSauvegardeNMS.exe LISEZMOI.md LICENSE donnees; Pop-Location }
-      - run: node essais/maj-windows.mjs pub suivante.zip
-      - run: |
+      - run: node essais/maj-windows.mjs pub suivante.zip fenetre captures
+      - run: node essais/maj-windows.mjs pub suivante.zip edge captures
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: captures, path: captures, retention-days: 7 }
+      - if: github.ref == 'refs/heads/main'
+        run: |
           v=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Editeur.csproj)
           if gh release view "v$v" >/dev/null 2>&1; then echo "Version $v déjà publiée"; exit 0; fi
           mv pub.zip Editeur-de-sauvegarde-NMS.zip

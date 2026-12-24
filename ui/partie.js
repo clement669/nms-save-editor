@@ -9,6 +9,11 @@ const MODELES={classic:['MULTITOOL','Classique','rifle'],royal:['ROYALMULTITOOL'
   swarm:['SWARMMULTITOOL','Désintégrateur','rifle'],retro:['RETROMULTITOOL','Starbound','pistol'],grub:['GRUBCANNONMULTITOOL','Canon à larves','alien']};
 const modeleDe=f=>Object.keys(MODELES).find(k=>f.toUpperCase().endsWith('/'+MODELES[k][0]+'.SCENE.MBIN'))||'';
 const TYPES={'Chasseur':'Fighter','Transporteur':'Dropship','Explorateur':'Scientific','Solaire':'Sail','Navette':'Shuttle','Exotique':'Royal','Vaisseau vivant':'Alien','Intercepteur sentinelle':'Robot'};
+/* Vaisseaux dont la forme se compose de trois pièces. La sauvegarde nomme les ailes d'un explorateur côté par côté. */
+const COQUES={'Chasseur':'Fighter','Transporteur':'Dropship','Explorateur':'Scientific','Solaire':'Sail'};
+const pieceSauvee=(ty,k,x)=>ty!=='Scientific'||!k?x:`SCIEN_${'LR'[k-1]}_${x==='SCIEN_WINGEMP'?'NONE':x.slice(6)}`;
+/* Les pièces d'un vaisseau, si la sauvegarde les donne toutes : leur rang dans chaque liste du constructeur. */
+const lirePieces=(ty,noms)=>{const r=DON.pieces[ty].map((l,k)=>l.findIndex(x=>noms.includes(pieceSauvee(ty,k,x))));return r.includes(-1)?null:r};
 const STATS={SHIP_DAMAGE:'Dégâts',SHIP_SHIELD:'Bouclier',SHIP_HYPERDRIVE:'Hyperpropulsion',SHIP_AGILE:'Maniabilité',WEAPON_DAMAGE:'Dégâts',WEAPON_MINING:'Extraction',WEAPON_SCAN:'Scanner',FREI_HYPERDRIVE:'Hyperpropulsion',FREI_FLEET:'Coordination de la flotte'};
 
 /* Un inventaire : a = contenu de chaque case, on = case ouverte, sup = case surchargée.
@@ -33,7 +38,7 @@ function lire(d){
   P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu('Multi-outils','tool',i,t.Name||'',g+' sans nom',g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,'Technologies',['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
     const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
-    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')])});
+    lieu('Vaisseaux','ship',i,s.Name||'',g+' sans nom',g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly','Technologies',cats),inventaire(s.Inventory,o+'Inventory','Soute'),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo','Cargaison')],COQUES[g]?{look:{pieces:(P.CharacterCustomisationData?.[i<6?i+3:i+11]?.CustomData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}}:{})});
   if(P.CurrentFreighter?.Filename)lieu('Cargo et coffres','cargo',0,P.PlayerFreighterName||'','Cargo sans nom','Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory','Soute'),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly','Technologies',['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo','Cargaison')],{fam:'Freighter'});
   const coffre=(k,n)=>lieu('Cargo et coffres','',0,n,'','Rangement','',{},[inventaire(P[k],k,'Contenu')]);
   for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory','Coffre '+(i-1));
@@ -90,7 +95,8 @@ function changements(A,B){
     if(l.nom!==o.nom){c.nom=l.nom;t.push(`Nouveau nom, au lieu de « ${nomDe(o)} »`)}
     if(l.c!==o.c){c.classe=l.c;t.push(`Classe ${o.c||'inconnue'} → ${l.c}`)}
     for(const k in l.st)if(l.st[k]!==o.st[k]){(c.stats??={})[k]=l.st[k];t.push(`${STATS[k]} : ${nb1(o.st[k])} % → ${nb1(l.st[k])} %`)}
-    if(l.look&&JSON.stringify(l.look)!==JSON.stringify(o.look)){c.apparence=envoi(l.look);t.push(l.sous!==o.sous?`Modèle ${o.sous} → ${l.sous}`:'Nouvelle apparence')}
+    if(l.k==='ship'&&l.look&&l.look.pieces+''!==o.look.pieces+''){c.pieces=l.look.pieces;t.push(l.look.pieces.length?'Nouvelle forme : '+lirePieces(COQUES[l.sous],l.look.pieces).map((j,k)=>obj(DON.pieces[COQUES[l.sous]][k][j])[0]).join(', '):'Forme d’origine rétablie')}
+    if(l.k!=='ship'&&l.look&&JSON.stringify(l.look)!==JSON.stringify(o.look)){c.apparence=envoi(l.look);t.push(l.sous!==o.sous?`Modèle ${o.sous} → ${l.sous}`:'Nouvelle apparence')}
     if(Object.keys(c).length)ordres.push({quoi:{tool:'outil',ship:'vaisseau',cargo:'cargo',veh:'vehicule'}[l.k],...(l.k==='cargo'?{}:{i:l.i}),...c});}
     l.inv.forEach((v,m)=>{const u=o.inv[m];if(v===u||JSON.stringify(v)===JSON.stringify(u))return;
       const xy=(i,w=v.w)=>[i%w,i/w|0],liste=f=>v.on.flatMap((_,i)=>f(i)?[xy(i)]:[]);

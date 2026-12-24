@@ -99,11 +99,12 @@ public static partial class MiseAJour
     }
 
     /// <summary>Lance la nouvelle version à la même adresse : la fenêtre ouverte n'a plus qu'à se recharger.</summary>
-    public static void Relancer(int port, string cle, string[] args)
+    public static void Relancer(int port, string cle, string[] args, bool propre)
     {
         var p = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
         foreach (var a in args.Where((a, i) => a is not ("--port" or "--cle") && (i == 0 || args[i - 1] is not ("--port" or "--cle")))) p.ArgumentList.Add(a);
-        if (!args.Contains("--sans-fenetre")) p.ArgumentList.Add("--sans-fenetre");
+        // Notre fenêtre se ferme avec l'ancienne version : la nouvelle ouvre la sienne. Celle d'Edge reste et se recharge.
+        if (!propre && !args.Contains("--sans-fenetre")) p.ArgumentList.Add("--sans-fenetre");
         p.ArgumentList.Add("--port"); p.ArgumentList.Add(port.ToString());
         p.Environment["EDITEUR_CLE"] = cle; p.Environment["EDITEUR_ATTENDRE"] = Environment.ProcessId.ToString();
         Process.Start(p)!.Dispose();
