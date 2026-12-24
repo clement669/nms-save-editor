@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 0.2.1
+
+- The editor now also speaks Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese (simplified and traditional).
+- A few words that stayed in French in the other languages are now translated, and plurals are right in every language.
+- These translations haven't been proofread by native speakers. If a sentence sounds wrong, [tell me](https://github.com/clement669/nms-save-editor/issues).
+
+En français :
+
+- L'éditeur parle aussi italien, néerlandais, polonais, russe, japonais, coréen et chinois (simplifié et traditionnel).
+- Quelques mots restaient en français dans les autres langues : ils sont traduits. Les pluriels sont justes dans chaque langue.
+
 ## 0.2.0
 
 - The editor now speaks English, German, Spanish (Spain and Latin America) and Portuguese (Portugal and Brazil), as well as French. It follows the language of Windows, and you can change it at the bottom of the menu. Item names are the game's own.

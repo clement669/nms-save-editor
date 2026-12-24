@@ -3,16 +3,20 @@
    Un texte absent reste en français, et son nom va dans MANQUE pour que les essais le signalent. */
 /* NMSE: item names come from your lang files, thank you for those too. */
 let LG='fr',DICO={};const MANQUE=window.MANQUE=new Set;
-const LANGUES={'de-DE':'Deutsch','en-GB':'English (UK)','en-US':'English (US)','es-ES':'Español (España)','es-419':'Español (Latinoamérica)','fr':'Français','pt-BR':'Português (Brasil)','pt-PT':'Português (Portugal)'};
+const LANGUES={'de-DE':'Deutsch','en-GB':'English (UK)','en-US':'English (US)','es-ES':'Español (España)','es-419':'Español (Latinoamérica)','fr':'Français','it-IT':'Italiano','nl-NL':'Nederlands','pl-PL':'Polski','pt-BR':'Português (Brasil)','pt-PT':'Português (Portugal)','ru-RU':'Русский','ja-JP':'日本語','ko-KR':'한국어','zh-CN':'简体中文','zh-TW':'繁體中文'};
 function $t(s,...a){const k=Array.isArray(s)?s.map((x,i)=>x+(i<a.length?'{'+i+'}':'')).join(''):s;if(!k)return k;
   const r=LG==='fr'?k:DICO[k]??(MANQUE.add(k),k);return a.length?r.replace(/\{(\d)\}/g,(_,i)=>a[i]):r}
+/* Un nombre et son nom, au singulier ou au pluriel. $q marque les deux clés sans les traduire. Le pluriel peut contenir
+   deux formes séparées par « | » (polonais, russe : 2 à 4, puis 5 et plus), ou {0} si le nombre se place ailleurs. */
+const $q=s=>s[0];
+function $p(n,un,des){const c=new Intl.PluralRules(LG).select(n),t=$t(c==='one'||LG==='fr'&&n<2?un:des).split('|'),m=c==='many'&&t[1]||t[0];return m.includes('{0}')?m.replace('{0}',n):n+' '+m}
 /* Message venu de l'éditeur : texte exact, ou texte à trous. Les refus techniques, rares, restent en français derrière une phrase traduite. */
 function $m(m){if(LG==='fr'||!m)return m;m=m.replace(/'/g,'’');if(DICO[m])return DICO[m];
   for(const k in DICO)if(k.includes('{0}')&&k.startsWith('L’écr')|k.startsWith('Windows n’a')|k.startsWith('GitHub ne')|k.startsWith('Ce fichier n’a')){const [a,z]=k.split('{0}');if(m.startsWith(a)&&m.endsWith(z))return DICO[k].replace('{0}',m.slice(a.length,m.length-z.length))}
   return $t`L’éditeur a refusé la demande.`+' ('+m+')'}
 const bas=s=>LG.startsWith('de')?s:s.toLocaleLowerCase(LG),anonyme=g=>$t`${$t(g)} sans nom`;
 /* Au premier lancement, la langue de Windows si elle est disponible, sinon l'anglais. */
-function devinerLangue(l=navigator.language){if(LANGUES[l])return l;const [a,b]=l.split('-');return{fr:'fr',de:'de-DE',es:b&&b!=='ES'?'es-419':'es-ES',pt:'pt-PT',en:b==='US'?'en-US':'en-GB'}[a]||'en-GB'}
+function devinerLangue(l=navigator.language){if(LANGUES[l])return l;const [a,b]=l.split('-');return{fr:'fr',de:'de-DE',es:b&&b!=='ES'?'es-419':'es-ES',pt:'pt-PT',en:b==='US'?'en-US':'en-GB',it:'it-IT',nl:'nl-NL',pl:'pl-PL',ru:'ru-RU',ja:'ja-JP',ko:'ko-KR',zh:/Hant|HK|MO/.test(l)?'zh-TW':'zh-CN'}[a]||'en-GB'}
 async function chargerLangue(code){
   LG=LANGUES[code]?code:devinerLangue();document.documentElement.lang=LG;if(LG==='fr')return;
   const j=await fetch('langues/'+LG+'.json').then(r=>r.json());DICO=j.ui;
@@ -143,7 +147,7 @@ function changements(A,B){
       const nommer=l=>{const m=new Map;l.forEach(s=>{const n=obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')+(s.q>1?' × '+nb(s.q):'');m.set(n,(m.get(n)||0)+1)});return[...m].map(([n,k])=>n+(k>1?` ${$t`(${k} fois)`}`:'')).join(', ')};
       const moins=[...av.values()].map(x=>x[0]).filter(s=>{const w=partis.get(v.ou+'/'+s.de);if(w)range(envois,w,s);return!w});
       for(const [w,l] of recus)t.push($t`${p}reçu de ${lieux.get(w).n} : ${nommer(l)}`);for(const [w,l] of envois)t.push($t`${p}envoyé vers ${lieux.get(w).n} : ${nommer(l)}`);
-      if(plus.length)t.push(p+`${$t`ajout de`} `+nommer(plus));if(moins.length)t.push(p+`${$t`retrait de`} `+nommer(moins));if(q.length)t.push(p+`${$t`quantités :`} `+q.join(', '));if(bouge)t.push(p+bouge+(bouge>1?` ${$t`objets déplacés`}`:` ${$t`objet déplacé`}`));
+      if(plus.length)t.push(p+`${$t`ajout de`} `+nommer(plus));if(moins.length)t.push(p+`${$t`retrait de`} `+nommer(moins));if(q.length)t.push(p+`${$t`quantités :`} `+q.join(', '));if(bouge)t.push(p+$p(bouge,$q`objet déplacé`,$q`objets déplacés`));
       if(v.w!==u.w||v.h!==u.h)t.push($t`${p}taille ${u.w} × ${u.h} → ${v.w} × ${v.h}`);
       const dif=(k,oui,non)=>{const a=v[k].filter(Boolean).length,b=u[k].filter(Boolean).length;if(a!==b)t.push(`${p}${b} → ${a} ${oui}`);else if(v[k].some((x,i)=>x!==(u.w===v.w&&u[k][i])))t.push(p+non)};
       dif('on',$t`cases ouvertes`,$t`cases ouvertes modifiées`);dif('sup',$t`cases surchargées`,$t`cases surchargées déplacées`)});

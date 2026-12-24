@@ -10,7 +10,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 
 **Compatible avec la dernière version de No Man's Sky** (7.16, *Holiday Expeditions 2026*), sur Steam.
 
-*Version d'essai. Disponible en français, anglais, allemand, espagnol et portugais. D'autres langues arrivent.*
+*Version d'essai. Disponible en français, anglais, allemand, espagnol, portugais, italien, néerlandais, polonais, russe, japonais, coréen et chinois.*
 
 ## Ce qu'il fait
 

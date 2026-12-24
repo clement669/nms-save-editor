@@ -10,7 +10,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 
 **Compatible with the latest version of No Man's Sky** (7.16, *Holiday Expeditions 2026*), on Steam.
 
-*Early version. Available in English, French, German, Spanish and Portuguese. More languages are on the way.*
+*Early version. Available in English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese.*
 
 ## What it does
 
