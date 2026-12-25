@@ -47,7 +47,10 @@ const view3d=(()=>{
  function matiere(k){if(mats[k])return mats[k];const d=type!=='Corvette'&&MESH[type]?.m?.[k];if(d)return mats[k]=matiereOutil(d);
   if(k.includes(':')){const [n,f,p]=k.split(':');return mats[k]=new THREE.MeshStandardMaterial({map:peinte(n,+f,p),roughness:.6,metalness:.15,side:THREE.DoubleSide})}
   if(k.startsWith('lampe'))return mats[k]=new THREE.MeshBasicMaterial({map:image(k,true),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const [h,r,m,img,relief]=LAY[k]||LAY.paint,o={color:(teintes?.[k]?new THREE.Color(...teintes[k]):new THREE.Color(h)).convertSRGBToLinear()};if(k==='glow'||k==='lueur'||k==='atlas')return mats[k]=new THREE.MeshBasicMaterial(o);
+  const [h,r,m,img,relief]=LAY[k]||LAY.paint,o={color:(teintes?.[k]?new THREE.Color(...teintes[k]):new THREE.Color(h)).convertSRGBToLinear()};
+  // Sur une corvette, c'est un dôme de verre rouge, ombré en jeu, et non une lampe
+  if(k==='atlas'&&type==='Corvette')return mats[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(0x9e1318).convertSRGBToLinear(),emissive:new THREE.Color(0x4a0508).convertSRGBToLinear(),roughness:.55,metalness:.1,side:THREE.DoubleSide});
+  if(k==='glow'||k==='lueur'||k==='atlas')return mats[k]=new THREE.MeshBasicMaterial(o);
   Object.assign(o,{roughness:r,metalness:m*.5,side:THREE.DoubleSide});if(img)o.map=image(img,true);if(relief)o.normalMap=image(img+'-relief');
   if(DECOUPE.includes(k))Object.assign(o,{alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   if(k==='voile')Object.assign(o,{transparent:true,depthWrite:false});
@@ -105,7 +108,7 @@ const view3d=(()=>{
   if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>{})}
   try{if(!R)init()}catch{return flat(box,ids)}
   if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);dist=1}
-  if(nk!==key){key=nk;if(pt!==peint){peint=pt;teintes=couleurs;mats={}}const V=ty==='Corvette',T=!V&&!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}if(ship)scene.remove(ship);ship=new THREE.Group;
+  if(nk!==key){key=nk;if(pt!==peint||(type==='Corvette')!==(ty==='Corvette')){peint=pt;teintes=couleurs;mats={}}const V=ty==='Corvette',T=!V&&!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}if(ship)scene.remove(ship);ship=new THREE.Group;
    if(V)for(const [n,m,c] of assemblerCorvette(MESH[ty],ids))for(const [lay,g,...k] of MESH[ty].m[n]){const o=new THREE.Mesh(part(ty,g),matiere(CV_ZONES[lay]?lay+':'+(c>>>24&3)+':'+(c&255):lay));o.matrixAutoUpdate=false;o.matrix.set(...(k.length?multiplier(m,k):m),0,0,0,1);ship.add(o)}
    else{const D=MESH[ty].d,A=T&&piecesOutil(ty,ids),on=new Set(T?[]:ids.flatMap((i,n)=>ty==='Scientific'&&n?D[i+(n===1?'@L':'@R')]:D[i]||[]));
    for(const [need,l] of MESH[ty].c)if(T?A.has(need):need.every(x=>on.has(x)))for(const [lay,n,...m] of l){const o=new THREE.Mesh(part(ty,n),matiere(lay));if(m.length){o.matrixAutoUpdate=false;o.matrix.set(...m,0,0,0,1)}ship.add(o)}}
