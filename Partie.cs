@@ -55,6 +55,8 @@ public static class Partie
                 case "cargo": Cargo(P, c); break;
                 case "vehicule": Nom(P.GetArray("VehicleOwnership")!.GetObject(Indice(P.GetArray("VehicleOwnership"), c)), c); break;
                 case "nouvelOutil": NouvelOutil(P, c); break;
+                case "monnaies": Monnaies(P, c); break;
+                case "reputation": Reputation(P, c); break;
                 case "vaisseauActuel":
                     int v = Indice(P.GetArray("ShipOwnership"), c);
                     if (!Occupe(P.GetArray("ShipOwnership")!.GetObject(v).GetObject("Resource"))) throw new Refus("Cet emplacement de vaisseau est vide.");
@@ -120,6 +122,38 @@ public static class Partie
         // La soute annexe a sa propre classe, que le jeu ne tient pas à jour : on n'y touche pas.
         Classe(c, P.GetObject("FreighterInventory"), P.GetObject("FreighterInventory_TechOnly"));
         Stats(c, P.GetObject("FreighterInventory"), P.GetObject("FreighterInventory_TechOnly"));
+    }
+
+    /* ---- Monnaies et réputation ---- */
+    static readonly Dictionary<string, string> Bourses = new() { ["unites"] = "Units", ["nanites"] = "Nanites", ["mercure"] = "Specials" };
+    static void Monnaies(JsonObject P, JsonElement c)
+    {
+        foreach (var (nom, champ) in Bourses)
+        {
+            if (!c.TryGetProperty(nom, out var x)) continue;
+            if (!x.TryGetUInt32(out uint v)) throw new Refus("Un montant doit être un nombre entier entre 0 et 4 294 967 295.");
+            if (P.Get(champ) == null) throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+            // NMSE: same trick as your MainStatsLogic. The game keeps 32 bits, so above 2 147 483 647 the save shows a negative number.
+            P.Set(champ, unchecked((int)v));
+        }
+    }
+
+    const int ReputationMin = -5, ReputationMax = 150;
+    static readonly HashSet<string> Factions = ["TRA_STANDING", "WAR_STANDING", "EXP_STANDING", "BUI_STANDING", "TGUILD_STAND", "WGUILD_STAND", "EGUILD_STAND", "PIRATE_STAND"];
+    static void Reputation(JsonObject P, JsonElement c)
+    {
+        // Le jeu tient aussi une réputation par système visité : seule la réputation générale est modifiée.
+        JsonArray? stats = null; var groupes = P.GetArray("Stats");
+        for (int g = 0; g < (groupes?.Length ?? 0); g++) if (groupes!.GetObject(g).GetString("GroupId") == "^GLOBAL_STATS") stats = groupes.GetObject(g).GetArray("Stats");
+        foreach (var x in c.GetProperty("valeurs").EnumerateObject())
+        {
+            if (!Factions.Contains(x.Name)) throw new Refus("Faction inconnue.");
+            if (!x.Value.TryGetInt32(out int v) || v < ReputationMin || v > ReputationMax) throw new Refus($"Une réputation doit être comprise entre {ReputationMin} et {ReputationMax}.");
+            JsonObject? valeur = null;
+            for (int i = 0; i < (stats?.Length ?? 0); i++) if (stats!.GetObject(i).GetString("Id") == "^" + x.Name) valeur = stats.GetObject(i).GetObject("Value");
+            // Une valeur absente vaut 0 : le jeu ne l'écrit pas tant que rien n'a changé.
+            (valeur ?? throw new Refus("Cette partie ne connaît pas encore cette faction.")).Set("IntValue", v);
+        }
     }
 
     /* ---- Frégates ---- */

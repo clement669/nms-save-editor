@@ -142,3 +142,5 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 .idees{flex-basis:100%!important;font-size:14px}
 
 .lg{display:flex;align-items:center;gap:8px;padding:14px 12px 18px;color:#c9dcdc;font-size:14px}.lg select{flex:1;min-width:0;background:#1d4e53;color:#fff;border:1px solid #3a6a6e;border-radius:8px;padding:7px 8px;font:inherit}
+
+.mon input::-webkit-inner-spin-button{display:none}.mon{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px 12px;align-items:center}.mon label{font-weight:600}.mon input{appearance:textfield;-moz-appearance:textfield;width:100%;min-height:44px;padding:0 10px;text-align:right;font-weight:600}#av_c{grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin-top:16px}@media(max-width:1000px){#av_c{grid-template-columns:minmax(0,1fr)}}

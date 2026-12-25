@@ -19,6 +19,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il construit des vaisseaux et des multi-outils**, pièce par pièce, avec un aperçu 3D.
 - **Il change les noms, les classes et les statistiques** de tes vaisseaux, de tes multi-outils et de ton cargo.
 - **Il s'occupe de tes frégates.** Statistiques, traits, réparations, ou une nouvelle venue dans ta flotte.
+- **Il règle tes monnaies et ta réputation** : unités, nanites, vif-argent, et chaque peuple, chaque guilde et les hors-la-loi.
 - **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
 - **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.

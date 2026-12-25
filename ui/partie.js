@@ -83,8 +83,16 @@ function lire(d){
   coffre('CookingIngredientsInventory',$t`Ingrédients de cuisine`);coffre('FishPlatformInventory',$t`Plateforme de pêche`);coffre('CorvetteStorageInventory',$t`Pièces de corvette`);coffre('ChestMagicInventory',$t`Coffre spécial 1`);coffre('ChestMagic2Inventory',$t`Coffre spécial 2`);
   const VE={0:'Roamer',1:'Nomade',2:'Colosse',3:'Pèlerin',5:'Nautilon',6:'Minotaure'},VC={2:['Exocraft','AllVehicles','Colossus'],5:['Submarine','AllVehicles'],6:['Mech','AllVehicles']};
   (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu($t`Véhicules`,'veh',i,v.Name||'',$t(VE[i]),v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory',$t`Soute`)])});
-  return{nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0,etat:{L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
+  return{nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
 }
+
+/* Monnaies et réputation. La réputation générale est rangée avec les statistiques du joueur ; une valeur absente vaut 0. */
+const MONNAIES={unites:'UNITS',nanites:'TECHFRAG_R',mercure:'QUICKSILVER'},MONNAIE_MAX=4294967295;
+const PALIERS=[-5,-2,0,3,8,14,21,30,40,60,100],PALIERS_P=[-5,-2,0,5,12,20,32,50,75,100,150];
+const FACTIONS={TRA_STANDING:'Gek',WAR_STANDING:'Vy’keen',EXP_STANDING:'Korvax',BUI_STANDING:'Autophages',TGUILD_STAND:'Guilde des marchands',WGUILD_STAND:'Guilde des mercenaires',EGUILD_STAND:'Guilde des explorateurs',PIRATE_STAND:'Hors-la-loi'};
+const paliers=id=>id==='PIRATE_STAND'?PALIERS_P:PALIERS;
+const lireReputation=P=>{const l=(P.Stats||[]).find(g=>g.GroupId==='^GLOBAL_STATS')?.Stats||[];
+  return Object.fromEntries(Object.keys(FACTIONS).flatMap(k=>{const s=l.find(x=>x.Id==='^'+k);return s?.Value?[[k,s.Value.IntValue||0]]:[]}))};
 
 const nomDe=l=>l.nom||l.sans,/* Deux vaisseaux sans nom se confondraient : on ajoute alors leur rang dans la liste. */
   rang=(l,L)=>{const m=L.filter(x=>x.k===l.k);if(!m.some(x=>x!==l&&nomDe(x)===nomDe(l)))return'';const n=m.indexOf(l)+1;return` (${$t`n° ${n}`})`},
@@ -159,6 +167,8 @@ function changements(A,B){
     if(f.tr+''!==o.tr+''){c.traits=f.tr;f.tr.forEach((x,k)=>{if(x!==o.tr[k])t.push($t`Trait : ${trait(o.tr[k])?.[0]||'aucun'} → ${trait(x)?.[0]||'aucun'}`)})}
     if(f.abime!==o.abime){c.reparer=true;t.push($t`Frégate réparée`)}
     if(t.length){ordres.push({quoi:'fregate',i:f.i,...c});texte.push([nomF(f),t])}});
+  {const c={},t=[];for(const k in MONNAIES)if(A.M[k]!==B.M[k]){c[k]=B.M[k];t.push(`${obj(MONNAIES[k])[0]} : ${nb(A.M[k])} → ${nb(B.M[k])}`)}if(t.length){ordres.push({quoi:'monnaies',...c});texte.push([$t`Monnaies`,t])}}
+  {const c={},t=[];for(const k in B.R)if(A.R[k]!==B.R[k]){c[k]=B.R[k];t.push(`${$t(FACTIONS[k])} : ${nb(A.R[k])} → ${nb(B.R[k])}`)}if(t.length){ordres.push({quoi:'reputation',valeurs:c});texte.push([$t`Réputation`,t])}}
   const nomI=(S,k,i)=>nomDe(S.L.find(l=>l.k===k&&l.i===i)||{nom:'?'});
   if(A.cur!==B.cur){ordres.push({quoi:'vaisseauActuel',i:B.cur});texte.push([$t`Vaisseau actuel`,[nomI(A,'ship',A.cur)+' → '+nomI(B,'ship',B.cur)]])}
   if(A.tcur!==B.tcur){ordres.push({quoi:'outilActuel',i:B.tcur});texte.push([$t`Outil actuel`,[nomI(A,'tool',A.tcur)+' → '+nomI(B,'tool',B.tcur)]])}

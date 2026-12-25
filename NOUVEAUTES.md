@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.3.0
+
+- New screen: units, nanites, quicksilver, and your standing with the Gek, Vy'keen, Korvax, Autophage, the three guilds and the outlaws. The next rank is shown for each of them, and one button sets them all to the highest.
+- Not checked in the game yet: if something looks wrong, restore the safety copy made just before saving.
+
+En français :
+
+- Nouvel écran : unités, nanites, vif-argent, et ta réputation auprès des Gek, des Vy'keen, des Korvax, des Autophages, des trois guildes et des hors-la-loi. Le prochain palier est indiqué pour chacun, et un bouton les met tous au plus haut.
+- Pas encore vérifié en jeu : si quelque chose cloche, restaure la copie de sécurité faite juste avant l'enregistrement.
+
 ## 0.2.1
 
 - The editor now also speaks Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese (simplified and traditional).

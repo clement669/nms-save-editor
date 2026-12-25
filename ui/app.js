@@ -70,15 +70,15 @@ async function choisir(id,force){
 }
 function dessiner(){
   menuSauvegarde();
-  $('info').textContent=$t`${nb(inf.unites)} unités, ${nb(inf.nanites)} nanites, ${nb(inf.mercure)} mercure, ${nb(inf.heures)} h de jeu`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','copies','version'])$('p_'+p).hidden=p!==page;
+  $('info').textContent=$t`${nb(S.M.unites)} unités, ${nb(S.M.nanites)} nanites, ${nb(S.M.mercure)} vif-argent, ${nb(inf.heures)} h de jeu`;
+  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','avoir','copies','version'])$('p_'+p).hidden=p!==page;
   const b=(k,n)=>`<button data-p="${k}" ${page===k?'aria-current="page"':''}>${n}</button>`;let sec='';
-  $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+S.L.map((l,i)=>{let h='';
+  $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+b('avoir',$t`Monnaies et réputation`)+S.L.map((l,i)=>{let h='';
     if(l.sec!==sec){sec=l.sec;h=l.k==='ship'?b('vaisseaux',$t`Vaisseaux`):l.k==='tool'?b('outils',$t`Multi-outils`):l.sec===nomDe(l)?'':`<h3>${l.sec}</h3>`}
     const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
     return h+`<button data-l="${i}" class="${l.sec===nomDe(l)?'':'sub'}" ${page==='lieu'&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`}).join('')+(S.F.length?b('fregates',$t`Frégates`):'')+b('copies',$t`Copies de sécurité`)+b('version',maj?.nouvelle?`${$t`Mise à jour ${esc(maj.derniere)}`}<i>${$t`Nouveau`}</i>`:$t`Version et mises à jour`)+`<label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,copies:dCopies,version:dVersion})[page]();
+  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,avoir:dAvoir,copies:dCopies,version:dVersion})[page]();
 }
 const aller=(p,n)=>{page=p;if(n!=null){vu=n;onglet=0}sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
@@ -280,6 +280,15 @@ function dFregates(){
     +`<div class="sbox"><div class="sh"><h2>${$t`Ajouter une frégate`}</h2></div><div class="line" style="flex-wrap:wrap"><label for="ntype">${$t`Type`}</label><select id="ntype">${Object.keys(DON.fregates.depart).map(k=>`<option value="${k}" ${nf.type===k?'selected':''}>${$t(TYPEF[k])}</option>`).join('')}</select><label for="nrace">${$t`Équipage`}</label><select id="nrace">${Object.entries(RACEF).map(([k,n])=>`<option value="${k}" ${nf.race===k?'selected':''}>${$t(n)}</option>`).join('')}</select><button class="btn go" data-a="ajouterF" ${place>0?'':'disabled'}>${$t`Ajouter à ma flotte`}</button></div><p class="hint">${$t`Elle arrive en classe S, avec les meilleures statistiques de départ du jeu et les meilleurs traits. Son apparence est tirée au hasard. ${place>0?`${$t`${$p(place,$q`place libre`,$q`places libres`)} sur 30.`}`:$t`Ta flotte est complète.`}`}</p></div>`;
 }
 
+/* ---- Monnaies et réputation ---- */
+function dAvoir(){
+  const ids=Object.keys(S.R),plein=ids.every(k=>S.R[k]>=paliers(k).at(-1));
+  $('av_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Monnaies`}</h2></div>${Object.entries(MONNAIES).map(([k,id])=>`<div class="mon"><label for="m_${k}">${esc(obj(id)[0])}</label><input type="number" id="m_${k}" data-mo="${k}" min="0" max="${MONNAIE_MAX}" step="1" value="${S.M[k]}"><button class="btn" data-a="mplein" data-n="${k}" aria-label="${$t`Mettre au max`} : ${esc(obj(id)[0])}" ${S.M[k]>=MONNAIE_MAX?'disabled':''}>${$t`Mettre au max`}</button></div>`).join('')}<p class="hint">${$t`Le jeu ne peut pas compter au-delà de ${nb(MONNAIE_MAX)}.`}</p></div>
+    <div class="sbox"><div class="sh"><h2>${$t`Réputation`}</h2>${ids.length?`<button class="btn go" data-a="rmax" ${plein?'disabled':''}>${$t`Mettre au max`}</button>`:''}</div>
+    ${ids.map(k=>{const v=S.R[k],p=paliers(k),suite=p.find(x=>x>v),n=$t(FACTIONS[k]);return`<div class="st"><label for="r_${k}">${n}</label><input type="range" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="r_${k}" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}"></span><small>${suite==null?$t`Dernier palier atteint`:$t`Prochain palier à ${suite}`}</small></div>`}).join('')||`<p>${$t`Cette partie n’a pas encore de réputation enregistrée.`}</p>`}
+    <p class="hint">${$t`C’est ta réputation générale. Celle que le jeu garde pour certains systèmes visités ne change pas. En dessous de 0, une faction se méfie de toi.`}</p></div>`;
+}
+
 /* ---- Langue ---- */
 async function changerLangue(l){
   if(modifs().ordres.length){dire($t`Enregistre ou annule d’abord tes changements : changer de langue recharge la page.`,7000);return dessiner()}
@@ -354,6 +363,8 @@ const act={
   statsmax(){change(()=>statsAuMax(S.L[vu]))},
   hasard(){B.p=DON.pieces[B.ty].map(l=>Math.random()*l.length|0);if(B.ty==='Scientific'&&B.pair)B.p[2]=B.p[1];dBuild()},
   reparer(b){change(()=>S.F[+b.dataset.n].abime=false)},
+  mplein(b){change(()=>S.M[b.dataset.n]=MONNAIE_MAX)},
+  rmax(){change(()=>{for(const k in S.R)S.R[k]=Math.max(S.R[k],paliers(k).at(-1))})},
   fmax(){change(()=>{const f=S.F[fr];for(let k=0;k<4;k++)f.st[k]=DON.fregates.max})},
   ftraits(){change(()=>{const f=S.F[fr],m=meilleurs(f);for(let k=1;k<5;k++)changerTrait(f,k,'');m.forEach((id,k)=>changerTrait(f,k+1,id))})},
   ajouterF(){change(()=>{S.F.push(fregateNeuve(S.F.length,nf.type,nf.race,'',graineSort()));fr=S.F.length-1});dire($t`Nouvelle frégate ajoutée. Il reste à enregistrer.`)},
@@ -408,12 +419,15 @@ document.addEventListener('keydown',e=>{
 });
 $('q').oninput=()=>{dAjout();$('res').scrollTop=0};$('qo').oninput=dCherche;$('dest').onchange=e=>{B.dest=e.target.value;viserCoque();dBuild()};
 $('l_fr').addEventListener('input',e=>{if(e.target.type==='range')$('f_'+e.target.dataset.fs).value=e.target.value});
+$('av_c').addEventListener('input',e=>{if(e.target.type==='range')$('r_'+e.target.dataset.re).value=e.target.value});
 $('stats').addEventListener('input',e=>{if(e.target.type==='range')$('n_'+e.target.dataset.st).value=e.target.value});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(t.id==='lg')changerLangue(t.value);
   else if(t.id==='ntype'||t.id==='nrace')nf[t.id.slice(1)]=t.value;
   else if(t.id==='fnom'){const v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dFregates()}else if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v)}
   else if(d.fs){const {min,max}=DON.fregates,v=Math.max(min,Math.min(max,Math.round(+t.value)||0));change(()=>S.F[fr].st[d.fs]=v)}
+  else if(d.mo){const v=Math.max(0,Math.min(MONNAIE_MAX,Math.round(+t.value)||0));if(v!==S.M[d.mo])change(()=>S.M[d.mo]=v);else dAvoir()}
+  else if(d.re){const p=paliers(d.re),v=Math.max(p[0],Math.min(p.at(-1),Math.round(+t.value)||0));if(v!==S.R[d.re])change(()=>S.R[d.re]=v);else dAvoir()}
   else if(d.ft)change(()=>changerTrait(S.F[fr],+d.ft,t.value));
   else if(t.id==='vers'){if(t.value)envoyerVers(sel,t.value)}
   else if(t.id==='qty'){const n=Math.min(+t.max,Math.max(1,t.value|0));change(()=>inv().a[sel].q=n)}

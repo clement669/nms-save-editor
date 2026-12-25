@@ -103,6 +103,16 @@ try:
     ok('frégate modifiée',s==200 and a['CustomName']=='Frégate d’essai' and a['Stats']==st and a['TraitIDs']==['^'+x for x in tr] and a['InventoryClass']['InventoryClass']=='A' and {k:v for k,v in a.items() if k not in('CustomName','Stats','TraitIDs','InventoryClass')}=={k:(0 if k in('DamageTaken','RepairsMade') else v) for k,v in f0.items() if k not in('CustomName','Stats','TraitIDs','InventoryClass')})
     ok('frégate ajoutée',len(Q['FleetFrigates'])==len(P['FleetFrigates'])+1 and list(b)==list(f0) and b['FrigateClass']['FrigateClass']=='Combat' and b['ResourceSeed']==[True,'0xABCDEF'] and b['Stats']==n1['stats'] and b['TotalNumberOfExpeditions']==0 and b['CustomName']=='')
     L=sorted({'/'.join(x.split('/')[3:4]) for x in diff(d0,d1)});ok('flotte : rien d’autre n’a bougé '+str(L),L==['FleetFrigates'])
+    # Monnaies et réputation
+    _,P,d0=ouvrir()
+    for nom,c in{'montant négatif':[{'quoi':'monnaies','unites':-1}],'montant trop grand':[{'quoi':'monnaies','nanites':4294967296}],'montant à virgule':[{'quoi':'monnaies','mercure':1.5}],'faction inconnue':[{'quoi':'reputation','valeurs':{'X':1}}],'réputation 151':[{'quoi':'reputation','valeurs':{'TRA_STANDING':151}}]}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    rep={'TRA_STANDING':100,'WAR_STANDING':-5,'BUI_STANDING':40,'PIRATE_STAND':150}
+    s,r=ecrire([{'quoi':'monnaies','unites':4294967295,'nanites':123456,'mercure':0},{'quoi':'reputation','valeurs':rep}]);_,Q,d1=ouvrir()
+    ok('monnaies',s==200 and (Q['Units'],Q['Nanites'],Q['Specials'])==(-1,123456,0))
+    glob=lambda P:{x['Id'][1:]:x['Value'].get('IntValue',0) for g in P['Stats'] if g['GroupId']=='^GLOBAL_STATS' for x in g['Stats']}
+    a,b=glob(P),glob(Q);ok('réputation, dont une jamais écrite',b=={**a,**rep})
+    L=sorted({'/'.join(x.split('/')[3:4]) for x in diff(d0,d1)});ok('monnaies et réputation : rien d’autre n’a bougé '+str(L),set(L)<={'Units','Nanites','Specials','Stats'})
     ok('aucun fichier oublié',sorted(os.listdir(D))==['mf_save5.hg','save5.hg'])
 finally:p.kill();shutil.rmtree(T)
 print('échecs',n);sys.exit(n>0)
