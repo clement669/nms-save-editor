@@ -73,6 +73,12 @@ function inventaire(x,ou,nom,cats){
     const [id,num]=String(s.Id).replace(/^\^/,'').split('#');v.a[i]={id,num,de,q:s.Type?.InventoryType==='Technology'?null:s.Amount,max:s.MaxAmount,abime:s.DamageFactor>0||s.FullyInstalled===false}});
   return v;
 }
+/* Les pièces d'une corvette sont rangées dans une base à part, qui porte le numéro du vaisseau. */
+function lireCorvette(P,i){
+  const b=(P.PersistentPlayerBases||[]).filter(b=>b.BaseType?.PersistentBaseTypes==='PlayerShipBase'&&+b.UserData===i);if(b.length!==1)return[];
+  const ok=x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);
+  return(b[0].Objects||[]).filter(o=>ok(o.Position)&&ok(o.Up)&&ok(o.At)).map(o=>({id:String(o.ObjectID).replace('^',''),p:o.Position,u:o.Up,a:o.At,c:o.UserData>>>0}));
+}
 function lire(d){
   const P=(d.ActiveContext==='Season'?d.ExpeditionContext:d.BaseContext).PlayerStateData,L=[];
   const lieu=(sec,k,i,nom,sans,sous,c,st,inv,plus)=>{inv=inv.filter(Boolean);if(inv.length)L.push({sec,k,i,nom,sans,sous,c,st,fam:TYPES[sous]||'',inv,...plus})};
@@ -82,7 +88,7 @@ function lire(d){
   P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu($t`Multi-outils`,'tool',i,t.Name||'',anonyme(g),g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,$t`Technologies`,['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
     const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
-    lieu($t`Vaisseaux`,'ship',i,s.Name||'',anonyme(g),g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,cats),inventaire(s.Inventory,o+'Inventory',$t`Soute`),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo',$t`Cargaison`)],{mod:{graine:s.Resource?.Seed?.[1]||''},...COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{}})});
+    lieu($t`Vaisseaux`,'ship',i,s.Name||'',anonyme(g),g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,cats),inventaire(s.Inventory,o+'Inventory',$t`Soute`),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo',$t`Cargaison`)],{mod:{graine:s.Resource?.Seed?.[1]||''},...COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{},...g==='Corvette'?{corv:lireCorvette(P,i)}:{}})});
   if(P.CurrentFreighter?.Filename)lieu($t`Cargo et coffres`,'cargo',0,P.PlayerFreighterName||'',$t`Cargo sans nom`,'Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory',$t`Soute`),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly',$t`Technologies`,['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo',$t`Cargaison`)],{fam:'Freighter',mod:{type:FICHC[fichier(P.CurrentFreighter.Filename)]||'',graine:P.CurrentFreighter.Seed?.[1]||'',race:raceDe(P.CurrentFreighterNPC?.Filename)}});
   const coffre=(k,n)=>lieu($t`Cargo et coffres`,'',0,n,'','Rangement','',{},[inventaire(P[k],k,$t`Contenu`)]);
   for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory',`${$t`Coffre`} `+(i-1));

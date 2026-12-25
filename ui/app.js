@@ -102,17 +102,24 @@ function dListe(k){
 
 /* ---- Un lieu : technologies, soute, caractéristiques ---- */
 function dLieu(){
-  const l=L(),stats=l.k&&Object.keys(l.st).length;if(onglet>=l.inv.length+(stats?1:0))onglet=0;
+  const l=L(),stats=l.k&&Object.keys(l.st).length?1:0,corv=l.corv?.length?1:0;if(onglet>=l.inv.length+stats+corv)onglet=0;
   $('titre').innerHTML=(edite===vu?champNom(l,vu):`<h1>${esc(nomDe(l))}</h1>`+(l.k?`<button class="btn" data-re="${vu}">${$t`Renommer`}</button>`:''))+(l.sous&&!nomDe(l).startsWith($t(l.sous))?`<p>${$t(l.sous)}</p>`:'')+classes(l,vu)+actuel(l,vu)+(formable(l)?`<button class="btn" data-a="modifier">${$t`Modifier l’apparence`}</button>`:'');dHero(l);
-  const O=l.inv.map(v=>[v.nom,$t`${v.a.filter(Boolean).length} sur ${v.on.filter(Boolean).length}`]);if(stats)O.push([$t`Caractéristiques`,'']);
+  const O=l.inv.map(v=>[v.nom,$t`${v.a.filter(Boolean).length} sur ${v.on.filter(Boolean).length}`]);if(stats)O.push([$t`Caractéristiques`,'']);if(corv)O.push([$t`Pièces`,l.corv.length]);
   $('tabs').innerHTML=O.map(([n,c],i)=>`<button role="tab" data-o="${i}" aria-selected="${i===onglet}">${n} <small>${c}</small></button>`).join('');
-  const st=onglet>=l.inv.length;$('inv').hidden=st;$('stats').hidden=!st;if(st){$('alerte').innerHTML='';dStats()}else dGrille();viser();
+  const pi=corv&&onglet===l.inv.length+stats,st=!pi&&onglet>=l.inv.length;$('inv').hidden=st||pi;$('stats').hidden=!st;$('corv').hidden=!pi;if(st||pi)$('alerte').innerHTML='';if(pi)dCorvette(l);else if(st)dStats();else dGrille();viser();
+}
+/* Pièces d'une corvette, en lecture seule : le jeu en déduit une partie de ses technologies. */
+function dCorvette(l){
+  const n={};l.corv.forEach(x=>n[x.id]=(n[x.id]||0)+1);const vus=new Set,G=Object.entries(DON.corvette).map(([g,ids])=>[g,ids.filter(i=>n[i]&&vus.add(i))]);
+  G.at(-1)[1].push(...Object.keys(n).filter(i=>!vus.has(i)));
+  $('corv').innerHTML=`<p class="hint">${$t`Voici les pièces qui composent ta corvette. Elles ne se modifient que dans le jeu, à l’atelier de corvettes.`}</p><div class="corv">${G.filter(g=>g[1].length).map(([g,ids])=>`<section class="sbox"><div class="sh"><h2>${$t(g)}</h2><small>${ids.reduce((s,i)=>s+n[i],0)}</small></div><ul>${ids.map(i=>`<li>${CAT[i]?icone(CAT[i][1]):''}<span>${esc(CAT[i]?obj(i)[0]:i)}</span>${n[i]>1?`<b>× ${n[i]}</b>`:''}</li>`).join('')}</ul></section>`).join('')}</div>`;
 }
 /* Aperçu 3D en tête de page, seulement quand la sauvegarde dit quelles pièces montrer. */
 const formable=l=>l.k==='ship'?!!COQUES[l.sous]:l.k==='tool'&&!!l.look.modele;
 function dHero(l){
   const ty=l.k==='ship'?COQUES[l.sous]:'',r=ty&&connues(l).length?lirePieces(ty,connues(l)):null,ids=r&&r.map((j,k)=>DON.pieces[ty][k][j]),dit=ids&&!l.look.pieces.length,outil=l.k==='tool'&&l.look.modele&&!VARIE.includes(l.look.modele)&&(l.look.modele!=='staff'||l.look.pieces.length);
-  $('hship').hidden=!ids&&!outil;if($('hship').hidden)return;
+  $('hship').hidden=!ids&&!outil&&!l.corv?.length;$('hship').classList.toggle('haut',!!l.corv);if($('hship').hidden)return;
+  if(l.corv){$('hnom').innerHTML=`<p>${$t`Couleurs approchées. Fais glisser pour tourner autour.`}</p>`;view3d($('hero3d'),'Corvette',l.corv);return}
   $('hnom').innerHTML=`<p>${esc(ids?ids.map(x=>obj(x)[0]).join(', ')+(dit?`. ${$t`Pièces indiquées par toi, couleurs supposées.`}`:''):l.look.modele==='staff'?piecesBaton(l.look).map(x=>obj(x)[0]).join(', '):$t(l.sous))}</p>`;
   if(ids)view3d($('hero3d'),ty,ids,l.look.teintes);else view3d($('hero3d'),l.look.modele,{pick:choixPieces(l.look),graine:l.look.graine});
 }

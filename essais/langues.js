@@ -1,8 +1,8 @@
-// Chaque langue : aucun texte manquant sur aucune page, choix gardé après fermeture : node essais/langues.js <dossier contenant save5.hg et mf_save5.hg> [code|choix]
+// Chaque langue : aucun texte manquant sur aucune page, choix gardé après fermeture : node essais/langues.js <dossier de la sauvegarde> [code|choix]
 const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=require('os'),{spawn}=require('child_process');
 (async()=>{
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'lg-')),D=path.join(T,'st_1');fs.mkdirSync(D);
-for(const f of['save5.hg','mf_save5.hg']){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
+for(const f of fs.readdirSync(process.argv[2]).filter(f=>/^(mf_)?save\d*\.hg$/.test(f))){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
 const lancer=async()=>{const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'d','copies'),'--sans-fenetre','--rester']);return[s,await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())))]};
 let [s,url]=await lancer();const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});let ko=0;const ok=(n,v,x)=>{if(!v){ko++;console.log('KO',n,x??'')}else console.log('ok',n)};
 const page=async l=>{const p=await b.newPage({locale:l,viewport:{width:1360,height:880}});p.setDefaultTimeout(9000);p.on('pageerror',e=>ok('erreur de page '+l,false,e.message));await p.goto(url);await p.waitForSelector('body.ouvert');return p};

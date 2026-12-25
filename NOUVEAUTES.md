@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.8.0
+
+- Corvettes now have a 3D preview: the whole ship, put together from the parts, positions and colors in your save. Drag to look around it.
+- A new Parts tab lists everything your corvette is made of, sorted by kind. It is for viewing only: parts are changed in the game, at the corvette workshop.
+
+En français :
+
+- Les corvettes ont maintenant un aperçu 3D : le vaisseau entier, assemblé avec les pièces, les positions et les couleurs de ta sauvegarde. Fais glisser pour tourner autour.
+- Un nouvel onglet Pièces liste tout ce qui compose ta corvette, classé par genre. Il sert seulement à regarder : les pièces se changent dans le jeu, à l'atelier de corvettes.
+
 ## 0.7.1
 
 - Corvettes: the "more than three modules of the same family" warning no longer shows up by mistake. Cargo and flight control systems were counted with the engines and the cannons.

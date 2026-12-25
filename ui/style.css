@@ -170,3 +170,6 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 .tns{display:flex;flex-wrap:wrap;gap:8px}.tnt{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:8px;text-align:left}.tnt[aria-expanded=true]{border-color:var(--on)}.tnt i{flex:none;width:26px;height:26px;border-radius:6px;border:1px solid var(--line)}
 .pal{flex:1 0 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.pal button{height:44px;border-radius:8px;border:1px solid var(--line)}.pal [aria-pressed=true]{outline:3px solid var(--on);outline-offset:1px}
 #et_n{margin:0 0 10px}
+
+#corv:not([hidden]){display:block;max-width:1180px}.corv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start;margin-top:12px}.corv ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.corv li{display:flex;align-items:center;gap:10px}.corv li>:first-child:not(span){width:44px;height:44px;border-radius:6px;flex:none}.corv li span{flex:1}
+#hship.haut{height:380px}

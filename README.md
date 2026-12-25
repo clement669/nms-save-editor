@@ -17,6 +17,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Equips for you.** One click picks the technologies, their best modules and a good layout, for a ship or a multi-tool.
 - **Improves what you have.** *Optimize* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
 - **Builds ships and multi-tools**, piece by piece, with a 3D preview.
+- **Shows your corvette in 3D**, whole, with the list of its parts.
 - **Changes names, classes and stats** of your ships, multi-tools and freighter.
 - **Runs your whole fleet.** Frigates (type, stats, traits, repairs, new ones, unique ones), squadron pilots, freighter model and captain. Delete the ships and multi-tools you no longer want.
 - **Sets your currencies and your standing**: units, nanites, quicksilver, and every alien race, guild and the outlaws.
@@ -60,6 +61,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 - Rewards are unlocked in the save you edit, not in your other ones.
 - Raising milestones may make the game unlock the matching Steam achievements, and those can't be undone.
 - Your character isn't shown in 3D, and the difficulty settings aren't in the editor yet. NMSE does the latter.
+- Corvette parts can be viewed, not changed: that's still done in the game's workshop.
 - The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
 - It follows the language of Windows. You can pick another one at the bottom of the menu. The translations haven't been proofread by native speakers yet, so corrections are welcome.
 - The tool is young. If something looks wrong, [tell me here](https://github.com/clement669/nms-save-editor/issues).
