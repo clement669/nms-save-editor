@@ -130,6 +130,16 @@ try:
     q=Q['SquadronPilots'][1];ok('pilote',Q['SquadronUnlockedPilotSlots'][1] and q['PilotRank']==3 and q['TraitsSeed']==123456789012345 and q['ShipResource']['Filename'].endswith('S-CLASS_PROC.SCENE.MBIN') and q['NPCResource']['Seed']==[True,G])
     L=sorted({x.split('/')[3] for x in diff(d0,d1)});ok('flotte complète : rien d’autre n’a bougé '+str(L),set(L)<={'ActiveMultioolIndex','CharacterCustomisationData','CurrentFreighter','CurrentFreighterNPC','CurrentWeapon','FleetFrigates','Multitools','PlayerFreighterName','PrimaryShip','ShipOwnership','ShipUsesLegacyColours','SquadronPilots','SquadronUnlockedPilotSlots','TeleportEndpoints','WeaponInventory'})
     s,r=ecrire([{'quoi':'pilote','i':1,'vide':True}]);ok('pilote renvoyé',s==200 and ouvrir()[1]['SquadronPilots'][1]['NPCResource']==P['SquadronPilots'][1]['NPCResource'])
+    # Connaissances
+    _,P,d0=ouvrir();SV=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../ui/savoirs.json')));K=lambda P,k:[x[1:] for x in P[k]]
+    for nom,c in{'technologie inconnue':{'t':{'plus':['X']}},'plan inconnu':{'p':{'moins':['X']}},'mot inconnu':{'m':{'plus':['X']}},'glyphes hors limites':{'glyphes':65536}}.items():
+        av=open(F,'rb').read();s,r=ecrire([{'quoi':'connaissances',**c}]);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([{'quoi':'connaissances','t':{'moins':SV['t']},'p':{'moins':SV['c'][:400]},'r':{'moins':[x[0] for x in SV['r'][:50]]},'m':{'moins':list(SV['m'])[:100]},'glyphes':5}]);_,Q,d1=ouvrir()
+    ok('oublier',s==200 and not set(K(Q,'KnownTech'))&set(SV['t']) and K(Q,'KnownProducts')==[x for x in K(P,'KnownProducts') if x not in SV['c'][:400]] and not set(K(Q,'KnownSpecials'))&set(SV['c'][:400]) and Q['KnownPortalRunes']==5 and len(Q['KnownWordGroups'])<=len(P['KnownWordGroups']))
+    L=sorted({x.split('/')[3] for x in diff(d0,d1)});ok('connaissances : rien d’autre n’a bougé '+str(L),set(L)<={'KnownTech','KnownProducts','KnownSpecials','KnownRefinerRecipes','KnownWordGroups','KnownPortalRunes'})
+    s,r=ecrire([{'quoi':'connaissances','t':{'plus':SV['t']},'p':{'plus':SV['c']+SV['f']},'r':{'plus':[x[0] for x in SV['r']]},'m':{'plus':list(SV['m'])},'glyphes':65535}]);_,Q,_=ouvrir()
+    mots={g['Group'][1:]:g['Races'] for g in Q['KnownWordGroups']}
+    ok('tout apprendre',s==200 and all(set(K(P,k))|set(l)==set(K(Q,k)) and len(K(Q,k))==len(set(K(Q,k))) for k,l in(('KnownTech',SV['t']),('KnownProducts',SV['c']+SV['f']),('KnownRefinerRecipes',[x[0] for x in SV['r']]))) and set(SV['s'])<=set(K(Q,'KnownSpecials')) and all(len(mots[w])==9 and mots[w][m[0]] is True for w,m in SV['m'].items()) and Q['KnownPortalRunes']==65535)
     ok('aucun fichier oublié',sorted(os.listdir(D))==['mf_save5.hg','save5.hg'])
 finally:p.kill();shutil.rmtree(T)
 print('échecs',n);sys.exit(n>0)

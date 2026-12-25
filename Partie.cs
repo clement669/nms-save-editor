@@ -66,6 +66,7 @@ public static class Partie
                 case "nouvelOutil": NouvelOutil(P, c); break;
                 case "monnaies": Monnaies(P, c); break;
                 case "reputation": Reputation(P, c); break;
+                case "connaissances": Connaissances(P, c); break;
                 case "vaisseauActuel":
                     int v = Indice(P.GetArray("ShipOwnership"), c);
                     if (!Occupe(P.GetArray("ShipOwnership")!.GetObject(v).GetObject("Resource"))) throw new Refus("Cet emplacement de vaisseau est vide.");
@@ -269,6 +270,57 @@ public static class Partie
             // Une valeur absente vaut 0 : le jeu ne l'écrit pas tant que rien n'a changé.
             (valeur ?? throw new Refus("Cette partie ne connaît pas encore cette faction.")).Set("IntValue", v);
         }
+    }
+
+    /* ---- Connaissances ---- */
+    // NMSE: these lists come from your Catalogue Pack, Recipes and Words files. Anything we don't list is left alone in the save.
+    static readonly Lazy<(Dictionary<string, HashSet<string>> Listes, HashSet<string> Boutique, Dictionary<string, int> Mots)> Savoirs = new(() =>
+    {
+        using var s = typeof(Partie).Assembly.GetManifestResourceStream("ui/savoirs.json")!; using var j = JsonDocument.Parse(s); var r = j.RootElement;
+        IEnumerable<string> L(string k) => r.GetProperty(k).EnumerateArray().Select(x => x.ValueKind == JsonValueKind.Array ? x[0].GetString()! : x.GetString()!);
+        return (new() { ["t"] = [.. L("t")], ["p"] = [.. L("c"), .. L("f")], ["r"] = [.. L("r")] }, [.. L("s")], r.GetProperty("m").EnumerateObject().ToDictionary(x => x.Name, x => x.Value[0].GetInt32()));
+    });
+
+    static void Connaissances(JsonObject P, JsonElement c)
+    {
+        foreach (var (k, champ) in new[] { ("t", "KnownTech"), ("p", "KnownProducts"), ("r", "KnownRefinerRecipes") })
+        {
+            if (!c.TryGetProperty(k, out var e)) continue;
+            var (plus, moins) = (Ids(e, "plus"), Ids(e, "moins"));
+            if (plus.Concat(moins).Any(x => !Savoirs.Value.Listes[k].Contains(x))) throw new Refus("Connaissance inconnue.");
+            Inscrire(P, champ, plus, moins);
+            // Un élément de base de la boutique vif-argent est inscrit dans deux listes.
+            if (k == "p") Inscrire(P, "KnownSpecials", plus.Where(Savoirs.Value.Boutique.Contains), moins.Where(Savoirs.Value.Boutique.Contains));
+        }
+        if (c.TryGetProperty("m", out var m))
+        {
+            var l = P.GetArray("KnownWordGroups") ?? throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+            var rangs = new Dictionary<string, JsonObject>(); for (int i = 0; i < l.Length; i++) rangs.TryAdd(l.GetObject(i).GetString("Group") ?? "", l.GetObject(i));
+            var vides = new HashSet<JsonObject>();
+            foreach (var (id, oui) in Ids(m, "plus").Select(x => (x, true)).Concat(Ids(m, "moins").Select(x => (x, false))))
+            {
+                if (!Savoirs.Value.Mots.TryGetValue(id, out int race)) throw new Refus("Connaissance inconnue.");
+                if (!rangs.TryGetValue("^" + id, out var g)) { if (!oui) continue; g = new JsonObject(); g.Set("Group", "^" + id); g.Set("Races", new JsonArray()); l.Add(g); rangs["^" + id] = g; }
+                var r = g.GetArray("Races")!; while (r.Length < 9) r.Add(false);
+                if (oui) r.Set(race, true); else for (int i = 0; i < r.Length; i++) r.Set(i, false);
+                if (!oui) vides.Add(g);
+            }
+            for (int i = l.Length - 1; i >= 0 && vides.Count > 0; i--) if (vides.Remove(l.GetObject(i))) l.RemoveAt(i);
+        }
+        if (c.TryGetProperty("glyphes", out var q))
+        {
+            if (!q.TryGetInt32(out int v) || v < 0 || v > 65535) throw new Refus("Glyphe inconnu.");
+            RawNumberGuard.SetInt(P, "KnownPortalRunes", v);
+        }
+    }
+    static List<string> Ids(JsonElement e, string k) => e.TryGetProperty(k, out var l) ? [.. l.EnumerateArray().Select(x => x.GetString() ?? "").Distinct()] : [];
+    static void Inscrire(JsonObject P, string champ, IEnumerable<string> plus, IEnumerable<string> moins)
+    {
+        var l = P.GetArray(champ) ?? throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+        var non = moins.Select(x => "^" + x).ToHashSet();
+        if (non.Count > 0) for (int i = l.Length - 1; i >= 0; i--) if (non.Contains(l.Get(i)?.ToString() ?? "")) l.RemoveAt(i);
+        var la = new HashSet<string>(); for (int i = 0; i < l.Length; i++) la.Add(l.Get(i)?.ToString() ?? "");
+        foreach (var x in plus) if (la.Add("^" + x)) l.Add("^" + x);
     }
 
     /* ---- Frégates ---- */

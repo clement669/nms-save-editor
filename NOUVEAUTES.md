@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.5.0
+
+- New screen, Knowledge: technologies, blueprints, refining and cooking recipes, alien words and portal glyphs. Search or filter the list, then learn or forget items one at a time, or learn everything you're missing in one click.
+- Not checked in the game yet: if something looks wrong, restore the safety copy made just before saving.
+
+En français :
+
+- Nouvel écran, Connaissances : technologies, plans, recettes de raffinage et de cuisine, mots extraterrestres et glyphes des portails. Cherche ou filtre la liste, puis apprends ou oublie un élément à la fois, ou apprends tout ce qui te manque d'un clic.
+- Pas encore vérifié en jeu : si quelque chose cloche, restaure la copie de sécurité faite juste avant l'enregistrement.
+
 ## 0.4.0
 
 - Frigates: change the type, crew or look, remove one, and add the unique ones (stealth recon, living, cursed).

@@ -145,3 +145,11 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 
 .mon input::-webkit-inner-spin-button{display:none}.mon{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px 12px;align-items:center}.mon label{font-weight:600}.mon input{appearance:textfield;-moz-appearance:textfield;width:100%;min-height:44px;padding:0 10px;text-align:right;font-weight:600}#av_c{grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin-top:16px}@media(max-width:1000px){#av_c{grid-template-columns:minmax(0,1fr)}}
 #l_es select,.fre .line select{width:auto}#l_es .cls{flex:none}#mgr{max-width:260px}
+/* Connaissances */
+#qs{flex:1 1 220px;max-width:380px}#sv_b .chk{margin:0}
+.sav{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.sav button{display:flex;align-items:center;gap:10px;text-align:left;min-height:56px;padding:6px 12px 6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;content-visibility:auto;contain-intrinsic-size:56px}
+.sav button>span:not(.ic){flex:1;min-width:0;padding-left:4px}.sav b,.sav small{display:block;overflow-wrap:anywhere}.sav small{color:var(--soft)}.sav .ic{flex:none;width:44px;height:44px}
+.sav i{font-style:normal;font-size:13px;color:var(--soft)}.sav [aria-pressed=true]{border-color:var(--on)}.sav [aria-pressed=true] i{color:var(--on);font-weight:600}.sav [aria-pressed=false] .ic{filter:grayscale(1);opacity:.6}
+.gly{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;max-width:860px}.gly button{background:var(--side);border-radius:10px;border:2px solid transparent;padding:10px;display:grid;place-items:center}
+.gly span{width:64px;height:64px;background:url(glyphes.webp) 0 0/1600% 100%;opacity:.3}.gly [aria-pressed=true]{border-color:var(--on)}.gly [aria-pressed=true] span{opacity:1}

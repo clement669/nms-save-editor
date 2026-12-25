@@ -71,14 +71,14 @@ async function choisir(id,force){
 function dessiner(){
   menuSauvegarde();
   $('info').textContent=$t`${nb(S.M.unites)} unités, ${nb(S.M.nanites)} nanites, ${nb(S.M.mercure)} vif-argent, ${nb(inf.heures)} h de jeu`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','copies','version'])$('p_'+p).hidden=p!==page;
+  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','copies','version'])$('p_'+p).hidden=p!==page;
   const b=(k,n)=>`<button data-p="${k}" ${page===k?'aria-current="page"':''}>${n}</button>`;let sec='';
-  $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+b('avoir',$t`Monnaies et réputation`)+S.L.map((l,i)=>{let h='';
+  $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+b('avoir',$t`Monnaies et réputation`)+b('savoirs',$t`Connaissances`)+S.L.map((l,i)=>{let h='';
     if(l.sec!==sec){sec=l.sec;h=l.k==='ship'?b('vaisseaux',$t`Vaisseaux`):l.k==='tool'?b('outils',$t`Multi-outils`):l.sec===nomDe(l)?'':`<h3>${l.sec}</h3>`}
     const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
     return h+`<button data-l="${i}" class="${l.sec===nomDe(l)?'':'sub'}" ${page==='lieu'&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`}).join('')+(S.F.length?b('fregates',$t`Frégates`):'')+(S.E.length?b('escadron',$t`Escadron`):'')+b('copies',$t`Copies de sécurité`)+b('version',maj?.nouvelle?`${$t`Mise à jour ${esc(maj.derniere)}`}<i>${$t`Nouveau`}</i>`:$t`Version et mises à jour`)+`<label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,copies:dCopies,version:dVersion})[page]();
+  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,copies:dCopies,version:dVersion})[page]();
 }
 const aller=(p,n)=>{page=p;if(n!=null){vu=n;onglet=0}sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
@@ -314,6 +314,36 @@ function dAvoir(){
     <p class="hint">${$t`C’est ta réputation générale. Celle que le jeu garde pour certains systèmes visités ne change pas. En dessous de 0, une faction se méfie de toi.`}</p></div>`;
 }
 
+/* ---- Connaissances ---- */
+let sv='t',svf='',svm=false,svn=200;
+const FILTRES={p:{c:'Construction',f:'Fabrication'},r:{0:'Raffinage',1:'Cuisine'},m:RACEM};
+const sait=(k,id)=>S.K[k][id]??inf.sait[k].has(id);
+/* À appeler dans change() : une connaissance qui revient à son état de départ n'est plus une différence. */
+const apprendre=(k,id,oui)=>{if(inf.sait[k].has(id)===oui)delete S.K[k][id];else S.K[k][id]=oui};
+const savoirs=k=>k==='t'?SAV.t.map(id=>[id,'']):k==='p'?[...SAV.f.map(id=>[id,'f']),...SAV.c.map(id=>[id,'c'])]:k==='r'?SAV.r.map(r=>[r[0],r[4]+'']):Object.entries(SAV.m).map(([id,m])=>[id,m[0]+'']);
+const detailR=r=>r[3].map(([id,n])=>obj(id)[0]+(n>1?' × '+n:'')).join(' + ');
+/* Ce que montrent la recherche et les filtres, trié par nom. */
+function savoirsVus(){
+  const M=mots($('qs').value),R=sv==='r'&&new Map(SAV.r.map(r=>[r[0],r]));
+  return savoirs(sv).filter(([,g])=>!svf||g===svf).map(([id,g])=>({id,g,n:nomSavoir2(id,R),d:R?detailR(R.get(id)):sv==='m'?$t(RACEM[g]):''}))
+    .filter(x=>(!svm||!sait(sv,x.id))&&(!M.length||(t=>M.every(m=>t.includes(m)))(norm(x.n+' '+x.d)))).sort((a,b)=>a.n.localeCompare(b.n,LG));
+}
+const nomSavoir2=(id,R)=>R?obj(R.get(id)[1])[0]+(R.get(id)[2]>1?' × '+R.get(id)[2]:''):nomSavoir(sv,id);
+async function dSavoirs(){
+  if(!SAV){try{await chargerSavoirs()}catch{return dire($t`L’éditeur ne répond plus. Ferme cette fenêtre et relance-le.`)}if(page!=='savoirs')return}
+  const n16=S.K.g.toString(2).replaceAll('0','').length,O=Object.entries(SAVOIRS).map(([k,n])=>{const l=savoirs(k);return[k,$t(n),$t`${nb(l.filter(x=>sait(k,x[0])).length)} sur ${nb(l.length)}`]});O.push(['g',$t`Glyphes`,$t`${n16} sur ${16}`]);
+  $('sv_o').innerHTML=O.map(([k,n,c])=>`<button role="tab" data-sk="${k}" aria-selected="${k===sv}">${n} <small>${c}</small></button>`).join('');
+  $('sv_b').hidden=sv==='g';
+  if(sv==='g'){
+    $('sv_l').innerHTML=`<div class="bar"><button class="btn go" data-a="gtous" ${n16>15?'disabled':''}>${$t`Tout apprendre`}</button></div><div class="gly">${Array.from({length:16},(_,i)=>`<button data-gl="${i}" aria-pressed="${!!(S.K.g>>i&1)}" aria-label="${$t`Glyphe ${i+1}`}" title="${$t`Glyphe ${i+1}`}"><span style="background-position:${i/15*100}% 0"></span></button>`).join('')}</div><p class="hint">${$t`Les glyphes composent l’adresse des portails. Avec les seize, tu peux aller partout.`}</p>`;return}
+  $('sv_f').innerHTML=FILTRES[sv]?`<select id="svf" aria-label="${$t`Filtrer`}">${opts([['','Tout'],...Object.entries(FILTRES[sv])],svf)}</select>`:'';$('svm2').checked=svm;
+  const l=savoirsVus(),reste=l.filter(x=>!sait(sv,x.id)).length,tri=svf||$('qs').value.trim();
+  $('sv_t').innerHTML=`<button class="btn go" data-a="stout" ${reste?'':'disabled'}>${tri?$t`Apprendre ces résultats`:$t`Tout apprendre`}${reste?` (${nb(reste)})`:''}</button>`;
+  $('sv_l').innerHTML=(l.length?`<div class="sav">${l.slice(0,svn).map(x=>{const o=sait(sv,x.id);return`<button data-sa="${esc(x.id)}" aria-pressed="${o}">${sv==='m'?'':icone(obj(sv==='r'?SAV.r.find(r=>r[0]===x.id)[1]:x.id)[1])}<span><b>${esc(x.n)}</b>${x.d?`<small>${esc(x.d)}</small>`:''}</span><i>${o?$t`Connu`:$t`Inconnu`}</i></button>`}).join('')}</div>`:`<p>${$t`Aucun résultat.`}</p>`)
+    +(l.length>svn?`<button class="btn" data-a="splus" style="margin-top:14px">${$t`Afficher la suite (${nb(l.length-svn)})`}</button>`:'')
+    +`<p class="hint">${{t:$t`Une technologie connue peut être fabriquée et installée en jeu.`,p:$t`Un plan connu permet de fabriquer un objet ou de construire un élément de base. Les éléments de base de la boutique vif-argent en font partie.`,r:$t`Une recette connue apparaît dans le catalogue du raffineur ou de la cuisine.`,m:$t`Un mot connu est traduit quand un extraterrestre te parle.`}[sv]}</p>`;
+}
+
 /* ---- Langue ---- */
 async function changerLangue(l){
   if(modifs().ordres.length){dire($t`Enregistre ou annule d’abord tes changements : changer de langue recharge la page.`,7000);return dessiner()}
@@ -397,6 +427,8 @@ const act={
   eouvrir(b){change(()=>S.E[+b.dataset.n].ouvert=true)},erecruter(b){change(()=>Object.assign(S.E[+b.dataset.n],piloteNeuf()))},eallure(b){change(()=>Object.assign(S.E[+b.dataset.n],{graineP:graineSort(),graineV:graineSort()}));dire($t`Nouvelle apparence tirée au hasard. Il reste à enregistrer.`)},
   erenvoyer(b){change(()=>{const e=S.E[+b.dataset.n];e.la=false;delete e.traits})},
   reparer(b){change(()=>S.F[+b.dataset.n].abime=false)},
+  stout(){const l=savoirsVus();change(()=>l.forEach(x=>apprendre(sv,x.id,true)));dire($t`C’est appris. Il reste à enregistrer.`)},
+  gtous(){change(()=>S.K.g=65535)},splus(){svn+=400;dSavoirs()},
   mplein(b){change(()=>S.M[b.dataset.n]=MONNAIE_MAX)},
   rmax(){change(()=>{for(const k in S.R)S.R[k]=Math.max(S.R[k],paliers(k).at(-1))})},
   fmax(){change(()=>{const f=S.F[fr];for(let k=0;k<4;k++)f.st[k]=DON.fregates.max})},
@@ -440,6 +472,9 @@ document.addEventListener('click',e=>{
   else if(d.co){B.c=d.co;dBuild()}
   else if(d.ec)change(()=>S.E[+d.n].c=d.ec);
   else if(d.fr){fr=fr===+d.fr?-1:+d.fr;dFregates()}
+  else if(d.sk){sv=d.sk;svf='';svn=200;$('qs').value='';dSavoirs()}
+  else if(d.sa){const o=!sait(sv,d.sa),y=$('main').scrollTop;change(()=>apprendre(sv,d.sa,o));$('main').scrollTop=y;$('sv_l').querySelector(`[data-sa="${d.sa}"]`)?.focus({preventScroll:true})}
+  else if(d.gl){change(()=>S.K.g^=1<<d.gl);$('sv_l').querySelector(`[data-gl="${d.gl}"]`)?.focus()}
   else if(d.km){K.m=d.km;dBuildO()}
   else if(d.kp){K.p[d.kp]=d.j;dBuildO()}
   else if(d.kc){K.c=d.kc;dBuildO()}
@@ -452,12 +487,13 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}
   else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&passe.length&&!$('dlg').open){e.preventDefault();act.annuler()}
 });
-$('q').oninput=()=>{dAjout();$('res').scrollTop=0};$('qo').oninput=dCherche;$('dest').onchange=e=>{B.dest=e.target.value;viserCoque();dBuild()};
+$('q').oninput=()=>{dAjout();$('res').scrollTop=0};$('qo').oninput=dCherche;$('qs').oninput=()=>{svn=200;dSavoirs()};$('dest').onchange=e=>{B.dest=e.target.value;viserCoque();dBuild()};
 $('l_fr').addEventListener('input',e=>{if(e.target.type==='range')$('f_'+e.target.dataset.fs).value=e.target.value});
 $('av_c').addEventListener('input',e=>{if(e.target.type==='range')$('r_'+e.target.dataset.re).value=e.target.value});
 $('stats').addEventListener('input',e=>{if(e.target.type==='range')$('n_'+e.target.dataset.st).value=e.target.value});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(t.id==='lg')changerLangue(t.value);
+  else if(t.id==='svf'){svf=t.value;svn=200;dSavoirs()}else if(t.id==='svm2'){svm=t.checked;svn=200;dSavoirs()}
   else if(t.id==='ntype'||t.id==='nrace')nf[t.id.slice(1)]=t.value;
   else if(t.id==='fnom'){const v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dFregates()}else if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v)}
   else if(d.fs){const {min,max}=DON.fregates,v=Math.max(min,Math.min(max,Math.round(+t.value)||0));change(()=>S.F[fr].st[d.fs]=v)}
