@@ -18,7 +18,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Improves what you have.** *Optimize* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
 - **Builds ships and multi-tools**, piece by piece, with a 3D preview.
 - **Changes names, classes and stats** of your ships, multi-tools and freighter.
-- **Looks after your frigates.** Stats, traits, repairs, or a brand new one for your fleet.
+- **Runs your whole fleet.** Frigates (type, stats, traits, repairs, new ones, unique ones), squadron pilots, freighter model and captain. Delete the ships and multi-tools you no longer want.
 - **Sets your currencies and your standing**: units, nanites, quicksilver, and every alien race, guild and the outlaws.
 - **Finds your items.** Search every inventory at once, then drag an item from one to another.
 - **Opens and supercharges slots**, one at a time or all together.

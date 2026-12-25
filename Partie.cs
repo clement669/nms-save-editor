@@ -45,6 +45,11 @@ public static class Partie
         foreach (var c in changements.EnumerateArray())
             if (c.GetProperty("quoi").GetString() == "inventaire" && c.GetProperty("ou").GetString() is { } u)
                 if (!depart.TryAdd(u, (Trouver(P, u).GetArray("Slots") ?? throw new Refus("Inventaire inconnu.")).DeepClone())) throw new Refus("Le même inventaire est modifié deux fois.");
+        // Un vaisseau ou un outil supprimé peut encore donner ce qu'il contenait à un autre inventaire.
+        foreach (var c in changements.EnumerateArray())
+            foreach (var u in c.GetProperty("quoi").GetString() switch { "supprimerVaisseau" => new[] { "Inventory", "Inventory_TechOnly", "Inventory_Cargo" }.Select(x => $"ShipOwnership.{Indice(P.GetArray("ShipOwnership"), c)}.{x}"), "supprimerOutil" => [$"Multitools.{Indice(P.GetArray("Multitools"), c)}.Store"], _ => [] })
+                if (!depart.TryAdd(u, (Trouver(P, u).GetArray("Slots") ?? throw new Refus("Inventaire inconnu.")).DeepClone())) throw new Refus("Un élément est à la fois modifié et supprimé.");
+        var fregatesParties = new SortedSet<int>();
         foreach (var c in changements.EnumerateArray())
             switch (c.GetProperty("quoi").GetString())
             {
@@ -52,6 +57,10 @@ public static class Partie
                 case "outil": Outil(P, c); break;
                 case "fregate": Fregate(P.GetArray("FleetFrigates")!.GetObject(Indice(P.GetArray("FleetFrigates"), c)), c); break;
                 case "nouvelleFregate": NouvelleFregate(P, c); break;
+                case "supprimerFregate": fregatesParties.Add(Indice(P.GetArray("FleetFrigates"), c)); break;
+                case "supprimerVaisseau": SupprimerVaisseau(P, Indice(P.GetArray("ShipOwnership"), c)); break;
+                case "supprimerOutil": SupprimerOutil(P, Indice(P.GetArray("Multitools"), c)); break;
+                case "pilote": Pilote(P, c); break;
                 case "cargo": Cargo(P, c); break;
                 case "vehicule": Nom(P.GetArray("VehicleOwnership")!.GetObject(Indice(P.GetArray("VehicleOwnership"), c)), c); break;
                 case "nouvelOutil": NouvelOutil(P, c); break;
@@ -68,6 +77,13 @@ public static class Partie
                 case "inventaire": Inventaire(Trouver(P, c.GetProperty("ou").GetString()!), c, catalogue, depart, pris); break;
                 default: throw new Refus("Changement inconnu.");
             }
+        foreach (int i in fregatesParties.Reverse()) SupprimerFregate(P, i); // en dernier, et de la fin vers le début : les rangs reçus restent justes
+        foreach (var (liste, actuel) in new[] { ("ShipOwnership", "PrimaryShip"), ("Multitools", "ActiveMultioolIndex") })
+            if (changements.EnumerateArray().Any(c => c.GetProperty("quoi").GetString() == (liste == "Multitools" ? "supprimerOutil" : "supprimerVaisseau")))
+            {
+                int i = P.GetInt(actuel); var l = P.GetArray(liste)!;
+                if (i < 0 || i >= l.Length || !Occupe(liste == "Multitools" ? l.GetObject(i) : l.GetObject(i).GetObject("Resource"))) throw new Refus("Il faut garder au moins un vaisseau et un multi-outil, et en choisir un comme actuel.");
+            }
         SynchroniserOutil(P);
     }
 
@@ -83,10 +99,101 @@ public static class Partie
         var s = P.GetArray("ShipOwnership")!.GetObject(Indice(P.GetArray("ShipOwnership"), c));
         if (!Occupe(s.GetObject("Resource"))) throw new Refus("Cet emplacement de vaisseau est vide.");
         Nom(s, c);
+        if (c.TryGetProperty("modele", out var m)) ModeleVaisseau(P, s, c.GetProperty("i").GetInt32(), m.GetString() ?? "");
+        if (c.TryGetProperty("graine", out var g)) { var n = s.GetObject("Resource")!.GetArray("Seed")!; n.Set(0, true); n.Set(1, Graine(g)); }
         // Le jeu garde la classe dans chaque inventaire du vaisseau, et les stats dans les deux premiers.
         Classe(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"), s.GetObject("Inventory_Cargo"));
         Stats(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"));
         if (c.TryGetProperty("pieces", out var p)) PiecesVaisseau(P, s, c.GetProperty("i").GetInt32(), [.. p.EnumerateArray().Select(x => x.GetString() ?? "")]);
+    }
+
+    static string Graine(JsonElement g) => g.GetString() is { } s && System.Text.RegularExpressions.Regex.IsMatch(s, "^0x[1-9A-F][0-9A-F]{0,15}$") ? s : throw new Refus("Ce numéro d'apparence n'est pas valable.");
+
+    /* ---- Type d'un vaisseau, et suppression ---- */
+    // Seulement les types qui partagent les mêmes technologies. Vaisseau vivant, intercepteur et corvette ont les leurs, et une corvette est aussi une base.
+    static readonly Dictionary<string, string> TypesVaisseau = new()
+    {
+        ["Fighter"] = "FIGHTERS/FIGHTER_PROC", ["Dropship"] = "DROPSHIPS/DROPSHIP_PROC", ["Scientific"] = "SCIENTIFIC/SCIENTIFIC_PROC",
+        ["Sail"] = "SAILSHIP/SAILSHIP_PROC", ["Shuttle"] = "SHUTTLE/SHUTTLE_PROC", ["Royal"] = "S-CLASS/S-CLASS_PROC"
+    };
+    static string FichierVaisseau(string type) => TypesVaisseau.TryGetValue(type, out var f) ? "MODELS/COMMON/SPACECRAFT/" + f + ".SCENE.MBIN" : throw new Refus("Type de vaisseau inconnu.");
+    static bool Particulier(string fichier) => new[] { "BIOPARTS", "SENTINELSHIP", "BIGGS" }.Any(x => fichier.Contains(x, StringComparison.OrdinalIgnoreCase));
+
+    static void ModeleVaisseau(JsonObject P, JsonObject s, int i, string type)
+    {
+        var r = s.GetObject("Resource")!;
+        if (Particulier(r.GetString("Filename") ?? "")) throw new Refus("Le type de ce vaisseau ne se change pas.");
+        r.Set("Filename", FichierVaisseau(type)); EffacerPersonnalisation(P, i);
+    }
+
+    // NMSE: this and the two deletions below follow your StarshipLogic, MultitoolLogic and FrigateLogic step by step.
+    static void EffacerPersonnalisation(JsonObject P, int i)
+    {
+        var l = P.GetArray("CharacterCustomisationData"); int k = i < 6 ? i + 3 : i + 11;
+        if (l is not { Length: 26 } || i > 11) return;
+        l.GetObject(k).Set("SelectedPreset", "^");
+        if (l.GetObject(k).GetObject("CustomData") is not { } d) return;
+        foreach (var x in new[] { "DescriptorGroups", "Colours", "TextureOptions", "BoneScales" }) d.GetArray(x)?.Clear();
+        d.Set("PaletteID", "^"); d.Set("Scale", 1.0);
+    }
+    static void Vider(JsonObject? inv) { foreach (var x in new[] { "Slots", "ValidSlotIndices", "BaseStatValues", "SpecialSlots" }) inv?.GetArray(x)?.Clear(); }
+    static void Liberer(JsonArray? graine) { if (graine is { Length: 2 }) { graine.Set(0, false); graine.Set(1, "0x0"); } }
+
+    static void SupprimerVaisseau(JsonObject P, int i)
+    {
+        var s = P.GetArray("ShipOwnership")!.GetObject(i); var r = s.GetObject("Resource");
+        if (!Occupe(r)) throw new Refus("Cet emplacement de vaisseau est vide.");
+        if ((r!.GetString("Filename") ?? "").Contains("BIGGS", StringComparison.OrdinalIgnoreCase)) throw new Refus("Une corvette est aussi une base : elle ne se supprime que dans le jeu.");
+        r.Set("Filename", ""); Liberer(r.GetArray("Seed")); s.Set("Name", "");
+        foreach (var x in new[] { "Inventory", "Inventory_TechOnly", "Inventory_Cargo" }) Vider(s.GetObject(x));
+        EffacerPersonnalisation(P, i);
+        if (P.GetArray("ShipUsesLegacyColours") is { } c && i < c.Length) c.Set(i, false);
+    }
+
+    static void SupprimerOutil(JsonObject P, int i)
+    {
+        var t = P.GetArray("Multitools")!.GetObject(i);
+        if (!Occupe(t)) throw new Refus("Cet emplacement d'outil est vide.");
+        Liberer(t.GetArray("Seed")); t.Set("Name", "");
+        if (t.GetObject("Resource") is { } r) { r.Set("Filename", ""); Liberer(r.GetArray("Seed")); r.Set("AltId", ""); r.GetObject("ProceduralTexture")?.GetArray("Samplers")?.Clear(); }
+        Vider(t.GetObject("Store")); Vider(t.GetObject("Store_TechOnly"));
+    }
+
+    static void SupprimerFregate(JsonObject P, int i)
+    {
+        var l = P.GetArray("FleetFrigates")!; var exp = P.GetArray("FleetExpeditions");
+        if (l.Length < 2) throw new Refus("Il faut garder au moins une frégate.");
+        bool En(JsonObject e, string k) => e.GetArray(k) is { } a && Enumerable.Range(0, a.Length).Any(x => a.GetInt(x) == i);
+        void Decaler(JsonArray? a) { for (int x = 0; x < (a?.Length ?? 0); x++) if (a!.GetInt(x) > i) a.Set(x, a.GetInt(x) - 1); }
+        for (int n = 0; n < (exp?.Length ?? 0); n++)
+        {
+            var e = exp!.GetObject(n);
+            if (En(e, "AllFrigateIndices")) throw new Refus("Une frégate partie en expédition ne se supprime pas.");
+            foreach (var k in new[] { "AllFrigateIndices", "ActiveFrigateIndices", "DamagedFrigateIndices", "DestroyedFrigateIndices" }) Decaler(e.GetArray(k));
+            var ev = e.GetArray("Events");
+            for (int m = 0; m < (ev?.Length ?? 0); m++) foreach (var k in new[] { "AffectedFrigateIndices", "RepairingFrigateIndices" }) Decaler(ev!.GetObject(m).GetArray(k));
+        }
+        l.RemoveAt(i);
+    }
+
+    /* ---- Escadron ---- */
+    static readonly Dictionary<string, string> Pnj = new() { ["Traders"] = "NPCGEK", ["Warriors"] = "NPCVYKEEN", ["Explorers"] = "NPCKORVAX" };
+    static string FichierPnj(string race) => Pnj.TryGetValue(race, out var f) ? "MODELS/COMMON/PLAYER/PLAYERCHARACTER/" + f + ".SCENE.MBIN" : throw new Refus("Équipage inconnu.");
+    static void Pilote(JsonObject P, JsonElement c)
+    {
+        var l = P.GetArray("SquadronPilots"); int i = Indice(l, c); var p = l!.GetObject(i);
+        var n = p.GetObject("NPCResource"); var v = p.GetObject("ShipResource");
+        if (n?.GetArray("Seed") is not { Length: 2 } gn || v?.GetArray("Seed") is not { Length: 2 } gv) throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+        if (c.TryGetProperty("ouvrir", out var o) && o.GetBoolean()) { var u = P.GetArray("SquadronUnlockedPilotSlots"); if (u == null || i >= u.Length) throw new Refus("Emplacement inconnu."); u.Set(i, true); }
+        if (c.TryGetProperty("vide", out var z) && z.GetBoolean()) { n.Set("Filename", ""); v.Set("Filename", ""); Liberer(gn); Liberer(gv); p.Set("PilotRank", 0); return; }
+        if (c.TryGetProperty("race", out var r)) n.Set("Filename", FichierPnj(r.GetString() ?? ""));
+        if (c.TryGetProperty("type", out var t)) v.Set("Filename", FichierVaisseau(t.GetString() ?? ""));
+        if (c.TryGetProperty("graineP", out var a)) { gn.Set(0, true); gn.Set(1, Graine(a)); }
+        if (c.TryGetProperty("graineV", out var b)) { gv.Set(0, true); gv.Set(1, Graine(b)); }
+        if (c.TryGetProperty("rang", out var k)) { int x = Array.IndexOf(Classes, k.GetString()); if (x < 0) throw new Refus("Classe inconnue."); RawNumberGuard.SetInt(p, "PilotRank", x); }
+        if (c.TryGetProperty("traits", out var s)) { long x = s.GetInt64(); if (x is < 1 or > 9007199254740991) throw new Refus("Numéro de traits inconnu."); p.Set("TraitsSeed", x); }
+        bool regle = new[] { "race", "type", "graineP", "graineV", "rang", "traits" }.Any(x => c.TryGetProperty(x, out _));
+        if (Occupe(n) != Occupe(v) || regle && !Occupe(n) || Occupe(n) && ((n.GetString("Filename") ?? "") == "" || (v.GetString("Filename") ?? "") == "")) throw new Refus("Il manque des informations sur ce pilote.");
     }
 
     /* ---- Forme d'un vaisseau : trois pièces choisies, ou aucune pour revenir à celle que le jeu tire du numéro d'apparence ---- */
@@ -115,10 +222,18 @@ public static class Partie
         groupes.Clear(); foreach (var x in pieces) groupes.Add("^" + x);
     }
 
+    static readonly Dictionary<string, string> TypesCargo = new() { ["Tiny"] = "FREIGHTERTINY_PROC", ["Small"] = "FREIGHTERSMALL_PROC", ["Normal"] = "FREIGHTER_PROC", ["Capital"] = "CAPITALFREIGHTER_PROC", ["Pirate"] = "PIRATEFREIGHTER" };
     static void Cargo(JsonObject P, JsonElement c)
     {
         if (string.IsNullOrEmpty(P.GetObject("CurrentFreighter")?.GetString("Filename"))) throw new Refus("Cette partie n'a pas de cargo.");
         Nom(P, c, "PlayerFreighterName");
+        // Le nom du cargo est aussi inscrit dans la liste des téléporteurs.
+        if (c.TryGetProperty("nom", out _) && P.GetArray("TeleportEndpoints") is { } tp)
+            for (int i = 0; i < tp.Length; i++) if (tp.GetObject(i).GetString("TeleporterType") == "Freighter") tp.GetObject(i).Set("Name", P.GetString("PlayerFreighterName") ?? "");
+        var f = P.GetObject("CurrentFreighter")!;
+        if (c.TryGetProperty("modele", out var m)) f.Set("Filename", TypesCargo.TryGetValue(m.GetString() ?? "", out var x) ? "MODELS/COMMON/SPACECRAFT/INDUSTRIAL/" + x + ".SCENE.MBIN" : throw new Refus("Type de cargo inconnu."));
+        if (c.TryGetProperty("graine", out var g)) { var n = f.GetArray("Seed")!; n.Set(0, true); n.Set(1, Graine(g)); }
+        if (c.TryGetProperty("race", out var r)) (P.GetObject("CurrentFreighterNPC") ?? throw new Refus("Cette sauvegarde n'a pas la structure attendue.")).Set("Filename", FichierPnj(r.GetString() ?? ""));
         // La soute annexe a sa propre classe, que le jeu ne tient pas à jour : on n'y touche pas.
         Classe(c, P.GetObject("FreighterInventory"), P.GetObject("FreighterInventory_TechOnly"));
         Stats(c, P.GetObject("FreighterInventory"), P.GetObject("FreighterInventory_TechOnly"));
@@ -167,6 +282,9 @@ public static class Partie
     static void Fregate(JsonObject f, JsonElement c)
     {
         Nom(f, c, "CustomName");
+        if (c.TryGetProperty("type", out var ty)) { if (!Flotte.Value.Types.Contains(ty.GetString() ?? "")) throw new Refus("Type de frégate inconnu."); f.GetObject("FrigateClass")!.Set("FrigateClass", ty.GetString()!); }
+        if (c.TryGetProperty("race", out var ra)) { if (!Pnj.ContainsKey(ra.GetString() ?? "")) throw new Refus("Équipage inconnu."); f.GetObject("Race")!.Set("AlienRace", ra.GetString()!); }
+        if (c.TryGetProperty("graine", out var gr)) { var n0 = f.GetArray("ResourceSeed")!; n0.Set(0, true); n0.Set(1, Graine(gr)); }
         if (c.TryGetProperty("classe", out var k)) { if (!Classes.Contains(k.GetString())) throw new Refus("Classe inconnue."); f.GetObject("InventoryClass")!.Set("InventoryClass", k.GetString()!); }
         if (c.TryGetProperty("stats", out var st))
         {
@@ -342,7 +460,7 @@ public static class Partie
         (int, int) Case(JsonElement e) { int x = e[0].GetInt32(), y = e[1].GetInt32(); return x >= 0 && y >= 0 && x < w && y < h ? (x, y) : throw new Refus("Une case dépasse la taille de l'inventaire."); }
         JsonObject Pos((int X, int Y) q) { var o = new JsonObject(); o.Add("X", q.X); o.Add("Y", q.Y); return o; }
 
-        var anciens = inv.GetArray("Slots")!; var cases = new HashSet<(int, int)>(); var neufs = new List<JsonObject>();
+        var anciens = inv.GetArray("Slots")!; var cases = new HashSet<(int, int)>(); var neufs = new List<JsonObject>(); bool repare = false;
         string groupe = inv.GetObject("StackSizeGroup")?.GetString("InventoryStackSizeGroup") ?? "";
 
         var ouvertes = c.GetProperty("ouvertes").EnumerateArray().Select(Case).ToHashSet();
@@ -364,6 +482,7 @@ public static class Partie
                     RawNumberGuard.SetInt(s, "Amount", n.GetInt32());
                 }
                 if (source != ici) Demenager(s, source, ici, groupe, catalogue);
+                if (e.TryGetProperty("reparer", out var rep) && rep.GetBoolean()) { s.Set("DamageFactor", 0.0); s.Set("FullyInstalled", true); repare = true; }
             }
             else s = Nouveau(e, groupe, catalogue, Pos(q));
             if (!ouvertes.Contains(q) && !e.TryGetProperty("de", out _)) throw new Refus("Un objet est ajouté sur une case fermée.");
@@ -378,6 +497,7 @@ public static class Partie
         var ont = new HashSet<(int, int)>();
         for (int i = sp.Length - 1; i >= 0; i--)
         {
+            if (repare && sp.GetObject(i).GetObject("Type")?.GetString("InventorySpecialSlotType") == "BlockedByBrokenTech") { sp.RemoveAt(i); continue; }
             var o = sp.GetObject(i); if (o.GetObject("Type")?.GetString("InventorySpecialSlotType") != "TechBonus") continue;
             var q = (o.GetObject("Index")!.GetInt("X"), o.GetObject("Index")!.GetInt("Y"));
             if (veut.Contains(q)) ont.Add(q); else if (q.Item1 < w && q.Item2 < h) sp.RemoveAt(i);

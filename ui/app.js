@@ -71,14 +71,14 @@ async function choisir(id,force){
 function dessiner(){
   menuSauvegarde();
   $('info').textContent=$t`${nb(S.M.unites)} unités, ${nb(S.M.nanites)} nanites, ${nb(S.M.mercure)} vif-argent, ${nb(inf.heures)} h de jeu`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','avoir','copies','version'])$('p_'+p).hidden=p!==page;
+  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','copies','version'])$('p_'+p).hidden=p!==page;
   const b=(k,n)=>`<button data-p="${k}" ${page===k?'aria-current="page"':''}>${n}</button>`;let sec='';
   $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+b('avoir',$t`Monnaies et réputation`)+S.L.map((l,i)=>{let h='';
     if(l.sec!==sec){sec=l.sec;h=l.k==='ship'?b('vaisseaux',$t`Vaisseaux`):l.k==='tool'?b('outils',$t`Multi-outils`):l.sec===nomDe(l)?'':`<h3>${l.sec}</h3>`}
     const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
-    return h+`<button data-l="${i}" class="${l.sec===nomDe(l)?'':'sub'}" ${page==='lieu'&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`}).join('')+(S.F.length?b('fregates',$t`Frégates`):'')+b('copies',$t`Copies de sécurité`)+b('version',maj?.nouvelle?`${$t`Mise à jour ${esc(maj.derniere)}`}<i>${$t`Nouveau`}</i>`:$t`Version et mises à jour`)+`<label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label>`;
+    return h+`<button data-l="${i}" class="${l.sec===nomDe(l)?'':'sub'}" ${page==='lieu'&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`}).join('')+(S.F.length?b('fregates',$t`Frégates`):'')+(S.E.length?b('escadron',$t`Escadron`):'')+b('copies',$t`Copies de sécurité`)+b('version',maj?.nouvelle?`${$t`Mise à jour ${esc(maj.derniere)}`}<i>${$t`Nouveau`}</i>`:$t`Version et mises à jour`)+`<label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,avoir:dAvoir,copies:dCopies,version:dVersion})[page]();
+  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,copies:dCopies,version:dVersion})[page]();
 }
 const aller=(p,n)=>{page=p;if(n!=null){vu=n;onglet=0}sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
@@ -87,8 +87,10 @@ const classes=(l,n)=>l.k&&l.c?`<div class="seg cls" role="group" aria-label="${$
 const actuel=(l,n)=>l.k!=='ship'&&l.k!=='tool'?'':(l.k==='ship'?l.i===S.cur:l.i===S.tcur)?`<span class="now">${l.k==='ship'?$t`Vaisseau actuel`:$t`Outil actuel`}</span>`:`<button class="btn" data-cu="${n}">${l.k==='ship'?$t`Utiliser ce vaisseau`:$t`Utiliser cet outil`}</button>`;
 const champNom=(l,n)=>`<form data-ren="${n}" style="display:flex;gap:8px;flex-wrap:wrap"><input id="nam" maxlength="40" value="${esc(l.nom)}" placeholder="${esc(l.sans)}" aria-label="${$t`Nom`}" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn go">${$t`Valider`}</button><button class="btn" type="button" data-a="sansnom">${$t`Annuler`}</button></form>`;
 const viser=()=>{if(edite>=0&&document.activeElement!==$('nam')){$('nam')?.focus();$('nam')?.select()}};
+/* On garde toujours un vaisseau et un multi-outil. Une corvette est aussi une base : seul le jeu sait la défaire. */
+const supprimable=l=>(l.k==='ship'||l.k==='tool')&&l.sous!=='Corvette'&&S.L.filter(x=>x.k===l.k).length>1;
 function dListe(k){
-  $('l_'+k).innerHTML=S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button></div>`).join('')+(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:'');viser();
+  $('l_'+k).innerHTML=S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('')+(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:'');viser();
 }
 
 /* ---- Un lieu : technologies, soute, caractéristiques ---- */
@@ -118,7 +120,7 @@ function dGrille(){
   const kit=l.k==='tool'||l.k==='ship'&&!['Vaisseau vivant','Intercepteur sentinelle','Corvette','Modèle inconnu'].includes(l.sous),ro=v.fige;
   $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${$t`Tout ranger`}</button>`:`<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
   const on=v.on.filter(Boolean).length,su=v.sup.filter((x,i)=>x&&v.on[i]).length,G=grand(v);
-  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${$t`Surcharger tous les emplacements`}</button>`:'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
+  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
   $('grid').style.setProperty('--w',v.w);const filtre=!T&&(flt.t||flt.r||flt.u);
   $('grid').innerHTML=a.map((s,i)=>{const x=s&&obj(s.id),c=s&&T&&couleur(s.id),g=s&&famille(s.id),lk=c&&NB[i].some(j=>a[j]&&famille(a[j].id)===g),t=s?esc(x[0])+(rangVu(x)?' '+rangVu(x):'')+(s.q!=null?', '+nb(s.q):''):v.on[i]?$t`Case vide`:$t`Case désactivée`,sp=v.sup[i]&&(v.on[i]||s);
     return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${filtre&&s&&!passeFiltre(x)?' dim':''}${sp?' sup':''}${lk?' link':''}${i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" title="${t}">${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
@@ -184,6 +186,18 @@ function ajouter(id){
   change(()=>{c.forEach((i,k)=>ou().a[i]=l1[k]);fresh=new Set(c);sel=c[0]});if(l1.length>1)dire($t`${x[0]} : ${$p(l1.length-1,$q`amélioration ajoutée`,$q`améliorations ajoutées`)}.`);
 }
 
+/* ---- Type et numéro d'un vaisseau ou du cargo ---- */
+const opts=(o,v)=>o.map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${esc($t(n))}</option>`).join('');
+function dModele(l){
+  if(!l.mod||l.sous==='Corvette')return'';const cargo=l.k==='cargo',libre=cargo||TYPES_LIBRES.includes(l.sous);
+  return`<section class="sbox"><div class="sh"><h2>${$t`Modèle`}</h2></div>
+    ${libre?`<div class="line"><label for="mtype">${$t`Type`}</label><select id="mtype">${cargo?(l.mod.type?'':`<option value="" selected>${$t`Modèle inconnu`}</option>`)+opts(Object.entries(TYPESC),l.mod.type):opts(TYPES_LIBRES.map(x=>[x,x]),l.sous)}</select></div>`:''}
+    ${cargo&&l.mod.race?`<div class="line"><label for="mrace">${$t`Capitaine`}</label><select id="mrace">${opts(Object.entries(RACEF),l.mod.race)}</select></div>`:''}
+    <div class="line"><label for="mgr">${$t`Numéro d’apparence`}</label><input id="mgr" value="${esc(l.mod.graine)}" autocomplete="off" spellcheck="false"><button class="btn" data-a="mhasard">${$t`Au hasard`}</button></div>
+    <p class="hint">${cargo?$t`Le jeu tire la forme du cargo de son type et de ce numéro. Ta base à bord n’est pas modifiée.`:l.look?.pieces.length?$t`Ce vaisseau est assemblé pièce par pièce : c’est « Modifier l’apparence » qui change sa forme. Changer de type efface ses pièces.`:$t`Le jeu tire la forme et les couleurs du vaisseau de ce numéro. Tu peux coller celui d’un vaisseau qui te plaît, du même type.`}</p></section>`;
+}
+const changerGraine=g=>change(()=>{const l=S.L[vu];l.mod.graine=g;if(l.look)l.look={...l.look,graine:g}});
+
 /* ---- Caractéristiques de base ---- */
 const FAMT={pistol:'Pistolet',rifle:'Fusil',experimental:'Expérimental',alien:'Alien'};
 function dStats(){
@@ -191,7 +205,7 @@ function dStats(){
   $('stats').innerHTML=`<section class="sbox"><div class="sh"><h2>${$t`Caractéristiques de base`}</h2>${connu?`<button class="btn go" data-a="statsmax" ${max?'disabled':''}>${$t`Mettre au max`}</button>`:''}</div>
   ${l.sous==='Classique'?`<div class="line"><label for="sfam">${$t`Type d’outil`}</label><select id="sfam">${Object.entries(FAMT).map(([k,n])=>`<option value="${k}" ${l.fam===k?'selected':''}>${$t(n)}</option>`).join('')}</select><small style="color:var(--soft)">${$t`La sauvegarde ne le dit pas : choisis celui affiché en jeu, il fixe les limites ci-dessous.`}</small></div>`:''}
   ${B.map(([k,a,b])=>{const v=l.st[k],lib=b==null;return`<div class="st"><label for="n_${k}">${$t(STATS[k])}</label><input type="range" data-st="${k}" min="${lib?0:a}" max="${lib?200:b}" step="1" value="${v}" ${a===b&&!lib?'disabled':''} aria-label="${$t(STATS[k])}"><span class="nu">+<input type="number" id="n_${k}" data-st="${k}" min="0" max="999" step="any" value="${+v.toFixed(1)}">%</span><small ${!lib&&v>b?'class="trop"':''}>${lib?$t`Limites du jeu inconnues pour ce modèle`:v>b?$t`Au-delà du maximum du jeu, ${b} % en classe ${l.c}`:v<a?$t`En dessous de la classe ${l.c} : de ${a} à ${b} %`:b?$t`De ${a} à ${b} % en classe ${l.c}`:$t`Ce type n’a normalement pas ce bonus`}</small></div>`}).join('')}</section>
-  <p class="hint">${$t`Les effets propres à chaque module ne se règlent pas encore dans cette version.`}</p>`;
+  ${dModele(l)}<p class="hint">${$t`Les effets propres à chaque module ne se règlent pas encore dans cette version.`}</p>`;
 }
 
 /* ---- Recherche dans toute la partie ---- */
@@ -268,16 +282,27 @@ const optT=(f,k)=>{const dispo=traitsDe(f.type).filter(([id])=>id===f.tr[k]||!f.
   return`<option value="" ${act?'':'selected'}>${$t`Aucun trait`}</option>`+(act&&!dispo.some(x=>x[0]===act)?o([act,trait(act)||[act,0,0,1]]):'')+`<optgroup label="${$t`Bons traits`}">${dispo.filter(x=>x[1][3]).map(o).join('')}</optgroup><optgroup label="${$t`Défauts`}">${dispo.filter(x=>!x[1][3]).map(o).join('')}</optgroup>`};
 function dFregates(){
   if(fr>=S.F.length)fr=S.F.length-1;const {min,max}=DON.fregates,place=30-S.F.length;
-  $('l_fr').innerHTML=S.F.map((f,n)=>{const libre=!!DON.fregates.depart[f.type],ouv=n===fr;return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${rk(f.c)} ${esc(nomF(f))}</h2><p>${$t`${TYPEF[f.type]?$t(TYPEF[f.type]):esc(f.type)}, équipage ${RACEF[f.race]?$t(RACEF[f.race]):esc(f.race)}, ${$p(f.exp,$q`expédition`,$q`expéditions`)}${f.abime?`. <b>${$t`Endommagée`}</b>`:''}`}</p></div><span style="color:var(--soft)">${STATF.slice(0,4).map((x,k)=>`${$t(x)} ${f.st[k]}`).join(', ')}</span>${f.abime?`<button class="btn" data-a="reparer" data-n="${n}">${$t`Réparer`}</button>`:''}<button class="btn" data-fr="${n}" aria-expanded="${ouv}">${ouv?$t`Fermer`:$t`Modifier`}</button>
+  $('l_fr').innerHTML=S.F.map((f,n)=>{const libre=!!DON.fregates.depart[f.type]&&!fixes(f.type),ouv=n===fr;return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${rk(f.c)} ${esc(nomF(f))}</h2><p>${$t`${TYPEF[f.type]?$t(TYPEF[f.type]):esc(f.type)}, équipage ${RACEF[f.race]?$t(RACEF[f.race]):esc(f.race)}, ${$p(f.exp,$q`expédition`,$q`expéditions`)}${f.abime?`. <b>${$t`Endommagée`}</b>`:''}`}</p></div><span style="color:var(--soft)">${STATF.slice(0,4).map((x,k)=>`${$t(x)} ${f.st[k]}`).join(', ')}</span>${f.abime?`<button class="btn" data-a="reparer" data-n="${n}">${$t`Réparer`}</button>`:''}<button class="btn" data-fr="${n}" aria-expanded="${ouv}">${ouv?$t`Fermer`:$t`Modifier`}</button>
     ${!ouv?'':!f.ok?`<p class="hint">${$t`Cette frégate a une forme que l’éditeur ne connaît pas : elle n’est pas modifiable.`}</p>`:`<div class="fre"><div class="sbox"><div class="sh"><h2>${$t`Statistiques`}</h2><button class="btn go" data-a="fmax" ${f.st.slice(0,4).every(x=>x>=max)?'disabled':''}>${$t`Mettre au max`}</button></div>
       <div class="line"><label for="fnom">${$t`Nom`}</label><input id="fnom" maxlength="40" value="${esc(f.nom)}" placeholder="${$t`Nom choisi par le jeu`}" autocomplete="off"></div>
+      ${DON.fregates.depart[f.type]?`<div class="line" style="flex-wrap:wrap"><label for="ftype">${$t`Type`}</label><select id="ftype">${opts(Object.keys(DON.fregates.depart).map(k=>[k,TYPEF[k]]),f.type)}</select><label for="frace">${$t`Équipage`}</label><select id="frace">${opts(Object.entries(RACEF),f.race)}</select></div>`:''}
       ${STATF.map((x,k)=>`<div class="st"><label for="f_${k}">${$t(x)}</label><input type="range" data-fs="${k}" min="${Math.min(0,f.st[k])}" max="${max}" step="1" value="${f.st[k]}" aria-label="${$t(x)}"><span class="nu"><input type="number" id="f_${k}" data-fs="${k}" min="${min}" max="${max}" step="1" value="${f.st[k]}"></span>${k===4?`<small>${$t`Plus il est bas, mieux c’est`}</small>`:''}</div>`).join('')}
       <p class="hint">${$t`Le jeu limite chaque statistique à ${max}. L’effet des traits est déjà compté dedans.`}</p></div>
       <div class="sbox"><div class="sh"><h2>${$t`Traits`}</h2>${libre?`<button class="btn go" data-a="ftraits" ${[...f.tr.slice(1)].sort()+''===meilleurs(f).sort()+''?'disabled':''}>${$t`Meilleurs traits`}</button>`:''}</div>
       <p style="margin:0"><b>${esc(trait(f.tr[0])?.[0]||$t`Aucun`)}</b><br><small style="color:var(--soft)">${$t`Spécialité, fixée par le type${trait(f.tr[0])?' ('+effetT(trait(f.tr[0]))+')':''}`}</small></p>
       ${[1,2,3,4].map(k=>libre?`<select data-ft="${k}" aria-label="${$t`Trait ${k+1}`}">${optT(f,k)}</select>`:`<p style="margin:0">${esc(trait(f.tr[k])?.[0]||$t`Aucun`)}</p>`).join('')}
-      <p class="hint">${libre?$t`La classe dépend des traits : cinq bons traits donnent la classe S, quatre la A, trois la B. Un défaut en annule un bon.`:$t`Cette frégate est unique : ses traits ne changent pas.`}</p></div></div>`}</div>`}).join('')
+      <p class="hint">${libre?$t`La classe dépend des traits : cinq bons traits donnent la classe S, quatre la A, trois la B. Un défaut en annule un bon.`:$t`Cette frégate est unique : ses traits ne changent pas.`}</p>
+      <div class="line" style="flex-wrap:wrap"><button class="btn" data-a="fallure">${$t`Autre apparence`}</button><button class="btn" data-a="fsupprimer" ${S.F.length<2||f.part?'disabled':''}>${$t`Retirer de ma flotte`}</button></div>${f.part?`<p class="hint">${$t`Elle est en expédition : attends son retour pour la retirer.`}</p>`:''}</div></div>`}</div>`}).join('')
     +`<div class="sbox"><div class="sh"><h2>${$t`Ajouter une frégate`}</h2></div><div class="line" style="flex-wrap:wrap"><label for="ntype">${$t`Type`}</label><select id="ntype">${Object.keys(DON.fregates.depart).map(k=>`<option value="${k}" ${nf.type===k?'selected':''}>${$t(TYPEF[k])}</option>`).join('')}</select><label for="nrace">${$t`Équipage`}</label><select id="nrace">${Object.entries(RACEF).map(([k,n])=>`<option value="${k}" ${nf.race===k?'selected':''}>${$t(n)}</option>`).join('')}</select><button class="btn go" data-a="ajouterF" ${place>0?'':'disabled'}>${$t`Ajouter à ma flotte`}</button></div><p class="hint">${$t`Elle arrive en classe S, avec les meilleures statistiques de départ du jeu et les meilleurs traits. Son apparence est tirée au hasard. ${place>0?`${$t`${$p(place,$q`place libre`,$q`places libres`)} sur 30.`}`:$t`Ta flotte est complète.`}`}</p></div>`;
+}
+
+/* ---- Escadron ---- */
+const piloteNeuf=()=>({la:true,race:auSort(Object.keys(RACEF)),type:auSort(TYPES_LIBRES),graineP:graineSort(),graineV:graineSort(),c:'S',traits:1+Math.floor(Math.random()*9e15)});
+function dEscadron(){
+  $('l_es').innerHTML=S.E.map((e,n)=>`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${e.la?rk(e.c)+' ':''}${$t`Pilote ${n+1}`}</h2><p>${!e.ouvert?$t`Emplacement verrouillé`:e.la?$t`${$t(RACEF[e.race]||'Modèle inconnu')}, ${bas($t(e.type))}`:$t`Place libre`}</p></div>
+    ${!e.ouvert?`<button class="btn" data-a="eouvrir" data-n="${n}">${$t`Débloquer`}</button>`:!e.la?`<button class="btn go" data-a="erecruter" data-n="${n}">${$t`Recruter un pilote`}</button>`:`<div class="seg cls" role="group" aria-label="${$t`Classe`}">${[...RANGS].map(r=>`<button data-ec="${r}" data-n="${n}" style="--c:var(--${r})" aria-pressed="${r===e.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div>
+    <select data-en="${n}" data-ek="race" aria-label="${$t`Pilote ${n+1}`}">${opts([...(RACEF[e.race]?[]:[['','Modèle inconnu']]),...Object.entries(RACEF)],e.race)}</select><select data-en="${n}" data-ek="type" aria-label="${$t`Type de vaisseau`}">${opts([...(TYPES_LIBRES.includes(e.type)?[]:[[e.type,e.type]]),...TYPES_LIBRES.map(x=>[x,x])],e.type)}</select>
+    <button class="btn" data-a="eallure" data-n="${n}">${$t`Autre apparence`}</button><button class="btn" data-a="erenvoyer" data-n="${n}">${$t`Renvoyer`}</button>`}</div>`).join('');
 }
 
 /* ---- Monnaies et réputation ---- */
@@ -362,12 +387,21 @@ const act={
   retirer(){change(()=>inv().a[sel]=null)},
   statsmax(){change(()=>statsAuMax(S.L[vu]))},
   hasard(){B.p=DON.pieces[B.ty].map(l=>Math.random()*l.length|0);if(B.ty==='Scientific'&&B.pair)B.p[2]=B.p[1];dBuild()},
+  toutreparer(){change(()=>{const v=inv();v.a.forEach((s,i)=>{if(!s)return;if(/SLOT_DMG/.test(s.id))v.a[i]=null;else if(s.abime&&s.q==null&&s.de!=null){s.abime=false;s.repare=true}})});dire($t`Technologies réparées. Il reste à enregistrer.`)},
+  supprimer(b){const l=S.L[+b.dataset.n],n=nomDe(l);if(!supprimable(l))return;
+    change(()=>{S.L=S.L.filter(x=>x.k!==l.k||x.i!==l.i);if(l.creation)S.libres.push(l.i);const r=S.L.find(x=>x.k===l.k).i;if(l.k==='ship'){if(S.cur===l.i)S.cur=r}else if(S.tcur===l.i)S.tcur=r});
+    vu=0;dire($t`${n} sera supprimé à l’enregistrement. « Annuler » le fait revenir.`,7000)},
+  mhasard(){changerGraine(graineSort())},
+  fallure(){change(()=>S.F[fr].graine=graineSort());dire($t`Nouvelle apparence tirée au hasard. Il reste à enregistrer.`)},
+  fsupprimer(){const n=nomF(S.F[fr]);change(()=>{S.F.splice(fr,1)});dire($t`${n} sera supprimé à l’enregistrement. « Annuler » le fait revenir.`,7000)},
+  eouvrir(b){change(()=>S.E[+b.dataset.n].ouvert=true)},erecruter(b){change(()=>Object.assign(S.E[+b.dataset.n],piloteNeuf()))},eallure(b){change(()=>Object.assign(S.E[+b.dataset.n],{graineP:graineSort(),graineV:graineSort()}));dire($t`Nouvelle apparence tirée au hasard. Il reste à enregistrer.`)},
+  erenvoyer(b){change(()=>{const e=S.E[+b.dataset.n];e.la=false;delete e.traits})},
   reparer(b){change(()=>S.F[+b.dataset.n].abime=false)},
   mplein(b){change(()=>S.M[b.dataset.n]=MONNAIE_MAX)},
   rmax(){change(()=>{for(const k in S.R)S.R[k]=Math.max(S.R[k],paliers(k).at(-1))})},
   fmax(){change(()=>{const f=S.F[fr];for(let k=0;k<4;k++)f.st[k]=DON.fregates.max})},
   ftraits(){change(()=>{const f=S.F[fr],m=meilleurs(f);for(let k=1;k<5;k++)changerTrait(f,k,'');m.forEach((id,k)=>changerTrait(f,k+1,id))})},
-  ajouterF(){change(()=>{S.F.push(fregateNeuve(S.F.length,nf.type,nf.race,'',graineSort()));fr=S.F.length-1});dire($t`Nouvelle frégate ajoutée. Il reste à enregistrer.`)},
+  ajouterF(){change(()=>{S.F.push(fregateNeuve(Math.max(S0.F.length,...S.F.map(f=>f.i+1)),nf.type,nf.race,'',graineSort()));fr=S.F.length-1});dire($t`Nouvelle frégate ajoutée. Il reste à enregistrer.`)},
   hasardo(){K.g=graineSort();K.p=BATON.map(b=>auSort(Object.keys(b[2])));dBuildO()},
   forger(){const look=allure(),l=outilVise(),fam=K.m==='classic'?K.fam:MODELES[K.m][2];
     if(l){change(()=>{const x=outilVise();if(x.fam)classer(x,K.c,fam);else x.c=K.c,x.fam=fam;x.look=look;x.sous=MODELES[K.m][1];x.sans=anonyme(x.sous)});K.g='';dBuildO();return dire(nomDe(l)+` ${$t`a une nouvelle apparence. Il reste à enregistrer.`}`)}
@@ -404,6 +438,7 @@ document.addEventListener('click',e=>{
   else if(d.ty){B.ty=d.ty;B.p=[0,0,0];$('parts').innerHTML='';dBuild()}
   else if(d.pi){B.p[d.pi]=+d.j;if(B.ty==='Fighter'&&d.pi==='2')ailette(B.fin);if(B.ty==='Scientific'&&B.pair&&+d.pi)B.p[1]=B.p[2]=+d.j;dBuild()}
   else if(d.co){B.c=d.co;dBuild()}
+  else if(d.ec)change(()=>S.E[+d.n].c=d.ec);
   else if(d.fr){fr=fr===+d.fr?-1:+d.fr;dFregates()}
   else if(d.km){K.m=d.km;dBuildO()}
   else if(d.kp){K.p[d.kp]=d.j;dBuildO()}
@@ -428,6 +463,12 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.fs){const {min,max}=DON.fregates,v=Math.max(min,Math.min(max,Math.round(+t.value)||0));change(()=>S.F[fr].st[d.fs]=v)}
   else if(d.mo){const v=Math.max(0,Math.min(MONNAIE_MAX,Math.round(+t.value)||0));if(v!==S.M[d.mo])change(()=>S.M[d.mo]=v);else dAvoir()}
   else if(d.re){const p=paliers(d.re),v=Math.max(p[0],Math.min(p.at(-1),Math.round(+t.value)||0));if(v!==S.R[d.re])change(()=>S.R[d.re]=v);else dAvoir()}
+  else if(t.id==='ftype')change(()=>changerType(S.F[fr],t.value));
+  else if(t.id==='frace')change(()=>S.F[fr].race=t.value);
+  else if(d.ek){if(t.value)change(()=>S.E[+d.en][d.ek]=t.value)}
+  else if(t.id==='mrace')change(()=>S.L[vu].mod.race=t.value);
+  else if(t.id==='mgr'){const g=graineLue(t.value);if(!g){dire($t`Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.`);dStats()}else if(g!==S.L[vu].mod.graine)changerGraine(g)}
+  else if(t.id==='mtype'){if(t.value)change(()=>{const l=S.L[vu];if(l.k==='cargo')return l.mod.type=t.value;classer(l,l.c,TYPES[t.value]);l.sous=t.value;l.sans=anonyme(t.value);if(COQUES[t.value])l.look={pieces:[],graine:l.mod.graine};else delete l.look})}
   else if(d.ft)change(()=>changerTrait(S.F[fr],+d.ft,t.value));
   else if(t.id==='vers'){if(t.value)envoyerVers(sel,t.value)}
   else if(t.id==='qty'){const n=Math.min(+t.max,Math.max(1,t.value|0));change(()=>inv().a[sel].q=n)}

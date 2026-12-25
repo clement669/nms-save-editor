@@ -1,5 +1,23 @@
 # Nouveautés
 
+## 0.4.0
+
+- Frigates: change the type, crew or look, remove one, and add the unique ones (stealth recon, living, cursed).
+- Ships: change the type or the appearance number, or delete one. Multi-tools can be deleted too.
+- Freighter: change its type, its look and its captain. Renaming it now also renames it in the teleporter list.
+- Squadron: new screen to unlock slots and to recruit, change or dismiss pilots.
+- One button repairs every damaged technology of an inventory.
+- Not checked in the game yet: if something looks wrong, restore the safety copy made just before saving.
+
+En français :
+
+- Frégates : change leur type, leur équipage ou leur apparence, retires-en une, et ajoute les uniques (reconnaissance furtive, organiques, maudite).
+- Vaisseaux : change leur type ou leur numéro d'apparence, ou supprimes-en un. Les multi-outils se suppriment aussi.
+- Cargo : change son type, son apparence et son capitaine. Le renommer change maintenant aussi son nom dans la liste des téléporteurs.
+- Escadron : nouvel écran pour débloquer les places, et recruter, changer ou renvoyer des pilotes.
+- Un bouton répare toutes les technologies abîmées d'un inventaire.
+- Pas encore vérifié en jeu : si quelque chose cloche, restaure la copie de sécurité faite juste avant l'enregistrement.
+
 ## 0.3.0
 
 - New screen: units, nanites, quicksilver, and your standing with the Gek, Vy'keen, Korvax, Autophage, the three guilds and the outlaws. The next rank is shown for each of them, and one button sets them all to the highest.

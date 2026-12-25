@@ -82,7 +82,7 @@ try:
     s,r=ecrire([{'quoi':'outilActuel','i':vide}]);Z=ouvrir()[1];ok('nouvel outil pris en main',s==200 and Z['ActiveMultioolIndex']==vide and Z['WeaponInventory']==t['Store'] and Z['CurrentWeapon']['Filename']==t['Resource']['Filename'])
     # Cargo, véhicules, objets envoyés d'un inventaire à l'autre
     _,P,d0=ouvrir();s,r=ecrire([{'quoi':'cargo','nom':'Cargo d’essai','classe':'B','stats':{'FREI_HYPERDRIVE':19,'FREI_FLEET':20}},{'quoi':'vehicule','i':0,'nom':'Tout-terrain'}]);_,Q,d1=ouvrir()
-    L=sorted({'/'.join(x.split('/')[3:6]) for x in diff(d0,d1)});ok('cargo et véhicule : '+str(L),s==200 and Q['PlayerFreighterName']=='Cargo d’essai' and Q['VehicleOwnership'][0]['Name']=='Tout-terrain' and all(Q[k]['Class']['InventoryClass']=='B' and [x['Value'] for x in Q[k]['BaseStatValues']]==[19,20] for k in('FreighterInventory','FreighterInventory_TechOnly')) and all(x.startswith(('PlayerFreighterName','VehicleOwnership/0/Name','FreighterInventory/Class','FreighterInventory/BaseStat','FreighterInventory_TechOnly/Class','FreighterInventory_TechOnly/BaseStat')) for x in L))
+    L=sorted({'/'.join(x.split('/')[3:6]) for x in diff(d0,d1)});ok('cargo et véhicule : '+str(L),s==200 and Q['PlayerFreighterName']=='Cargo d’essai' and Q['VehicleOwnership'][0]['Name']=='Tout-terrain' and all(Q[k]['Class']['InventoryClass']=='B' and [x['Value'] for x in Q[k]['BaseStatValues']]==[19,20] for k in('FreighterInventory','FreighterInventory_TechOnly')) and all(x.startswith(('PlayerFreighterName','TeleportEndpoints/','VehicleOwnership/0/Name','FreighterInventory/Class','FreighterInventory/BaseStat','FreighterInventory_TechOnly/Class','FreighterInventory_TechOnly/BaseStat')) for x in L))
     def tel(ou,sauf=(),plus=(),X=None):
         v=X or Q
         for k in ou.split('.'):v=v[int(k)] if k.isdigit() else v[k]
@@ -97,7 +97,7 @@ try:
     # Frégates
     _,P,d0=ouvrir();f0=P['FleetFrigates'][0];st=[50,7,26,6,9,6,2,0,0,0,0];tr=['MINING_PRI','FUEL_TER_6','','MINING_SEC_4','SPEED_TER_2'];mod={'quoi':'fregate','i':0,'nom':'Frégate d’essai','classe':'A','stats':st,'traits':tr,'reparer':True}
     n1={'quoi':'nouvelleFregate','type':'Combat','race':'Traders','graine':'0xABCDEF','classe':'S','stats':[22,2,4,2,8,0,6,0,0,0,0],'traits':['COMBAT_PRI','COMBAT_SEC_3','COMBAT_SEC_6','SPEED_TER_5','SPEED_TER_6']}
-    for nom,c in{'frégate inconnue':[{**mod,'i':99}],'statistique 51':[{**mod,'stats':[51]+st[1:]}],'dix statistiques':[{**mod,'stats':st[1:]}],'trait inconnu':[{**mod,'traits':['X']+tr[1:]}],'trait double':[{**mod,'traits':tr[:4]+['MINING_SEC_4']}],'type inconnu':[{**n1,'type':'Normandy'}],'équipage inconnu':[{**n1,'race':'X'}],'flotte pleine':[n1]*30}.items():
+    for nom,c in{'frégate inconnue':[{**mod,'i':99}],'statistique 51':[{**mod,'stats':[51]+st[1:]}],'dix statistiques':[{**mod,'stats':st[1:]}],'trait inconnu':[{**mod,'traits':['X']+tr[1:]}],'trait double':[{**mod,'traits':tr[:4]+['MINING_SEC_4']}],'type inconnu':[{**n1,'type':'Swarm'}],'équipage inconnu':[{**n1,'race':'X'}],'flotte pleine':[n1]*30}.items():
         av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
     s,r=ecrire([mod,n1]);_,Q,d1=ouvrir();a,b=Q['FleetFrigates'][0],Q['FleetFrigates'][-1]
     ok('frégate modifiée',s==200 and a['CustomName']=='Frégate d’essai' and a['Stats']==st and a['TraitIDs']==['^'+x for x in tr] and a['InventoryClass']['InventoryClass']=='A' and {k:v for k,v in a.items() if k not in('CustomName','Stats','TraitIDs','InventoryClass')}=={k:(0 if k in('DamageTaken','RepairsMade') else v) for k,v in f0.items() if k not in('CustomName','Stats','TraitIDs','InventoryClass')})
@@ -113,6 +113,23 @@ try:
     glob=lambda P:{x['Id'][1:]:x['Value'].get('IntValue',0) for g in P['Stats'] if g['GroupId']=='^GLOBAL_STATS' for x in g['Stats']}
     a,b=glob(P),glob(Q);ok('réputation, dont une jamais écrite',b=={**a,**rep})
     L=sorted({'/'.join(x.split('/')[3:4]) for x in diff(d0,d1)});ok('monnaies et réputation : rien d’autre n’a bougé '+str(L),set(L)<={'Units','Nanites','Specials','Stats'})
+    # Flotte : types, numéros, suppressions, cargo, escadron, réparations
+    _,P,d0=ouvrir();NF=len(P['FleetFrigates']);G='0x1234567890ABCDEF'
+    occ=lambda P,k:[i for i,x in enumerate(P[k]) if (x if k=='Multitools' else x['Resource'])['Seed'][0]]
+    V,O=occ(P,'ShipOwnership'),occ(P,'Multitools');v1,v2,o1,o2=V[-1],V[0],O[-1],O[0]
+    for nom,c in{'type de vaisseau':[{'quoi':'vaisseau','i':v2,'modele':'X'}],'numéro':[{'quoi':'vaisseau','i':v2,'graine':'0xZZ'}],'type de cargo':[{'quoi':'cargo','modele':'X'}],'supprimer le vaisseau actuel':[{'quoi':'vaisseauActuel','i':v1},{'quoi':'supprimerVaisseau','i':v1}],'supprimer un emplacement vide':[{'quoi':'supprimerVaisseau','i':11}],'supprimer deux fois':[{'quoi':'supprimerVaisseau','i':v1}]*2,'supprimer toutes les frégates':[{'quoi':'supprimerFregate','i':i} for i in range(NF)],'pilote incomplet':[{'quoi':'pilote','i':0,'race':'Traders'}],'pilote inconnu':[{'quoi':'pilote','i':9}]}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    pil={'quoi':'pilote','i':1,'ouvrir':True,'race':'Warriors','type':'Royal','graineP':G,'graineV':G,'rang':'S','traits':123456789012345}
+    s,r=ecrire([{'quoi':'vaisseauActuel','i':v2},{'quoi':'outilActuel','i':o2},{'quoi':'vaisseau','i':v2,'modele':'Shuttle','graine':G},{'quoi':'supprimerVaisseau','i':v1},{'quoi':'supprimerOutil','i':o1},{'quoi':'cargo','nom':'Essai','modele':'Pirate','graine':G,'race':'Traders'},
+        {'quoi':'fregate','i':0,'type':'Normandy','race':'Traders','graine':G},{'quoi':'nouvelleFregate','type':'GhostShip','race':'Traders','graine':G,'classe':'S','stats':[4]*4+[0]*7,'traits':['GHOSTSHIP_%d'%i for i in range(1,6)]},{'quoi':'supprimerFregate','i':1},pil]);_,Q,d1=ouvrir();print(r if s!=200 else '')
+    S=Q['ShipOwnership'];ok('vaisseau : type et numéro',S[v2]['Resource']['Filename'].endswith('SHUTTLE_PROC.SCENE.MBIN') and S[v2]['Resource']['Seed']==[True,G] and Q['CharacterCustomisationData'][v2+3]['CustomData']['DescriptorGroups']==[])
+    vide=S[v1];ok('vaisseau supprimé comme un emplacement vide',vide['Resource']['Filename']=='' and vide['Resource']['Seed'][0] is False and all(vide[k]['Slots']==[] and vide[k]['ValidSlotIndices']==[] for k in('Inventory','Inventory_TechOnly','Inventory_Cargo')) and [i for i in V if i!=v1]==occ(Q,'ShipOwnership'))
+    ok('outil supprimé',[i for i in O if i!=o1]==occ(Q,'Multitools') and Q['Multitools'][o1]['Store']['Slots']==[])
+    ok('cargo',Q['CurrentFreighter']['Filename'].endswith('PIRATEFREIGHTER.SCENE.MBIN') and Q['CurrentFreighter']['Seed'][1]==G and Q['CurrentFreighterNPC']['Filename'].endswith('NPCGEK.SCENE.MBIN') and all(t['Name']=='Essai' for t in Q['TeleportEndpoints'] if t['TeleporterType']=='Freighter'))
+    fl=Q['FleetFrigates'];ok('frégates : type, unique, retrait',len(fl)==NF and fl[0]['FrigateClass']['FrigateClass']=='Normandy' and fl[-1]['FrigateClass']['FrigateClass']=='GhostShip' and fl[1:-1]==P['FleetFrigates'][2:])
+    q=Q['SquadronPilots'][1];ok('pilote',Q['SquadronUnlockedPilotSlots'][1] and q['PilotRank']==3 and q['TraitsSeed']==123456789012345 and q['ShipResource']['Filename'].endswith('S-CLASS_PROC.SCENE.MBIN') and q['NPCResource']['Seed']==[True,G])
+    L=sorted({x.split('/')[3] for x in diff(d0,d1)});ok('flotte complète : rien d’autre n’a bougé '+str(L),set(L)<={'ActiveMultioolIndex','CharacterCustomisationData','CurrentFreighter','CurrentFreighterNPC','CurrentWeapon','FleetFrigates','Multitools','PlayerFreighterName','PrimaryShip','ShipOwnership','ShipUsesLegacyColours','SquadronPilots','SquadronUnlockedPilotSlots','TeleportEndpoints','WeaponInventory'})
+    s,r=ecrire([{'quoi':'pilote','i':1,'vide':True}]);ok('pilote renvoyé',s==200 and ouvrir()[1]['SquadronPilots'][1]['NPCResource']==P['SquadronPilots'][1]['NPCResource'])
     ok('aucun fichier oublié',sorted(os.listdir(D))==['mf_save5.hg','save5.hg'])
 finally:p.kill();shutil.rmtree(T)
 print('échecs',n);sys.exit(n>0)

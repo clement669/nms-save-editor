@@ -18,7 +18,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il améliore ce que tu as.** « Optimiser » garde tes technologies, passe leurs modules au meilleur rang et les replace. « Overdrive » installe tout ce qui peut l'être et met les statistiques au maximum.
 - **Il construit des vaisseaux et des multi-outils**, pièce par pièce, avec un aperçu 3D.
 - **Il change les noms, les classes et les statistiques** de tes vaisseaux, de tes multi-outils et de ton cargo.
-- **Il s'occupe de tes frégates.** Statistiques, traits, réparations, ou une nouvelle venue dans ta flotte.
+- **Il gère toute ta flotte.** Frégates (type, statistiques, traits, réparations, nouvelles, uniques), pilotes de l'escadron, modèle et capitaine du cargo. Supprime les vaisseaux et les multi-outils dont tu ne veux plus.
 - **Il règle tes monnaies et ta réputation** : unités, nanites, vif-argent, et chaque peuple, chaque guilde et les hors-la-loi.
 - **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
