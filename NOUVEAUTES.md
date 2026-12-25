@@ -1,5 +1,19 @@
 # Nouveautés
 
+## 0.6.0
+
+- New screen, Bases and travel: jump to any system with its portal address or from your list of teleporters, rename your bases, mark favourite destinations, remove space stations from the list, and trigger a space battle.
+- New screen, Companions: name, trust, mood, personality, size and colours of your creatures. Unlock slots, make eggs ready to hatch, or release a creature.
+- New screen, Settlements: name, population, stats and features of the settlements you oversee.
+- Not checked in the game yet: if something looks wrong, restore the safety copy made just before saving.
+
+En français :
+
+- Nouvel écran, Bases et voyages : va dans n'importe quel système avec son adresse de portail ou depuis la liste de tes téléporteurs, renomme tes bases, choisis tes destinations favorites, retire des stations spatiales de la liste, et provoque un combat spatial.
+- Nouvel écran, Compagnons : nom, confiance, humeur, caractère, taille et couleurs de tes créatures. Débloque des emplacements, rends les œufs prêts à éclore, ou relâche une créature.
+- Nouvel écran, Colonies : nom, population, statistiques et particularités des colonies que tu diriges.
+- Pas encore vérifié en jeu : si quelque chose cloche, restaure la copie de sécurité faite juste avant l'enregistrement.
+
 ## 0.5.0
 
 - New screen, Knowledge: technologies, blueprints, refining and cooking recipes, alien words and portal glyphs. Search or filter the list, then learn or forget items one at a time, or learn everything you're missing in one click.

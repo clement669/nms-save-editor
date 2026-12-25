@@ -23,6 +23,7 @@ async function chargerLangue(code){
   Object.keys(CAT).forEach((id,i)=>{if(j.noms[i])CAT[id][0]=j.noms[i]});
   for(const g in DON.familles){const f=DON.familles[g];f.n=CAT[f.core[0]]?.[0]||f.n}
   for(const id in j.traits)if(DON.fregates.traits[id])DON.fregates.traits[id][0]=j.traits[id];
+  for(const id in j.perks)if(DON.perks[id])DON.perks[id].splice(0,2,...j.perks[id]);Object.assign(DON.climats,j.climats);
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),fixe=s=>s.replace(/\S[\s\S]*\S/,x=>$t(x));
   while(w.nextNode()){const n=w.currentNode;if(/[a-zà-ÿ]{2}/i.test(n.data)&&n.parentNode.tagName!=='SCRIPT')n.data=fixe(n.data)}
   document.querySelectorAll('[aria-label],[title],[placeholder]').forEach(e=>['aria-label','title','placeholder'].forEach(a=>{if(e.hasAttribute(a))e.setAttribute(a,$t(e.getAttribute(a)))}));
@@ -90,7 +91,7 @@ function lire(d){
   (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu($t`Véhicules`,'veh',i,v.Name||'',$t(VE[i]),v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory',$t`Soute`)])});
   const parties=new Set((P.FleetExpeditions||[]).flatMap(e=>e.AllFrigateIndices||[]));
   const E=(P.SquadronPilots||[]).map((p,i)=>({i,ouvert:!!P.SquadronUnlockedPilotSlots?.[i],la:!!(p.NPCResource?.Seed?.[0]&&p.ShipResource?.Seed?.[0]),race:raceDe(p.NPCResource?.Filename),type:genre(VAISSEAUX,p.ShipResource?.Filename||''),graineP:p.NPCResource?.Seed?.[1]||'',graineV:p.ShipResource?.Seed?.[1]||'',c:RANGS[p.PilotRank]||'C'}));
-  return{sait:lireSavoirs(P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
+  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
 }
 
 /* Monnaies et réputation. La réputation générale est rangée avec les statistiques du joueur ; une valeur absente vaut 0. */
@@ -100,6 +101,32 @@ const FACTIONS={TRA_STANDING:'Gek',WAR_STANDING:'Vy’keen',EXP_STANDING:'Korvax
 const paliers=id=>id==='PIRATE_STAND'?PALIERS_P:PALIERS;
 const lireReputation=P=>{const l=(P.Stats||[]).find(g=>g.GroupId==='^GLOBAL_STATS')?.Stats||[];
   return Object.fromEntries(Object.keys(FACTIONS).flatMap(k=>{const s=l.find(x=>x.Id==='^'+k);return s?.Value?[[k,s.Value.IntValue||0]]:[]}))};
+
+/* Compagnons et œufs. Un emplacement vide a une créature sans numéro. */
+const LISTES_C={Pets:'Compagnon',Eggs:'Œuf'},TRAITS_C=['Serviabilité','Agressivité','Indépendance'],HUMEURS_C=['Faim','Solitude'];
+const pc=x=>Math.round(x*100);
+const lireCompagnons=P=>({places:(P.UnlockedPetSlots||[]).filter(Boolean).length,max:(P.UnlockedPetSlots||[]).length,
+  l:Object.keys(LISTES_C).flatMap(o=>(P[o]||[]).flatMap((c,i)=>c.CreatureSeed?.[0]?[{o,i,nom:c.CustomName||'',esp:String(c.CustomSpeciesName||'').replace('^',''),conf:pc(c.Trust),tr:c.Traits.map(pc),hu:c.Moods.map(pc),taille:c.Scale,climat:c.Biome?.Biome||'',couleur:c.ColourBaseSeed?.[1]||'',jour:o==='Eggs'&&c.BirthTime*1000+864e5<=Date.now()}]:[]))});
+const nomC=c=>c.nom||c.esp||`${$t(LISTES_C[c.o])} `+(c.i+1);
+/* Colonies du joueur : la partie garde aussi celles des autres, qu'on reconnaît à leur propriétaire. */
+const STATS_O=[['Population maximale',0,175,1],['Bonheur',-30,180,1],['Productivité',0,1500000,1],['Coût d’entretien',0,1000000,0],['Alerte des Sentinelles',0,100,0],['Dette',0,10000000,0]],ATOUTS_MAX=18;
+function lireColonies(d,P){
+  const moi=k=>new Set((d.CommonStateData?.UsedDiscoveryOwnersV2||[]).map(x=>x[k]).filter(Boolean)),M={LID:moi('LID'),UID:moi('UID'),USN:moi('USN')};
+  return(P.SettlementStatesV2||[]).flatMap((c,i)=>c.UniverseAddress&&Object.keys(M).some(k=>M[k].has(c.Owner?.[k]))?[{i,nom:c.Name||'',race:c.Race?.AlienRace||'',pop:c.Population??null,st:c.Stats.slice(0,6),atouts:(c.Perks||[]).map(x=>String(x).replace('^','')).filter(Boolean)}]:[]);
+}
+const atout=x=>DON.perks[x.split('#')[0]],nomAtout=x=>{const a=atout(x);return!a?x:a[0].includes('%')?a[1].includes('%')?$t`Particularité propre à cette colonie`:a[1]:a[0]};
+/* Adresses. Le jeu les écrit en coordonnées ou en un seul nombre ; un portail les montre en douze glyphes. */
+const lireAdresse=u=>{const a=u?.GalacticAddress||{};return{g:u?.RealityIndex||0,x:a.VoxelX||0,y:a.VoxelY||0,z:a.VoxelZ||0,s:a.SolarSystemIndex||0,p:a.PlanetIndex||0}};
+const lireNombre=v=>{const h=(typeof v==='string'?v.replace(/^0x/i,''):v.toString(16)).padStart(14,'0'),n=(a,b)=>parseInt(h.slice(a,b),16),c=(v,m)=>v>=m/2?v-m:v;return{p:n(0,1),s:n(1,4),g:n(4,6),y:c(n(6,8),256),z:c(n(8,11),4096),x:c(n(11,14),4096)}};
+const enGlyphes=a=>{const h=(v,n)=>(v&16**n-1).toString(16).padStart(n,'0');return(h(a.p,1)+h(a.s,3)+h(a.y,2)+h(a.z,3)+h(a.x,3)).toUpperCase()};
+const deGlyphes=(t,g)=>/^[0-9A-F]{12}$/.test(t)?{...lireNombre(t.slice(0,4)+'00'+t.slice(4)),g}:null;
+const memeSysteme=(a,b)=>a.g===b.g&&a.x===b.x&&a.y===b.y&&a.z===b.z&&a.s===b.s;
+const TYPES_T={Spacestation:'Station spatiale',Base:'Base',Freighter:'Cargo',Atlas:'Station Atlas',PlanetAwayFromShip:'Planète',ExternalBase:'Base d’un autre joueur',EmergencyGalaxyFix:'Secours',OnNexus:'Anomalie spatiale',SpacestationFixPosition:'Station spatiale',Settlement:'Colonie'};
+const lireBases=P=>(P.PersistentPlayerBases||[]).flatMap((b,i)=>b.BaseType?.PersistentBaseTypes==='HomePlanetBase'&&b.Objects?.length?[{i,nom:b.Name||'',ad:lireNombre(b.GalacticAddress),n:b.Objects.length}]:[]);
+const lireTeleporteurs=P=>(P.TeleportEndpoints||[]).map((t,i)=>({i,nom:t.Name||'',type:t.TeleporterType,ad:lireAdresse(t.UniverseAddress),fav:!!t.IsFavourite}));
+/* Le jeu attend trois heures et cinq distorsions entre deux combats. */
+const combatPret=(d,P)=>{const w=(P.Stats||[]).find(g=>g.GroupId==='^GLOBAL_STATS')?.Stats.find(x=>x.Id==='^DIST_WARP')?.Value.IntValue||0;
+  return(d.CommonStateData?.TotalPlayTime||0)-P.TimeLastSpaceBattle>=10800&&w-P.WarpsLastSpaceBattle>=5||!P.TimeLastSpaceBattle&&!P.WarpsLastSpaceBattle};
 
 /* Connaissances. inf.sait = ce que la partie connaît ; l'état K ne garde que les différences (vrai = à apprendre, faux = à oublier). */
 let SAV=null,MOTS=[];
@@ -213,9 +240,29 @@ function changements(A,B){
       for(const [n,oui] of [['plus',true],['moins',false]]){const ids=l.filter(x=>x[1]===oui).map(x=>x[0]);if(!ids.length)continue;c[k][n]=ids;const q=ids.length>4?'':` (${ids.map(id=>nomSavoir(k,id)).join(', ')})`;t.push(`${$t(SAVOIRS[k])} : ${oui?$t`${nb(ids.length)} à apprendre`:$t`${nb(ids.length)} à oublier`}${q}`)}}
     if(A.K.g!==B.K.g){c.glyphes=B.K.g;const n=x=>x.toString(2).replaceAll('0','').length;t.push(`${$t`Glyphes`} : ${n(A.K.g)} → ${n(B.K.g)}`)}
     if(t.length){ordres.push({quoi:'connaissances',...c});texte.push([$t`Connaissances`,t])}}
+  if(A.C.places!==B.C.places){ordres.push({quoi:'placesCompagnons',n:B.C.places});texte.push([$t`Compagnons`,[$t`Emplacements : ${A.C.places} → ${B.C.places}`]])}
+  A.C.l.forEach(o=>{const f=B.C.l.find(x=>x.o===o.o&&x.i===o.i),t=[],c={};
+    if(!f){ordres.push({quoi:'supprimerCompagnon',liste:o.o,i:o.i});texte.push([nomC(o),[$t`Relâché : l’emplacement redevient libre`]]);return}
+    if(f.nom!==o.nom){c.nom=f.nom;t.push($t`Nouveau nom, au lieu de « ${nomC(o)} »`)}
+    if(f.conf!==o.conf){c.confiance=f.conf/100;t.push(`${$t`Confiance`} : ${o.conf} % → ${f.conf} %`)}
+    for(const [k,n,N] of [['tr','traits',TRAITS_C],['hu','humeurs',HUMEURS_C]])if(f[k]+''!==o[k]+''){c[n]=f[k].map((x,j)=>x===o[k][j]?null:x/100);f[k].forEach((x,j)=>{if(x!==o[k][j])t.push(`${$t(N[j])} : ${o[k][j]} % → ${x} %`)})}
+    if(f.taille!==o.taille){c.taille=f.taille;t.push(`${$t`Taille`} : ${nb2(o.taille)} → ${nb2(f.taille)}`)}
+    if(f.couleur!==o.couleur){c.couleur=f.couleur;t.push($t`Nouvelles couleurs`)}
+    if(f.jour!==o.jour){c.eclore=true;t.push($t`Prêt à éclore`)}
+    if(t.length){ordres.push({quoi:'compagnon',liste:f.o,i:f.i,...c});texte.push([nomC(f),t])}});
+  B.O.forEach((f,n)=>{const o=A.O[n],t=[],c={};
+    if(f.nom!==o.nom){c.nom=f.nom;t.push($t`Nouveau nom, au lieu de « ${o.nom} »`)}
+    if(f.pop!==o.pop){c.population=f.pop;t.push(`${$t`Population`} : ${nb(o.pop)} → ${nb(f.pop)}`)}
+    f.st.forEach((x,k)=>{if(x!==o.st[k]){(c.stats??={})[k]=x;t.push(`${$t(STATS_O[k][0])} : ${nb(o.st[k])} → ${nb(x)}`)}});
+    if(f.atouts+''!==o.atouts+''){c.atouts=f.atouts;const plus=f.atouts.filter(x=>!o.atouts.includes(x)),moins=o.atouts.filter(x=>!f.atouts.includes(x));if(plus.length)t.push(`${$t`ajout de`} `+plus.map(nomAtout).join(', '));if(moins.length)t.push(`${$t`retrait de`} `+moins.map(nomAtout).join(', '))}
+    if(t.length){ordres.push({quoi:'colonie',i:f.i,...c});texte.push([f.nom||$t`Colonie`,t])}});
+  B.Z.forEach((f,n)=>{const o=A.Z[n];if(f.nom!==o.nom){ordres.push({quoi:'base',i:f.i,nom:f.nom});texte.push([f.nom,[$t`Nouveau nom, au lieu de « ${o.nom} »`]])}});
+  A.T.forEach(o=>{const f=B.T.find(x=>x.i===o.i);if(!f){ordres.push({quoi:'supprimerTeleporteur',i:o.i});texte.push([o.nom,[$t`Destination retirée des téléporteurs`]])}
+    else if(f.fav!==o.fav){ordres.push({quoi:'teleporteur',i:o.i,favori:f.fav});texte.push([o.nom,[f.fav?$t`Destination favorite`:$t`N’est plus une destination favorite`]])}});
+  {const t=[],v=B.V.vers;if(v){ordres.push({quoi:'voyage',galaxie:v.g,x:v.x,y:v.y,z:v.z,systeme:v.s});t.push(v.nom?$t`Départ vers le système de ${v.nom}`:$t`Départ vers ${enGlyphes({...v,p:0})}, galaxie ${DON.galaxies[v.g]}`)}if(B.V.combat){ordres.push({quoi:'combat'});t.push($t`Un combat spatial peut éclater à ta prochaine distorsion`)}if(t.length)texte.push([$t`Voyage`,t])}
   const nomI=(S,k,i)=>nomDe(S.L.find(l=>l.k===k&&l.i===i)||{nom:'?'});
   if(A.cur!==B.cur){ordres.push({quoi:'vaisseauActuel',i:B.cur});texte.push([$t`Vaisseau actuel`,[nomI(A,'ship',A.cur)+' → '+nomI(B,'ship',B.cur)]])}
   if(A.tcur!==B.tcur){ordres.push({quoi:'outilActuel',i:B.tcur});texte.push([$t`Outil actuel`,[nomI(A,'tool',A.tcur)+' → '+nomI(B,'tool',B.tcur)]])}
   return{ordres,texte};
 }
-const nb=n=>Math.round(n).toLocaleString(LG),nb1=n=>n.toLocaleString(LG,{maximumFractionDigits:1});
+const nb2=n=>n.toLocaleString(LG,{maximumFractionDigits:2}),nb=n=>Math.round(n).toLocaleString(LG),nb1=n=>n.toLocaleString(LG,{maximumFractionDigits:1});

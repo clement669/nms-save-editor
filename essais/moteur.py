@@ -140,6 +140,36 @@ try:
     s,r=ecrire([{'quoi':'connaissances','t':{'plus':SV['t']},'p':{'plus':SV['c']+SV['f']},'r':{'plus':[x[0] for x in SV['r']]},'m':{'plus':list(SV['m'])},'glyphes':65535}]);_,Q,_=ouvrir()
     mots={g['Group'][1:]:g['Races'] for g in Q['KnownWordGroups']}
     ok('tout apprendre',s==200 and all(set(K(P,k))|set(l)==set(K(Q,k)) and len(K(Q,k))==len(set(K(Q,k))) for k,l in(('KnownTech',SV['t']),('KnownProducts',SV['c']+SV['f']),('KnownRefinerRecipes',[x[0] for x in SV['r']]))) and set(SV['s'])<=set(K(Q,'KnownSpecials')) and all(len(mots[w])==9 and mots[w][m[0]] is True for w,m in SV['m'].items()) and Q['KnownPortalRunes']==65535)
+    # Bases et voyages
+    _,P,d0=ouvrir();B=P['PersistentPlayerBases'];TE=P['TeleportEndpoints'];b=next(i for i,x in enumerate(B) if x['BaseType']['PersistentBaseTypes']=='HomePlanetBase');cg=next(i for i,x in enumerate(B) if x['BaseType']['PersistentBaseTypes']=='FreighterBase');st=[i for i,t in enumerate(TE) if t['TeleporterType']=='Spacestation'];tb=next(i for i,t in enumerate(TE) if t['TeleporterType']=='Base')
+    for nom,c in{'base du cargo':{'quoi':'base','i':cg,'nom':'X'},'retirer une base':{'quoi':'supprimerTeleporteur','i':tb},'galaxie 256':{'quoi':'voyage','galaxie':256,'x':0,'y':0,'z':1,'systeme':1},'hors carte':{'quoi':'voyage','galaxie':0,'x':2048,'y':0,'z':1,'systeme':1}}.items():
+        av=open(F,'rb').read();s,r=ecrire([c]);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([{'quoi':'base','i':b,'nom':'Base d’essai'},{'quoi':'teleporteur','i':tb,'favori':True},*[{'quoi':'supprimerTeleporteur','i':i} for i in st],{'quoi':'voyage','galaxie':9,'x':-1447,'y':-9,'z':939,'systeme':103},{'quoi':'combat'}]);_,Q,d1=ouvrir()
+    ok('base renommée, téléporteur compris',s==200 and Q['PersistentPlayerBases'][b]['Name']=='Base d’essai' and [t['Name'] for t in Q['TeleportEndpoints'] if t['TeleporterType']=='Base'].count('Base d’essai')==1)
+    ok('destinations',len(Q['TeleportEndpoints'])==len(TE)-len(st) and not any(t['TeleporterType']=='Spacestation' for t in Q['TeleportEndpoints']) and sum(t['IsFavourite'] for t in Q['TeleportEndpoints'])==1)
+    ok('voyage',Q['UniverseAddress']=={'RealityIndex':9,'GalacticAddress':{'VoxelX':-1447,'VoxelY':-9,'VoxelZ':939,'SolarSystemIndex':103,'PlanetIndex':0}})
+    L=sorted({'/'.join(x.split('/')[2:4]) for x in diff(d0,d1)});ok('voyage : rien d’autre n’a bougé '+str(L),set(L)<={'PlayerStateData/'+k for k in('PersistentPlayerBases','TeleportEndpoints','UniverseAddress','TimeLastSpaceBattle','WarpsLastSpaceBattle')}|{'SpawnStateData/LastKnownPlayerState'})
+    # Compagnons et colonies : seulement si la partie en a
+    _,P,d0=ouvrir();la=lambda x:x['CreatureSeed'][0];pris=[i for i,x in enumerate(P['Pets']) if la(x)];oeufs=[i for i,x in enumerate(P['Eggs']) if la(x)];vide=next(x for x in P['Pets'] if not la(x))
+    moi={o['UID'] for o in d0['CommonStateData']['UsedDiscoveryOwnersV2'] if o['UID']};col=[(i,x['Owner']['UID'] in moi) for i,x in enumerate(P['SettlementStatesV2']) if x['Name']]
+    av=open(F,'rb').read();s,r=ecrire([{'quoi':'compagnon','liste':'Pets','i':29,'nom':'X'}]);ok('refus emplacement de compagnon vide',s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([{'quoi':'placesCompagnons','n':5}]);ok('places de compagnons',s==200 and sum(ouvrir()[1]['UnlockedPetSlots'])==max(5,sum(P['UnlockedPetSlots'])))
+    if len(pris)>1 and oeufs:
+        a,b=pris[:2]
+        for nom,c in{'confiance 1,5':{'confiance':1.5},'trait -2':{'traits':[-2,None,None]},'humeur négative':{'humeurs':[-0.1,None]},'taille 9':{'taille':9}}.items():
+            av=open(F,'rb').read();s,r=ecrire([{'quoi':'compagnon','liste':'Pets','i':a,**c}]);ok('refus '+nom,s==409 and open(F,'rb').read()==av)
+        _,P,d0=ouvrir();s,r=ecrire([{'quoi':'compagnon','liste':'Pets','i':a,'nom':'Essai','confiance':1,'traits':[1,None,-0.5],'humeurs':[0,None],'taille':1.5,'couleur':G},{'quoi':'supprimerCompagnon','liste':'Pets','i':b},{'quoi':'compagnon','liste':'Eggs','i':oeufs[0],'eclore':True}]);_,Q,d1=ouvrir();x,y=P['Pets'][a],Q['Pets'][a]
+        ok('compagnon modifié',s==200 and y=={**x,'CustomName':'Essai','Trust':1,'Traits':[1,x['Traits'][1],-0.5],'Moods':[0,x['Moods'][1]],'Scale':1.5,'ColourBaseSeed':[True,G]});ok('compagnon relâché comme un emplacement vide',Q['Pets'][b]==vide and all(m['PetIndex']!=b for m in Q['PetBattleTeam']['TeamMembers']))
+        ok('œuf prêt',Q['Eggs'][oeufs[0]]['BirthTime']<=time.time()-86400)
+        L=sorted({x.split('/')[3] for x in diff(d0,d1)});ok('compagnons : rien d’autre n’a bougé '+str(L),set(L)<={'Pets','Eggs','PetAccessoryCustomisation','PetBattleTeam'})
+    if col:
+        mien=next(i for i,m in col if m);autre=next((i for i,m in col if not m),None);x=P['SettlementStatesV2'][mien]
+        for nom,c in{'bonheur 999':{'i':mien,'stats':{'1':999}},'particularité inconnue':{'i':mien,'atouts':['X']},'particularité en double':{'i':mien,'atouts':['STARTING_POS1','STARTING_POS1']},**({} if autre is None else{'colonie d’un autre':{'i':autre,'nom':'X'}})}.items():
+            av=open(F,'rb').read();s,r=ecrire([{'quoi':'colonie',**c}]);ok('refus '+nom+' : '+r['erreur'][:50],s==409 and open(F,'rb').read()==av)
+        _,P,d0=ouvrir();x=P['SettlementStatesV2'][mien];garde=[q[1:] for q in x['Perks']][1:]
+        s,r=ecrire([{'quoi':'colonie','i':mien,'nom':'Essai','population':100,'stats':{'0':175,'3':0},'atouts':garde+['POSITIVE_EXTRA1']}]);_,Q,d1=ouvrir()
+        ok('colonie',s==200 and Q['SettlementStatesV2'][mien]=={**x,'Name':'Essai','Population':100,'Stats':[175,*x['Stats'][1:3],0,*x['Stats'][4:]],'Perks':x['Perks'][1:]+['^POSITIVE_EXTRA1']})
+        L=sorted({x.split('/')[3] for x in diff(d0,d1)});ok('colonies : rien d’autre n’a bougé '+str(L),L==['SettlementStatesV2'])
     ok('aucun fichier oublié',sorted(os.listdir(D))==['mf_save5.hg','save5.hg'])
 finally:p.kill();shutil.rmtree(T)
 print('échecs',n);sys.exit(n>0)

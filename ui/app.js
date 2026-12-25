@@ -71,14 +71,14 @@ async function choisir(id,force){
 function dessiner(){
   menuSauvegarde();
   $('info').textContent=$t`${nb(S.M.unites)} unités, ${nb(S.M.nanites)} nanites, ${nb(S.M.mercure)} vif-argent, ${nb(inf.heures)} h de jeu`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','copies','version'])$('p_'+p).hidden=p!==page;
+  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','copies','version'])$('p_'+p).hidden=p!==page;
   const b=(k,n)=>`<button data-p="${k}" ${page===k?'aria-current="page"':''}>${n}</button>`;let sec='';
-  $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+b('avoir',$t`Monnaies et réputation`)+b('savoirs',$t`Connaissances`)+S.L.map((l,i)=>{let h='';
+  $('nav').innerHTML=b('cherche',$t`Où est mon objet ?`)+b('build',$t`Construire un vaisseau`)+b('buildo',$t`Construire un multi-outil`)+b('avoir',$t`Monnaies et réputation`)+b('savoirs',$t`Connaissances`)+b('voyages',$t`Bases et voyages`)+b('compagnons',$t`Compagnons`)+b('colonies',$t`Colonies`)+S.L.map((l,i)=>{let h='';
     if(l.sec!==sec){sec=l.sec;h=l.k==='ship'?b('vaisseaux',$t`Vaisseaux`):l.k==='tool'?b('outils',$t`Multi-outils`):l.sec===nomDe(l)?'':`<h3>${l.sec}</h3>`}
     const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
     return h+`<button data-l="${i}" class="${l.sec===nomDe(l)?'':'sub'}" ${page==='lieu'&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`}).join('')+(S.F.length?b('fregates',$t`Frégates`):'')+(S.E.length?b('escadron',$t`Escadron`):'')+b('copies',$t`Copies de sécurité`)+b('version',maj?.nouvelle?`${$t`Mise à jour ${esc(maj.derniere)}`}<i>${$t`Nouveau`}</i>`:$t`Version et mises à jour`)+`<label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,copies:dCopies,version:dVersion})[page]();
+  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,copies:dCopies,version:dVersion})[page]();
 }
 const aller=(p,n)=>{page=p;if(n!=null){vu=n;onglet=0}sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
@@ -344,6 +344,58 @@ async function dSavoirs(){
     +`<p class="hint">${{t:$t`Une technologie connue peut être fabriquée et installée en jeu.`,p:$t`Un plan connu permet de fabriquer un objet ou de construire un élément de base. Les éléments de base de la boutique vif-argent en font partie.`,r:$t`Une recette connue apparaît dans le catalogue du raffineur ou de la cuisine.`,m:$t`Un mot connu est traduit quand un extraterrestre te parle.`}[sv]}</p>`;
 }
 
+/* ---- Compagnons et œufs ---- */
+let co='';
+const ligne=(id,nom,data,v,min,max,note='',pas=1)=>`<div class="st"><label for="${id}">${nom}</label><input type="range" ${data} min="${min}" max="${max}" step="${pas}" value="${v}" aria-label="${nom}"><span class="nu"><input type="number" id="${id}" ${data} min="${min}" max="${max}" step="${pas}" value="${v}"></span>${note?`<small>${note}</small>`:''}</div>`;
+const compagnon=()=>S.C.l.find(c=>c.o+c.i===co);
+function dCompagnons(){
+  const C=S.C,n=o=>C.l.filter(c=>c.o===o).length;
+  $('l_co').innerHTML=(C.max?`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${$t`Emplacements`}</h2><p>${$t`${C.places} débloqués sur ${C.max}, ${n('Pets')} occupés`}</p></div><button class="btn" data-a="cplace" ${C.places<C.max?'':'disabled'}>${$t`Débloquer une place`}</button><button class="btn" data-a="cplaces" ${C.places<C.max?'':'disabled'}>${$t`Tout débloquer`}</button></div>`:'')
+    +(C.l.map(c=>{const k=c.o+c.i,ouv=k===co,oeuf=c.o==='Eggs';return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(nomC(c))}</h2><p>${$t(LISTES_C[c.o])}${DON.climats[c.climat]?`, ${$t`climat d’origine : ${bas(DON.climats[c.climat])}`}`:''}${oeuf&&c.jour?`. <b>${$t`Prêt à éclore`}</b>`:''}</p></div>${oeuf&&!c.jour?`<button class="btn" data-a="ceclore" data-n="${k}">${$t`Rendre prêt à éclore`}</button>`:''}<button class="btn" data-co2="${k}" aria-expanded="${ouv}">${ouv?$t`Fermer`:$t`Modifier`}</button>
+      ${!ouv?'':`<div class="fre"><div class="sbox"><div class="sh"><h2>${$t`Caractère`}</h2><button class="btn go" data-a="caime" ${c.conf>=100&&!c.hu.some(x=>x>0)?'disabled':''}>${$t`Heureux et confiant`}</button></div>
+        <div class="line"><label for="cnom">${$t`Nom`}</label><input id="cnom" maxlength="30" value="${esc(c.nom)}" placeholder="${$t`Nom choisi par le jeu`}" autocomplete="off"></div>
+        ${ligne('c_conf',$t`Confiance`,'data-cc="conf"',c.conf,0,100,$t`Elle grandit quand tu t’occupes de lui.`)}
+        ${TRAITS_C.map((x,j)=>ligne('c_tr'+j,$t(x),`data-cc="tr${j}"`,c.tr[j],-100,100)).join('')}
+        ${HUMEURS_C.map((x,j)=>ligne('c_hu'+j,$t(x),`data-cc="hu${j}"`,c.hu[j],0,100,j?'':$t`Plus c’est bas, mieux il se sent.`)).join('')}</div>
+        <div class="sbox"><div class="sh"><h2>${$t`Apparence`}</h2></div>
+        <div class="line"><label for="ctaille">${$t`Taille`}</label><input type="number" id="ctaille" min="0.2" max="5" step="0.05" value="${Math.round(c.taille*100)/100}" style="max-width:110px"></div><p class="hint">${$t`1 est la taille normale. Une très grande créature peut se coincer dans le décor.`}</p>
+        <div class="line" style="flex-wrap:wrap"><button class="btn" data-a="ccouleur">${$t`Autres couleurs`}</button><button class="btn" data-a="crelacher">${$t`Relâcher`}</button></div></div></div>`}</div>`}).join('')
+    ||`<p>${$t`Cette partie n’a ni compagnon ni œuf. Adopte une créature en jeu, enregistre, et elle apparaîtra ici.`}</p>`);
+}
+
+/* ---- Colonies ---- */
+let cl=0;
+function dColonies(){
+  if(cl>=S.O.length)cl=0;
+  $('l_cl').innerHTML=S.O.map((c,n)=>{const ouv=n===cl,mieux=STATS_O.every(([,a,b,h],k)=>h?c.st[k]>=b:c.st[k]<=Math.max(0,a))&&(c.pop==null||c.pop>=c.st[0]),place=c.atouts.length<ATOUTS_MAX;return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(c.nom||$t`Colonie`)}</h2><p>${[RACEF[c.race]||c.race==='Builders'?$t(RACEF[c.race]||'Autophages'):'',c.pop==null?'':$p(c.pop,$q`habitant`,$q`habitants`)].filter(Boolean).join(', ')}</p></div>${S.O.length>1?`<button class="btn" data-cl2="${n}" aria-expanded="${ouv}">${ouv?$t`Fermer`:$t`Modifier`}</button>`:''}
+    ${!ouv?'':`<div class="fre"><div class="sbox"><div class="sh"><h2>${$t`Statistiques`}</h2><button class="btn go" data-a="omieux" ${mieux?'disabled':''}>${$t`Mettre au mieux`}</button></div>
+      <div class="line"><label for="onom">${$t`Nom`}</label><input id="onom" maxlength="40" value="${esc(c.nom)}" autocomplete="off"></div>
+      ${c.pop==null?'':ligne('o_pop',$t`Population`,'data-os="pop"',c.pop,0,Math.max(c.pop,c.st[0]))}
+      ${STATS_O.map(([x,a,b,h],k)=>ligne('o_'+k,$t(x),`data-os="${k}"`,c.st[k],Math.min(a,c.st[k]),Math.max(b,c.st[k]),h?'':$t`Plus il est bas, mieux c’est`)).join('')}</div>
+      <div class="sbox"><div class="sh"><h2>${$t`Particularités`}</h2></div>${c.atouts.map((x,k)=>{const a=atout(x);return`<div class="atout ${a&&!a[2]?'non':''}"><span><b>${esc(nomAtout(x))}</b>${a&&nomAtout(x)!==a[1]&&!a[1].includes('%')?`<small>${esc(a[1])}</small>`:''}</span><button class="btn" data-a="oretirer" data-n="${k}" aria-label="${$t`Retirer`} : ${esc(nomAtout(x))}">${$t`Retirer`}</button></div>`}).join('')||`<p style="margin:0">${$t`Aucune.`}</p>`}
+      ${place?`<select id="oplus" aria-label="${$t`Ajouter une particularité`}"><option value="">${$t`Ajouter une particularité`}</option>${Object.entries(DON.perks).filter(([id,a])=>a[2]&&!a[3]&&!c.atouts.includes(id)).sort((a,b)=>a[1][0].localeCompare(b[1][0],LG)).map(([id,a])=>`<option value="${id}">${esc(a[0])} (${esc(bas(a[1]))})</option>`).join('')}</select>`:''}
+      <p class="hint">${$t`Une colonie en a ${ATOUTS_MAX} au maximum. En jeu, elles viennent de tes décisions.`}</p></div></div>`}</div>`}).join('')
+    ||`<p>${$t`Tu ne diriges aucune colonie dans cette partie. Prends-en une en charge en jeu, enregistre, et elle apparaîtra ici.`}</p>`;
+}
+
+/* ---- Bases, téléporteurs et voyage ---- */
+let vg={g:null,t:''};
+const glyphes=(a,c='')=>`<span class="adr ${c}" role="img" aria-label="${enGlyphes(a)}" title="${enGlyphes(a)}">${[...enGlyphes(a)].map(x=>`<span style="background-position:${parseInt(x,16)/15*100}% 0"></span>`).join('')}</span>`;
+const partir=(ad,nom)=>{change(()=>S.V.vers={...ad,p:0,nom});dire($t`Destination choisie. Tu y seras au prochain chargement de la partie, une fois l’enregistrement fait.`,7000)};
+const yAller=(ad,d)=>memeSysteme(ad,S.V.vers||inf.ici)?`<span class="now">${S.V.vers?$t`Destination`:$t`Tu es dans ce système`}</span>`:`<button class="btn" ${d}>${$t`Y aller`}</button>`;
+function dVoyages(){
+  if(vg.g==null)vg.g=inf.ici.g;const but=deGlyphes(vg.t,vg.g),v=S.V.vers;
+  $('vo_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Voyage rapide`}</h2>${v?`<button class="btn" data-a="vrester">${$t`Rester où je suis`}</button>`:''}</div>
+     <p style="margin:0">${v?$t`Destination, galaxie ${DON.galaxies[v.g]}`:$t`Tu es ici, galaxie ${DON.galaxies[inf.ici.g]}`}</p>${glyphes(v||inf.ici)}
+     <h3>${$t`Aller à une adresse de portail`}</h3><div class="gly pet">${Array.from({length:16},(_,i)=>`<button data-vg="${i.toString(16).toUpperCase()}" ${vg.t.length>11?'disabled':''} aria-label="${$t`Glyphe ${i+1}`}"><span style="background-position:${i/15*100}% 0"></span></button>`).join('')}</div>
+     <div class="line" style="flex-wrap:wrap"><input id="vcode" value="${vg.t}" maxlength="12" spellcheck="false" autocomplete="off" aria-label="${$t`Adresse en 12 signes`}" placeholder="${$t`Ou colle ses 12 signes`}"><button class="btn" data-a="veffacer" ${vg.t?'':'disabled'}>${$t`Effacer`}</button></div>
+     <div class="line" style="flex-wrap:wrap"><label for="vgal">${$t`Galaxie`}</label><select id="vgal">${DON.galaxies.map((x,i)=>`<option value="${i}" ${i===vg.g?'selected':''}>${i+1}. ${x}</option>`).join('')}</select><button class="btn go" data-a="valler" ${but?'':'disabled'}>${$t`Y aller`}</button></div>
+     <p class="hint">${$t`Prends une adresse trouvée en jeu ou donnée par un autre joueur : une adresse inventée peut ne mener nulle part. Tu arrives aux commandes de ton vaisseau, dans l’espace.`}</p></div>
+    <div class="sbox"><div class="sh"><h2>${$t`Combat spatial`}</h2><button class="btn" data-a="vcombat" ${inf.combat||S.V.combat?'disabled':''}>${$t`Provoquer un combat`}</button></div><p style="margin:0">${inf.combat||S.V.combat?$t`Un combat peut éclater dès ta prochaine distorsion.`:$t`Le jeu attend trois heures et cinq distorsions entre deux combats. Ce bouton supprime l’attente.`}</p></div>`;
+  $('l_ba').innerHTML=S.Z.map((b,n)=>`<div class="shp"><div class="nom" style="padding-left:8px"><form data-ba="${n}" class="line" style="flex-wrap:wrap"><input value="${esc(b.nom)}" maxlength="40" aria-label="${$t`Nom de la base`}" autocomplete="off"></form><p>${$p(b.n,$q`élément construit`,$q`éléments construits`)}, ${$t`galaxie ${DON.galaxies[b.ad.g]}`}</p></div>${glyphes(b.ad,'pt')}${yAller(b.ad,`data-vb="${n}"`)}</div>`).join('')||`<p>${$t`Aucune base sur une planète.`}</p>`;
+  $('l_te').innerHTML=S.T.map((x,n)=>`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(x.nom||$t(TYPES_T[x.type]||'Destination'))}</h2><p>${$t(TYPES_T[x.type]||'Destination')}, ${$t`galaxie ${DON.galaxies[x.ad.g]||'?'}`}</p></div>${glyphes(x.ad,'pt')}<button class="btn" data-a="tfav" data-n="${n}" aria-pressed="${x.fav}">${x.fav?$t`Favori`:$t`Mettre en favori`}</button>${yAller(x.ad,`data-vt="${n}"`)}${/^Spacestation/.test(x.type)?`<button class="btn" data-a="tretirer" data-n="${n}">${$t`Retirer`}</button>`:''}</div>`).join('')||`<p>${$t`Aucune destination.`}</p>`;
+}
+
 /* ---- Langue ---- */
 async function changerLangue(l){
   if(modifs().ordres.length){dire($t`Enregistre ou annule d’abord tes changements : changer de langue recharge la page.`,7000);return dessiner()}
@@ -427,6 +479,14 @@ const act={
   eouvrir(b){change(()=>S.E[+b.dataset.n].ouvert=true)},erecruter(b){change(()=>Object.assign(S.E[+b.dataset.n],piloteNeuf()))},eallure(b){change(()=>Object.assign(S.E[+b.dataset.n],{graineP:graineSort(),graineV:graineSort()}));dire($t`Nouvelle apparence tirée au hasard. Il reste à enregistrer.`)},
   erenvoyer(b){change(()=>{const e=S.E[+b.dataset.n];e.la=false;delete e.traits})},
   reparer(b){change(()=>S.F[+b.dataset.n].abime=false)},
+  cplace(){change(()=>S.C.places++)},cplaces(){change(()=>S.C.places=S.C.max)},
+  ceclore(b){change(()=>S.C.l.find(c=>c.o+c.i===b.dataset.n).jour=true);dire($t`Cet œuf pourra éclore. Il reste à enregistrer.`)},
+  caime(){change(()=>{const c=compagnon();c.conf=100;c.hu=c.hu.map(()=>0)})},ccouleur(){change(()=>compagnon().couleur=graineSort());dire($t`Nouvelles couleurs tirées au hasard. Il reste à enregistrer.`)},
+  crelacher(){const n=nomC(compagnon());change(()=>S.C.l=S.C.l.filter(c=>c.o+c.i!==co));dire($t`${n} sera supprimé à l’enregistrement. « Annuler » le fait revenir.`,7000)},
+  omieux(){change(()=>{const c=S.O[cl];STATS_O.forEach(([,a,b,h],k)=>c.st[k]=h?Math.max(c.st[k],b):Math.max(0,a));if(c.pop!=null)c.pop=Math.max(c.pop,c.st[0])})},
+  oretirer(b){change(()=>S.O[cl].atouts.splice(+b.dataset.n,1))},
+  vrester(){change(()=>S.V.vers=null)},veffacer(){vg.t='';dVoyages();$('vcode').focus()},valler(){const a=deGlyphes(vg.t,vg.g);if(!a)return;if(memeSysteme(a,inf.ici))return dire($t`Tu es déjà dans ce système.`);partir(a,'')},
+  vcombat(){change(()=>S.V.combat=true)},tfav(b){change(()=>S.T[+b.dataset.n].fav=!S.T[+b.dataset.n].fav)},tretirer(b){change(()=>S.T.splice(+b.dataset.n,1))},
   stout(){const l=savoirsVus();change(()=>l.forEach(x=>apprendre(sv,x.id,true)));dire($t`C’est appris. Il reste à enregistrer.`)},
   gtous(){change(()=>S.K.g=65535)},splus(){svn+=400;dSavoirs()},
   mplein(b){change(()=>S.M[b.dataset.n]=MONNAIE_MAX)},
@@ -472,6 +532,11 @@ document.addEventListener('click',e=>{
   else if(d.co){B.c=d.co;dBuild()}
   else if(d.ec)change(()=>S.E[+d.n].c=d.ec);
   else if(d.fr){fr=fr===+d.fr?-1:+d.fr;dFregates()}
+  else if(d.co2){co=co===d.co2?'':d.co2;dCompagnons()}
+  else if(d.cl2){cl=cl===+d.cl2?-1:+d.cl2;dColonies()}
+  else if(d.vg){vg.t+=d.vg;dVoyages()}
+  else if(d.vb)partir(S.Z[+d.vb].ad,S.Z[+d.vb].nom);
+  else if(d.vt)partir(S.T[+d.vt].ad,S.T[+d.vt].nom);
   else if(d.sk){sv=d.sk;svf='';svn=200;$('qs').value='';dSavoirs()}
   else if(d.sa){const o=!sait(sv,d.sa),y=$('main').scrollTop;change(()=>apprendre(sv,d.sa,o));$('main').scrollTop=y;$('sv_l').querySelector(`[data-sa="${d.sa}"]`)?.focus({preventScroll:true})}
   else if(d.gl){change(()=>S.K.g^=1<<d.gl);$('sv_l').querySelector(`[data-gl="${d.gl}"]`)?.focus()}
@@ -481,7 +546,7 @@ document.addEventListener('click',e=>{
   else if(d.cop){const n=modifs().ordres.length;dialogue($t`Restaurer cette copie ?`,`<p>${$t`Ta partie actuelle sera remplacée par cette copie. Elle est d’abord copiée à son tour, donc tu pourras revenir en arrière.${n?` ${$t`Tes changements non enregistrés seront perdus.`}`:''}`}</p>`,`<button class="btn go" data-ok="${esc(d.cop)}">${$t`Restaurer`}</button><button class="btn" data-a="fermer">${$t`Revenir`}</button>`)}
   else if(d.ok){b.disabled=true;(async()=>{try{const r=await api('copies',{nom:d.ok});await lister();await ouvrir(r.id);fermer();dire($t`Copie restaurée.`)}catch(x){dialogue($t`Rien n’a été restauré`,`<p>${esc(x.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}})()}
 });
-document.addEventListener('submit',e=>{e.preventDefault();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.ba)return document.activeElement.blur();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
   else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}
@@ -490,9 +555,19 @@ document.addEventListener('keydown',e=>{
 $('q').oninput=()=>{dAjout();$('res').scrollTop=0};$('qo').oninput=dCherche;$('qs').oninput=()=>{svn=200;dSavoirs()};$('dest').onchange=e=>{B.dest=e.target.value;viserCoque();dBuild()};
 $('l_fr').addEventListener('input',e=>{if(e.target.type==='range')$('f_'+e.target.dataset.fs).value=e.target.value});
 $('av_c').addEventListener('input',e=>{if(e.target.type==='range')$('r_'+e.target.dataset.re).value=e.target.value});
+for(const i of['l_co','l_cl'])$(i).addEventListener('input',e=>{const t=e.target;if(t.type==='range')t.parentNode.querySelector('[type=number]').value=t.value});
 $('stats').addEventListener('input',e=>{if(e.target.type==='range')$('n_'+e.target.dataset.st).value=e.target.value});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(t.id==='lg')changerLangue(t.value);
+  else if(t.form?.dataset.ba){const n=+t.form.dataset.ba,v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dVoyages()}else if(v!==S.Z[n].nom)change(()=>{S.Z[n].nom=v})}
+  else if(t.id==='cnom'){const v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dCompagnons()}else if(v!==compagnon().nom)change(()=>compagnon().nom=v)}
+  else if(t.id==='ctaille'){const v=Math.max(.2,Math.min(5,+t.value||1));change(()=>compagnon().taille=v)}
+  else if(d.cc){const k=d.cc,v=Math.max(+t.min,Math.min(100,Math.round(+t.value)||0));change(()=>{const c=compagnon();if(k==='conf')c.conf=v;else c[k.slice(0,2)][+k[2]]=v})}
+  else if(t.id==='onom'){const v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dColonies()}else if(v!==S.O[cl].nom)change(()=>S.O[cl].nom=v)}
+  else if(t.id==='oplus'){if(t.value)change(()=>S.O[cl].atouts.push(t.value))}
+  else if(d.os){const v=Math.max(+t.min,Math.min(+t.max,Math.round(+t.value)||0));change(()=>{const c=S.O[cl];if(d.os==='pop')c.pop=v;else c.st[+d.os]=v})}
+  else if(t.id==='vgal'){vg.g=+t.value;dVoyages()}
+  else if(t.id==='vcode'){vg.t=t.value.toUpperCase().replace(/[^0-9A-F]/g,'');dVoyages()}
   else if(t.id==='svf'){svf=t.value;svn=200;dSavoirs()}else if(t.id==='svm2'){svm=t.checked;svn=200;dSavoirs()}
   else if(t.id==='ntype'||t.id==='nrace')nf[t.id.slice(1)]=t.value;
   else if(t.id==='fnom'){const v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dFregates()}else if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v)}

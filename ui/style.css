@@ -153,3 +153,9 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 .sav i{font-style:normal;font-size:13px;color:var(--soft)}.sav [aria-pressed=true]{border-color:var(--on)}.sav [aria-pressed=true] i{color:var(--on);font-weight:600}.sav [aria-pressed=false] .ic{filter:grayscale(1);opacity:.6}
 .gly{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;max-width:860px}.gly button{background:var(--side);border-radius:10px;border:2px solid transparent;padding:10px;display:grid;place-items:center}
 .gly span{width:64px;height:64px;background:url(glyphes.webp) 0 0/1600% 100%;opacity:.3}.gly [aria-pressed=true]{border-color:var(--on)}.gly [aria-pressed=true] span{opacity:1}
+/* Compagnons, colonies, voyages */
+#cnom,#onom,#ctaille,#vcode,#l_ba input{flex:1;min-width:0;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 12px}#l_ba input{font-weight:600;max-width:380px}
+.atout{display:flex;gap:10px;align-items:center;justify-content:space-between;border-left:3px solid var(--on);padding-left:10px}.atout.non{border-color:var(--gold)}.atout b,.atout small{display:block}.atout small{color:var(--soft)}
+.adr{display:inline-flex;flex-wrap:wrap;background:var(--side);border-radius:8px;padding:4px 6px;justify-self:start}.adr span{width:34px;height:34px;background:url(glyphes.webp) 0 0/1600% 100%}.adr.pt span{width:20px;height:20px}
+.gly.pet{grid-template-columns:repeat(8,1fr);gap:6px;max-width:460px}.gly.pet button{padding:4px;border:0}.gly.pet span{width:36px;height:36px;opacity:1}.gly.pet button:disabled{opacity:.4}#vo_c h3{margin:6px 0 0}#vo_c select{width:auto;max-width:260px}
+.shp>div.fre:nth-child(n){flex:1 0 100%}.atout .btn{flex:none}.atout span{min-width:0;overflow-wrap:anywhere}#l_cl .nu,#l_cl .nu input{width:124px}

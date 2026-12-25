@@ -21,6 +21,8 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Runs your whole fleet.** Frigates (type, stats, traits, repairs, new ones, unique ones), squadron pilots, freighter model and captain. Delete the ships and multi-tools you no longer want.
 - **Sets your currencies and your standing**: units, nanites, quicksilver, and every alien race, guild and the outlaws.
 - **Teaches you what you're missing.** Technologies, blueprints, refining and cooking recipes, alien words and portal glyphs, one at a time or all together.
+- **Takes you places.** Jump straight to any system with its portal address, rename your bases, tidy up your teleporter list, or trigger a space battle.
+- **Looks after your companions and settlements**: name, mood, personality and size of your creatures, eggs made ready to hatch, stats and features of your settlements.
 - **Finds your items.** Search every inventory at once, then drag an item from one to another.
 - **Opens and supercharges slots**, one at a time or all together.
 - **Opens your latest save by itself**, and lets you switch to another.
@@ -51,7 +53,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 ## Good to know
 
 - It works with the Steam version on Windows. For another platform, use NMSE, below.
-- Bases, settlements, companions and milestones aren't in it. NMSE does those too.
+- Milestones, unlockable rewards, your character's appearance and the difficulty settings aren't in it yet. NMSE does those.
 - The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
 - It follows the language of Windows. You can pick another one at the bottom of the menu. The translations haven't been proofread by native speakers yet, so corrections are welcome.
 - The tool is young. If something looks wrong, [tell me here](https://github.com/clement669/nms-save-editor/issues).

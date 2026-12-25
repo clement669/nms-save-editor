@@ -49,7 +49,7 @@ public static class Partie
         foreach (var c in changements.EnumerateArray())
             foreach (var u in c.GetProperty("quoi").GetString() switch { "supprimerVaisseau" => new[] { "Inventory", "Inventory_TechOnly", "Inventory_Cargo" }.Select(x => $"ShipOwnership.{Indice(P.GetArray("ShipOwnership"), c)}.{x}"), "supprimerOutil" => [$"Multitools.{Indice(P.GetArray("Multitools"), c)}.Store"], _ => [] })
                 if (!depart.TryAdd(u, (Trouver(P, u).GetArray("Slots") ?? throw new Refus("Inventaire inconnu.")).DeepClone())) throw new Refus("Un élément est à la fois modifié et supprimé.");
-        var fregatesParties = new SortedSet<int>();
+        var fregatesParties = new SortedSet<int>(); var destinationsParties = new SortedSet<int>();
         foreach (var c in changements.EnumerateArray())
             switch (c.GetProperty("quoi").GetString())
             {
@@ -67,6 +67,17 @@ public static class Partie
                 case "monnaies": Monnaies(P, c); break;
                 case "reputation": Reputation(P, c); break;
                 case "connaissances": Connaissances(P, c); break;
+                case "placesCompagnons": PlacesCompagnons(P, c); break;
+                case "compagnon": Compagnon(P, c); break;
+                case "supprimerCompagnon": SupprimerCompagnon(P, c); break;
+                case "colonie": Colonie(d, P, c); break;
+                case "base": Base(P, c); break;
+                case "teleporteur": Destination(P, c).Set("IsFavourite", c.GetProperty("favori").GetBoolean()); break;
+                case "supprimerTeleporteur":
+                    if (Destination(P, c).GetString("TeleporterType")?.StartsWith("Spacestation") != true) throw new Refus("Seule une station spatiale se retire des destinations.");
+                    destinationsParties.Add(c.GetProperty("i").GetInt32()); break;
+                case "voyage": Voyage(d, P, c); break;
+                case "combat": P.Set("TimeLastSpaceBattle", 0); P.Set("WarpsLastSpaceBattle", 0); break;
                 case "vaisseauActuel":
                     int v = Indice(P.GetArray("ShipOwnership"), c);
                     if (!Occupe(P.GetArray("ShipOwnership")!.GetObject(v).GetObject("Resource"))) throw new Refus("Cet emplacement de vaisseau est vide.");
@@ -78,6 +89,7 @@ public static class Partie
                 case "inventaire": Inventaire(Trouver(P, c.GetProperty("ou").GetString()!), c, catalogue, depart, pris); break;
                 default: throw new Refus("Changement inconnu.");
             }
+        foreach (int i in destinationsParties.Reverse()) P.GetArray("TeleportEndpoints")!.RemoveAt(i);
         foreach (int i in fregatesParties.Reverse()) SupprimerFregate(P, i); // en dernier, et de la fin vers le début : les rangs reçus restent justes
         foreach (var (liste, actuel) in new[] { ("ShipOwnership", "PrimaryShip"), ("Multitools", "ActiveMultioolIndex") })
             if (changements.EnumerateArray().Any(c => c.GetProperty("quoi").GetString() == (liste == "Multitools" ? "supprimerOutil" : "supprimerVaisseau")))
@@ -321,6 +333,129 @@ public static class Partie
         if (non.Count > 0) for (int i = l.Length - 1; i >= 0; i--) if (non.Contains(l.Get(i)?.ToString() ?? "")) l.RemoveAt(i);
         var la = new HashSet<string>(); for (int i = 0; i < l.Length; i++) la.Add(l.Get(i)?.ToString() ?? "");
         foreach (var x in plus) if (la.Add("^" + x)) l.Add("^" + x);
+    }
+
+    /* ---- Compagnons et œufs ---- */
+    static void PlacesCompagnons(JsonObject P, JsonElement c)
+    {
+        var l = P.GetArray("UnlockedPetSlots"); int n = c.GetProperty("n").GetInt32();
+        if (l == null || n < 0 || n > l.Length) throw new Refus("Emplacement inconnu.");
+        // On ne verrouille jamais une place déjà ouverte.
+        int la = 0; for (int i = 0; i < l.Length; i++) if (l.GetBool(i)) la++;
+        for (int i = 0; i < l.Length && la < n; i++) if (!l.GetBool(i)) { l.Set(i, true); la++; }
+    }
+
+    static (JsonArray Liste, int I) Creature(JsonObject P, JsonElement c)
+    {
+        string k = c.GetProperty("liste").GetString() ?? ""; if (k is not ("Pets" or "Eggs")) throw new Refus("Emplacement inconnu.");
+        var l = P.GetArray(k); int i = Indice(l, c);
+        return CreatureLa(l!.GetObject(i)) ? (l, i) : throw new Refus("Cet emplacement de compagnon est vide.");
+    }
+    static bool CreatureLa(JsonObject x) => x.GetArray("CreatureSeed") is { Length: > 0 } s && s.GetBool(0);
+
+    // NMSE: trait and mood limits read from creaturepetbehaviourtable (TraitRanges): -1 to 1 for traits, 0 to 1 for moods and trust.
+    static void Compagnon(JsonObject P, JsonElement c)
+    {
+        var (l, i) = Creature(P, c); var x = l.GetObject(i);
+        Nom(x, c, "CustomName");
+        if (c.TryGetProperty("confiance", out var f)) x.Set("Trust", Entre(f, 0, 1));
+        foreach (var (k, champ, min) in new[] { ("traits", "Traits", -1), ("humeurs", "Moods", 0) })
+        {
+            if (!c.TryGetProperty(k, out var v)) continue;
+            var a = x.GetArray(champ); if (a == null || v.GetArrayLength() != a.Length) throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+            for (int j = 0; j < a.Length; j++) if (v[j].ValueKind != JsonValueKind.Null) a.Set(j, Entre(v[j], min, 1));
+        }
+        if (c.TryGetProperty("taille", out var t)) x.Set("Scale", Entre(t, 0.2, 5));
+        if (c.TryGetProperty("couleur", out var g)) { var s = x.GetArray("ColourBaseSeed")!; s.Set(1, Graine(g)); s.Set(0, true); }
+        // Un œuf éclot un jour après sa ponte : on recule sa date.
+        if (c.TryGetProperty("eclore", out var e) && e.GetBoolean()) x.Set("BirthTime", Math.Min(x.GetLong("BirthTime"), DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 86400));
+    }
+    static double Entre(JsonElement v, double min, double max) => v.TryGetDouble(out double d) && d >= min && d <= max ? d : throw new Refus("Une valeur dépasse les limites du jeu.");
+
+    static void SupprimerCompagnon(JsonObject P, JsonElement c)
+    {
+        var (l, i) = Creature(P, c); string k = c.GetProperty("liste").GetString()!;
+        // L'emplacement reprend le contenu exact d'un emplacement vide écrit par le jeu.
+        int vide = -1; for (int j = 0; j < l.Length && vide < 0; j++) if (!CreatureLa(l.GetObject(j))) vide = j;
+        if (vide < 0) throw new Refus("Il n'y a aucun emplacement libre pour servir de modèle.");
+        var neuf = l.GetObject(vide).DeepClone(); l.Set(i, neuf);
+        if (k != "Pets") return;
+        if (P.GetArray("PetAccessoryCustomisation") is { } a && i < a.Length && vide < a.Length) a.Set(i, a.GetObject(vide).DeepClone());
+        var eq = P.GetObject("PetBattleTeam")?.GetArray("TeamMembers");
+        for (int j = 0; j < (eq?.Length ?? 0); j++) if (eq!.GetObject(j).GetInt("PetIndex") == i) eq.GetObject(j).Set("PetIndex", -1);
+    }
+
+    /* ---- Colonies ---- */
+    // Limites de gcsettlementglobals (StatsMinValues, StatsMaxValues), dans l'ordre de la liste Stats.
+    static readonly (int Min, int Max)[] StatsColonie = [(0, 175), (-30, 180), (0, 1500000), (0, 1000000), (0, 100), (0, 10000000)];
+    static readonly Lazy<HashSet<string>> Atouts = new(() =>
+    {
+        using var s = typeof(Partie).Assembly.GetManifestResourceStream("ui/donnees.json")!; using var j = JsonDocument.Parse(s);
+        return [.. j.RootElement.GetProperty("perks").EnumerateObject().Where(x => x.Value[3].GetInt32() == 0).Select(x => x.Name)];
+    });
+
+    static void Colonie(JsonObject d, JsonObject P, JsonElement c)
+    {
+        var l = P.GetArray("SettlementStatesV2"); var x = l!.GetObject(Indice(l, c));
+        // La partie garde aussi des colonies d'autres joueurs : on ne touche qu'à celles du joueur.
+        var p = x.GetObject("Owner"); var moi = d.GetObject("CommonStateData")?.GetArray("UsedDiscoveryOwnersV2"); bool aMoi = false;
+        for (int i = 0; i < (moi?.Length ?? 0); i++) foreach (var k in new[] { "LID", "UID", "USN" }) if (p?.GetString(k) is { Length: > 0 } v && v == moi!.GetObject(i).GetString(k)) aMoi = true;
+        if (!aMoi) throw new Refus("Cette colonie n'est pas à toi.");
+        Nom(x, c);
+        if (c.TryGetProperty("population", out var n))
+        {
+            if (!n.TryGetInt32(out int v) || v < 0 || v > StatsColonie[0].Max || !x.Contains("Population")) throw new Refus("Une valeur dépasse les limites du jeu.");
+            RawNumberGuard.SetInt(x, "Population", v);
+        }
+        if (c.TryGetProperty("stats", out var st))
+            foreach (var e in st.EnumerateObject())
+            {
+                if (!int.TryParse(e.Name, out int k) || k < 0 || k >= StatsColonie.Length || !e.Value.TryGetInt32(out int v) || v < StatsColonie[k].Min || v > StatsColonie[k].Max) throw new Refus("Une valeur dépasse les limites du jeu.");
+                RawNumberGuard.SetInt(x.GetArray("Stats"), k, v);
+            }
+        if (c.TryGetProperty("atouts", out var at))
+        {
+            var a = x.GetArray("Perks") ?? throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+            var la = new HashSet<string>(); for (int i = 0; i < a.Length; i++) la.Add(a.GetString(i));
+            var L = at.EnumerateArray().Select(e => "^" + e.GetString()).ToList();
+            if (L.Count > Math.Max(18, a.Length) || L.Distinct().Count() != L.Count || L.Any(e => !la.Contains(e) && !Atouts.Value.Contains(e[1..]))) throw new Refus("Particularité inconnue.");
+            a.Clear(); foreach (var e in L) a.Add(e);
+        }
+    }
+
+    /* ---- Bases et voyages ---- */
+    static JsonObject Destination(JsonObject P, JsonElement c) => P.GetArray("TeleportEndpoints")!.GetObject(Indice(P.GetArray("TeleportEndpoints"), c));
+
+    static void Base(JsonObject P, JsonElement c)
+    {
+        var l = P.GetArray("PersistentPlayerBases"); var b = l!.GetObject(Indice(l, c));
+        if (b.GetObject("BaseType")?.GetString("PersistentBaseTypes") != "HomePlanetBase") throw new Refus("Cette base ne se renomme pas ici.");
+        string avant = b.GetString("Name") ?? ""; Nom(b, c);
+        // Le téléporteur garde sa propre copie du nom : même adresse, même ancien nom.
+        // Le jeu écrit cette adresse en hexadécimal ou en nombre, selon les bases.
+        long ad = b.GetString("GalacticAddress") is { } h ? h.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? Convert.ToInt64(h[2..], 16) : -1 : b.GetLong("GalacticAddress");
+        var t = P.GetArray("TeleportEndpoints");
+        for (int i = 0; i < (t?.Length ?? 0); i++)
+        {
+            var x = t!.GetObject(i); if (x.GetString("TeleporterType") != "Base" || x.GetString("Name") != avant) continue;
+            var u = x.GetObject("UniverseAddress"); var g = u?.GetObject("GalacticAddress"); if (g == null) continue;
+            long lui = (long)(g.GetInt("PlanetIndex") & 0xF) << 52 | (long)(g.GetInt("SolarSystemIndex") & 0xFFF) << 40 | (long)(u!.GetInt("RealityIndex") & 0xFF) << 32
+                | (long)(g.GetInt("VoxelY") & 0xFF) << 24 | (long)(g.GetInt("VoxelZ") & 0xFFF) << 12 | (long)(g.GetInt("VoxelX") & 0xFFF);
+            if (lui == ad) x.Set("Name", b.GetString("Name")!);
+        }
+    }
+
+    // NMSE: same steps as your "Travel to system": address, planet 0, and the player in the ship.
+    static void Voyage(JsonObject d, JsonObject P, JsonElement c)
+    {
+        int V(string k, int min, int max) => c.GetProperty(k).TryGetInt32(out int v) && v >= min && v <= max ? v : throw new Refus("Cette adresse n'existe pas.");
+        var (g, x, y, z, s) = (V("galaxie", 0, 255), V("x", -2048, 2047), V("y", -128, 127), V("z", -2048, 2047), V("systeme", 0, 4095));
+        var u = P.GetObject("UniverseAddress"); var a = u?.GetObject("GalacticAddress");
+        var spawn = d.GetObject(d.GetString("ActiveContext") == "Season" ? "ExpeditionContext" : "BaseContext")?.GetObject("SpawnStateData");
+        if (a == null || spawn == null) throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+        RawNumberGuard.SetInt(u, "RealityIndex", g);
+        foreach (var (k, v) in new[] { ("VoxelX", x), ("VoxelY", y), ("VoxelZ", z), ("SolarSystemIndex", s), ("PlanetIndex", 0) }) RawNumberGuard.SetInt(a, k, v);
+        spawn.Set("LastKnownPlayerState", "InShip");
     }
 
     /* ---- Frégates ---- */
