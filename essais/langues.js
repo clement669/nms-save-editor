@@ -21,9 +21,9 @@ const un=async l=>{const p=await page(l),clic=async q=>{const e=p.locator(q).fir
  await clic('#nav [data-p=etapes]');await p.waitForSelector('[data-ej]');for(const k of[1,2,3,0])await clic(`[data-ep="${k}"]`);await clic('[data-a=emax]');await clic('#nav [data-p=recompenses]');await p.waitForSelector('[data-rt]');for(const k of['t','q','a','s'])await clic(`[data-rt=${k}]`);
  // L'atelier de corvettes, sur une corvette neuve
  await clic('#nav [data-p=vaisseaux]');if(await p.locator('[data-a=corvetteNeuve]').isEnabled()){await p.click('[data-a=corvetteNeuve]');await p.waitForSelector('#atk button');for(let i=0;i<await p.locator('#atc option').count();i++)await p.selectOption('#atc',{index:i});
-  await p.locator('#atk button').first().click();await p.keyboard.press('r');await p.keyboard.press('Escape');await clic('[data-att="104"]');await clic('[data-atf="2"]');await clic('[data-a=at_base]');
+  await p.locator('#atk button').first().click();await p.keyboard.press('r');await p.keyboard.press('Escape');await clic('[data-a=at_couleurs]');await clic('[data-att="104"]');await clic('[data-atf="2"]');await clic('[data-a=at_modules]');await clic('[data-a=at_tiroir]');await clic('[data-a=at_tiroir]');await clic('[data-a=at_plein]');await clic('[data-a=at_plein]');await clic('[data-a=at_base]');
   const bb=await p.locator('#atv').boundingBox();for(const[x,y]of[[.5,.5],[.45,.55],[.55,.45],[.5,.6]]){await p.mouse.click(bb.x+bb.width*x,bb.y+bb.height*y);if(await p.locator('[data-a=at_copier]').count())break}
-  await clic('[data-a=at_copier]');await p.keyboard.press('Escape')}
+  await clic('[data-a=at_autres]');await clic('[data-a=at_copier]');await p.keyboard.press('Escape')}
  await clic('#nav [data-p=apparence]');await p.waitForSelector('#apr');await p.selectOption('#apr','BUILDERS_BASE');await clic('[data-ac]');await clic('[data-at]');await p.selectOption('#apt','T_DEATH10');
  await clic('#nav [data-p=compagnons]');await clic('[data-a=cplace]');if(await p.locator('[data-co2]').count()){await clic('[data-co2]');await p.fill('#cnom','Essai');await p.press('#cnom','Tab');await clic('[data-a=caime]');await clic('[data-a=ccouleur]');await clic('[data-a=ceclore]')}
  await clic('#nav [data-p=colonies]');if(await p.locator('#onom').count()){await clic('[data-a=omieux]');await clic('[data-a=oretirer]')}

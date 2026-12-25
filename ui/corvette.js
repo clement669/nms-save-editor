@@ -89,7 +89,31 @@ function verifierCorvette(P){
 const ARMES={CV_SGUN:'SHIPGUN1',CV_SROC:'SHIPROCKETS',CV_SSHOT:'SHIPSHOTGUN',CV_SLASR:'SHIPLAS1',CV_SMINI:'SHIPMINIGUN',CV_SBLOB:'SHIPPLASMA'};
 const familleCV=m=>m.replace(/\d$/,'');
 /* Le jeu retient les trois premières pièces de chaque famille, dans l'ordre de la liste (vérifié sur une vraie corvette : soute et propulsion). */
-function modulesDe(P){const f={};for(const x of P){const m=CV.o[x.id]?.[1];if(!m)continue;const l=f[familleCV(m)]??=[];if(l.length<(m==='CV_TRACT1'?1:3))l.push(m)}return f}
+const plafond=f=>f==='CV_TRACT'?1:3;
+function modulesDe(P){const f={};for(const x of P){const m=CV.o[x.id]?.[1];if(!m)continue;const l=f[familleCV(m)]??=[];if(l.length<plafond(familleCV(m)))l.push(m)}return f}
+/* Les réseaux du jeu, avec ses mots. Un réseau est à sa limite quand il compte déjà tous ses modules : une pièce de plus n'est que décorative. */
+const RESEAUX={CV_PULSE:'moteurs principaux',CV_LAUN:'systèmes de décollage',CV_HYP:'noyau de distorsion',CV_S_SHL:'système de blindage',CV_FIT:'systèmes de contrôle de vol',CV_SCI:'systèmes de navigation',CV_TRA:'systèmes de défense',CV_INV:'systèmes de cargaison',CV_TRACT:'système de récupération de matériaux',CV_SGUN:'réseau de canons à photons',CV_SLASR:'réseau de défenses laser',CV_SSHOT:'réseau d’éjecteurs à positrons',CV_SMINI:'réseau d’accélérateurs d’infra-couteau',CV_SBLOB:'réseau de défenses cyclotron',CV_SROC:'batteries de fusées'};
+const aLaLimite=(m,M)=>!!m&&(M[familleCV(m)]?.length||0)>=plafond(familleCV(m));
+
+/* ---- Ce que les modules apportent ----
+   Le plus petit et le plus grand bonus de chaque module, lus dans la table du jeu. La valeur exacte vient d'un tirage
+   propre à chaque module : on montre donc le milieu, comme une estimation.
+   v turbo, m manœuvrabilité, h années-lumière, b bouclier, d économie au décollage, s cases de soute. */
+const APPORTS={CV_PULSE2:{v:[10,15],m:[1,12]},CV_PULSE3:{v:[10,20],m:[5,16]},CV_LAUN2:{v:[2,5],d:[10,15]},CV_LAUN3:{v:[5,8],d:[15,20]},
+  CV_FIT1:{v:[1,10],m:[1,7.5]},CV_FIT2:{v:[10,15],m:[1,12]},CV_FIT3:{v:[10,20],m:[5,16]},CV_FIT4:{v:[10,25],m:[5,18]},
+  CV_HYP2:{h:[115,165]},CV_HYP3:{h:[165,220]},CV_S_SHL2:{b:[5,10]},CV_S_SHL3:{b:[10,20]},CV_TRA1:{b:[5,10]},CV_TRA2:{b:[5,10]},CV_TRA3:{b:[10,20]},CV_TRA4:{b:[20,20]},
+  CV_SCI1:{d:[5,10]},CV_SCI2:{d:[10,15]},CV_SCI3:{d:[15,20]},CV_SCI4:{d:[20,20]},CV_INV1:{s:[1,1]},CV_INV2:{s:[3,3]},CV_INV3:{s:[6,6]},CV_INV4:{s:[8,8]}};
+const CARACT=[['v','Turbo'],['m','Manœuvrabilité'],['b','Puissance du bouclier'],['h','Portée hyperpropulsion'],['d','Coût de lancement'],['s','Soute'],['a','Systèmes d’armement']];
+function bilanC(M){
+  const t={v:0,m:0,b:0,h:0,d:0,s:0,a:0};let reste=1;
+  for(const [f,l] of Object.entries(M)){if(ARMES[f])t.a+=l.length;
+    for(const m of l)for(const [k,[a,b]] of Object.entries(APPORTS[m]||{}))k==='d'?reste*=1-(a+b)/200:t[k]+=(a+b)/2}
+  t.d=100*(1-reste);return t;
+}
+/* Le mieux que les pièces du jeu permettent : le meilleur module de chaque famille, autant de fois qu'il compte. */
+let sommetCV=null;
+function sommetC(){if(sommetCV)return sommetCV;const f={};for(const [,m] of Object.values(CV.o))if(m&&(!f[familleCV(m)]||m>f[familleCV(m)]))f[familleCV(m)]=m;
+  return sommetCV=bilanC(Object.fromEntries(Object.entries(f).map(([k,m])=>[k,Array(plafond(k)).fill(m)])))}
 /* Met en tête de liste, pour chaque famille, les pièces de meilleur rang. Rien d'autre ne bouge. */
 function meilleursDabord(P){
   const f={};P.forEach((x,i)=>{const m=CV.o[x.id]?.[1];if(m)(f[familleCV(m)]??=[]).push(i)});const N=[...P];

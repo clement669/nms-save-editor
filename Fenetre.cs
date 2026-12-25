@@ -100,10 +100,31 @@ static class Fenetre
             case "haut": Saisir(12); break;
             case "reduire": ShowWindow(h, 6); break;
             case "agrandir": ShowWindow(h, IsZoomed(h) ? 9 : 3); break;
+            case "plein": PleinEcran(true); break;
+            case "fenetre": PleinEcran(false); break;
             case "fermer": PostMessageW(h, Fermeture, 0, 0); break;
             case "recu": KillTimer(h, 2); break;
             case "fin": KillTimer(h, 2); Retenir(); DestroyWindow(h); break;
         }
+    }
+    // Plein écran : la même fenêtre, sans bord, à la taille exacte de l'écran où elle se trouve. Sa place d'avant est rendue en sortant.
+    static bool plein; static Emplacement avant;
+    static void PleinEcran(bool oui)
+    {
+        if (oui == plein) return;
+        if (oui)
+        {
+            avant = new Emplacement { Taille = (uint)Marshal.SizeOf<Emplacement>() }; var e = new Ecran { Taille = (uint)Marshal.SizeOf<Ecran>() };
+            if (!GetWindowPlacement(h, ref avant) || !GetMonitorInfoW(MonitorFromWindow(h, 2), ref e)) return;
+            plein = true; SetWindowLongW(h, -16, GetWindowLongW(h, -16) & ~0x01CF0000);
+            SetWindowPos(h, 0, e.Tout.G, e.Tout.H, e.Tout.D - e.Tout.G, e.Tout.B - e.Tout.H, 0x0220);
+        }
+        else
+        {
+            plein = false; SetWindowLongW(h, -16, GetWindowLongW(h, -16) | 0x00CF0000);
+            SetWindowPlacement(h, ref avant); SetWindowPos(h, 0, 0, 0, 0, 0, 0x0237);
+        }
+        Ajuster(); Taille(true);
     }
     static void Saisir(int zone) { GetCursorPos(out var p); ReleaseCapture(); PostMessageW(h, 0x00A1, zone, (p.Y & 0xffff) << 16 | p.X & 0xffff); }
 
@@ -114,6 +135,7 @@ static class Fenetre
             switch (m)
             {
                 case Reveil: while (suite.File.TryDequeue(out var x)) x.Item1(x.Item2); return 0;
+                case 0x0083 when plein: return 0; // plein écran : ni bord ni bandeau
                 case 0x0083 when w != 0: // cadre : on garde les bords (redimensionnement, ombre, angles) et on rend le bandeau à l'interface
                     int haut = Marshal.PtrToStructure<Cadre>(l).H; var d = DefWindowProcW(f, m, w, l); if (d != 0) return d;
                     var r = Marshal.PtrToStructure<Cadre>(l); r.H = haut;
@@ -146,8 +168,9 @@ static class Fenetre
     static void Retenir()
     {
         var p = new Emplacement { Taille = (uint)Marshal.SizeOf<Emplacement>() }; if (!montree || !GetWindowPlacement(h, ref p)) return;
+        if (plein) p = avant;
         double e = Math.Max(96, GetDpiForWindow(h)) / 96.0; var r = p.Normal;
-        try { Directory.CreateDirectory(Dossier); File.WriteAllText(Path.Combine(Dossier, "fenetre.txt"), $"{(int)Math.Round((r.D - r.G) / e)} {(int)Math.Round((r.B - r.H) / e)} {(IsZoomed(h) ? 1 : 0)}"); }
+        try { Directory.CreateDirectory(Dossier); File.WriteAllText(Path.Combine(Dossier, "fenetre.txt"), $"{(int)Math.Round((r.D - r.G) / e)} {(int)Math.Round((r.B - r.H) / e)} {(plein ? avant.Affichage == 3 ? 1 : 0 : IsZoomed(h) ? 1 : 0)}"); }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
     }
 
@@ -159,6 +182,7 @@ static class Fenetre
     [StructLayout(LayoutKind.Sequential)] struct Emplacement { public uint Taille, Options, Affichage; public Coin Min, Max; public Cadre Normal; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct Classe { public uint Taille, Style; public IntPtr Procedure; public int A, B; public IntPtr Instance, Icone, Curseur, Fond; public string? Menu; public string Nom; public IntPtr Petite; }
+    [StructLayout(LayoutKind.Sequential)] struct Ecran { public uint Taille; public Cadre Tout, Utile; public uint Options; }
     const string U = "user32.dll";
     [DllImport(U, CharSet = CharSet.Unicode, SetLastError = true)] static extern ushort RegisterClassExW(ref Classe c);
     [DllImport(U, CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateWindowExW(uint x, string c, string t, uint s, int a, int b, int l, int h, IntPtr p, IntPtr m, IntPtr i, IntPtr z);
@@ -169,6 +193,11 @@ static class Fenetre
     [DllImport(U)] static extern bool IsZoomed(IntPtr h);
     [DllImport(U)] static extern bool GetClientRect(IntPtr h, out Cadre r);
     [DllImport(U)] static extern bool GetWindowPlacement(IntPtr h, ref Emplacement p);
+    [DllImport(U)] static extern bool SetWindowPlacement(IntPtr h, ref Emplacement p);
+    [DllImport(U)] static extern IntPtr MonitorFromWindow(IntPtr h, uint o);
+    [DllImport(U)] static extern bool GetMonitorInfoW(IntPtr e, ref Ecran i);
+    [DllImport(U)] static extern int GetWindowLongW(IntPtr h, int i);
+    [DllImport(U)] static extern int SetWindowLongW(IntPtr h, int i, int v);
     [DllImport(U)] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int l, int t, uint o);
     [DllImport(U)] static extern uint GetDpiForWindow(IntPtr h);
     [DllImport(U)] static extern uint GetDpiForSystem();

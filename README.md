@@ -17,7 +17,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Equips for you.** One click picks the technologies, their best modules and a good layout, for a ship or a multi-tool.
 - **Improves what you have.** *Optimize* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
 - **Builds ships and multi-tools**, piece by piece, with a 3D preview.
-- **Builds corvettes in 3D.** Place, move, rotate, paint and remove parts, without buying anything or filling up your inventory. Start from your own corvette or a brand-new one: the editor shows where each part attaches, and its modules install themselves.
+- **Builds corvettes in 3D.** Place, move, rotate, paint and remove parts, without buying anything or filling up your inventory. Start from your own corvette or a brand-new one: the editor shows where each part attaches, and its modules install themselves. Bars show live what each part adds, and the view can go full screen.
 - **Changes names, classes and stats** of your ships, multi-tools and freighter.
 - **Runs your whole fleet.** Frigates (type, stats, traits, repairs, new ones, unique ones), squadron pilots, freighter model and captain. Delete the ships and multi-tools you no longer want.
 - **Sets your currencies and your standing**: units, nanites, quicksilver, and every alien race, guild and the outlaws.

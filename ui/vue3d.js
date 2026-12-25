@@ -64,7 +64,7 @@ const view3d=(()=>{
   c.addEventListener('wheel',e=>{if(!host.classList.contains('stage'))return;e.preventDefault();dist=Math.max(at?.12:.55,Math.min(1.8,dist*(1+Math.sign(e.deltaY)*.08)));paint()},{passive:false});
   let last=0;const loop=t=>{requestAnimationFrame(loop);if(auto&&host&&host.offsetParent&&t-last>30){yaw+=Math.min(60,t-last)*.00025;last=t;paint()}};requestAnimationFrame(loop);new ResizeObserver(()=>host&&paint()).observe(document.body)}
  function paint(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;
-  const wide=host.id==='hero3d'&&w>560;cam.setViewOffset(w,h,wide?-w*.17:0,0,w,h);const D=rad*dist*(cam.aspect<1?3.7:type==='Corvette'&&!at?2.5:3.2);cam.near=D/60;cam.far=D*4;
+  const wide=host.id==='hero3d'&&w>560;const Z=at?.zone?.();cam.setViewOffset(w,h,wide?-w*.17:Z?(Z[2]-Z[0])/2:0,Z?Z[1]/2:0,w,h);const D=rad*dist*(cam.aspect<1?3.7:type==='Corvette'&&!at?2.5:3.2);cam.near=D/60;cam.far=D*4;
   cam.position.set(Math.sin(yaw)*Math.cos(pitch)*D,Math.sin(pitch)*D,Math.cos(yaw)*Math.cos(pitch)*D);cam.lookAt(0,0,0);cam.updateProjectionMatrix();R.render(scene,cam)}
  /* ---- L'atelier de corvettes : la même vue, où l'on désigne et pose des pièces ---- */
  let at=null;const glisser=(x,y)=>{const k=rad*dist*1.25/host.clientHeight,d=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(x*k).add(new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion).multiplyScalar(-y*k));ship.position.add(d)};
@@ -86,9 +86,10 @@ const view3d=(()=>{
    points(l){if(!l?.length)return mettre('points',null);const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(l.flat()),3));mettre('points',new THREE.Points(g,new THREE.PointsMaterial({map:rond,alphaTest:.4,color:0x7ff5df,size:14,sizeAttenuation:false,transparent:true,opacity:.95})))},
    cadrer(){const b=etendue(G.corps);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3);ship.position.set(-c.x,-c.y,-c.z);rad=b.getSize(new THREE.Vector3).length()/2;dist=1;
     /* Toute la corvette à l'écran, centrée : on mesure ce que l'on voit, puis on corrige. */
-    for(let n=0;n<4;n++){paint();ship.updateMatrixWorld(true);const e=[9,9,-9,-9];
+    const [zg,zb,zd]=suivi.zone?.()||[0,0,0],W=host.clientWidth,H=host.clientHeight,tx=(zg-zd)/W,ty=zb/H,fx=(W-zg-zd)/W,fy=(H-zb)/H;
+    for(let n=0;n<5;n++){paint();ship.updateMatrixWorld(true);const e=[9,9,-9,-9];
      for(const o of G.corps.children){const q=o.geometry.boundingBox;for(let k=0;k<8;k++){v.set((k&1?q.max:q.min).x,(k&2?q.max:q.min).y,(k&4?q.max:q.min).z).applyMatrix4(o.matrixWorld).project(cam);e[0]=Math.min(e[0],v.x);e[1]=Math.min(e[1],v.y);e[2]=Math.max(e[2],v.x);e[3]=Math.max(e[3],v.y)}}
-     glisser(-(e[0]+e[2])/4*host.clientWidth*dist,(e[1]+e[3])/4*host.clientHeight*dist);dist=Math.max(.12,Math.min(1.8,dist*Math.max(e[2]-e[0],e[3]-e[1])/1.8))}},
+     glisser((tx-(e[0]+e[2])/2)/2*W,-(ty-(e[1]+e[3])/2)/2*H);dist=Math.max(.12,Math.min(1.8,dist*Math.max((e[2]-e[0])/fx,(e[3]-e[1])/fy)/1.84))}},
    /* La pièce sous la souris, ou -1. */
    sous(x,y){scene.updateMatrixWorld();rayon.setFromCamera({x:x/host.clientWidth*2-1,y:1-y/host.clientHeight*2},cam);return rayon.intersectObjects(G.corps.children,false)[0]?.object.userData.i??-1},
    ecran,peindre:()=>host===box&&paint(),pret:()=>host===box&&at===suivi,tourner(y,p){yaw=y;pitch=p}};

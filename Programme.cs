@@ -90,6 +90,9 @@ app.MapPost("/api/partie/{id}", async (string id, HttpRequest r) =>
     }
 });
 
+string? dossierJeu = Option("--jeu");
+app.MapGet("/api/repere-corvette", () => { var (n, mod) = Jeu.Corvette(dossierJeu); return Json($"{{\"nombre\":{n},\"mod\":{(mod == null ? "null" : Texte(mod))}}}"); });
+
 app.MapGet("/api/copies", () => Json("[" + string.Join(",", Copies().Select(c => $"{{\"nom\":{Texte(Path.GetFileName(c))},\"fichier\":{Texte(Path.GetFileName(Directory.GetFiles(c, "save*.hg")[0]))}}}")) + "]"));
 List<string> Copies() => !Directory.Exists(copies) ? [] : [.. Directory.GetDirectories(copies).Where(c => Directory.GetFiles(c, "save*.hg").Length == 1 && File.Exists(Path.Combine(c, "origine.txt"))).OrderByDescending(c => Path.GetFileName(c), StringComparer.Ordinal)];
 app.MapPost("/api/copies", async (HttpRequest r) =>

@@ -13,7 +13,10 @@ const capture=n=>ps(`Add-Type -A System.Windows.Forms,System.Drawing; $b=[Window
 const attendre=async(f,n=60)=>{for(let i=0;i<n;i++){try{const v=await f();if(v)return v}catch{}await pause(500)}return null};
 const journal=()=>{const f=path.join(process.env.LOCALAPPDATA,'EditeurSauvegardeNMS','erreur.txt');if(fs.existsSync(f))console.log('JOURNAL',fs.readFileSync(f,'utf8'))};
 const v0=await attendre(()=>api('ici'));if(!v0){console.log('KO ne démarre pas',arret);journal();process.exit(1)}console.log('départ',v0.actuelle);
-if(fenetre){ok('fenêtre ouverte',await attendre(()=>/NMS Save Editor/.test(titres()),30));await pause(4000);capture(1);journal()}
+if(fenetre){ok('fenêtre ouverte',await attendre(()=>/NMS Save Editor/.test(titres()),30));await pause(4000);capture(1);journal();
+ // F11 : la fenêtre couvre exactement l'écran, puis reprend sa place
+ const place=()=>ps(`Add-Type -Name W -Namespace E -MemberDefinition '[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,int[] r);'; $r=New-Object int[] 4; [void][E.W]::GetWindowRect((Get-Process EditeurSauvegardeNMS | ? MainWindowHandle | select -First 1).MainWindowHandle,$r); $r -join ','`),ecran=ps('Add-Type -A System.Windows.Forms; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; "0,0,$($b.Width),$($b.Height)"'),f11=()=>ps(`$w=New-Object -ComObject WScript.Shell; [void]$w.AppActivate((Get-Process EditeurSauvegardeNMS | ? MainWindowHandle | select -First 1).Id); Start-Sleep -m 400; $w.SendKeys('{F11}'); Start-Sleep 1`);
+ const p0=place();f11();const p1=place();capture('plein');f11();const p2=place();console.log(p0,p1,p2,ecran);ok('plein écran',p1===ecran&&p0!==ecran);ok('place rendue',p2===p0)}
 ok('images servies',(await fetch(u+'/icones-0.webp')).ok);ok('polices servies',(await fetch(u+'/polices/p1.woff2')).ok&&(await fetch(u+'/polices/p2.woff2')).ok);ok('nouvelle version vue',(await api('version')).nouvelle);await api('version','POST');
 const v=await attendre(async()=>(await api('ici')).actuelle==='9.9.9');ok('nouvelle version lancée',v);ok('application remplacée',h(fs.readFileSync(exe))!==debut);ok('images toujours servies',(await fetch(u+'/icones-0.webp')).ok);
 if(fenetre){ok('fenêtre rouverte',await attendre(()=>/NMS Save Editor/.test(titres()),30));await pause(4000);capture(2)}else await pause(4000);

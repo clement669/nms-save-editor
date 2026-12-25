@@ -1,5 +1,21 @@
 # Nouveautés
 
+## 0.9.1
+
+- The corvette workshop now gives almost the whole page to the 3D view. The parts list folds away, and everything else floats on top of it, on glass that bends the light behind it.
+- Full screen, with the button or F11.
+- Parts counter: green, then orange at the point where the game warns you, then red. If one of your mods changes that number, the editor uses the mod's.
+- Live bars show what the parts add (boost, manoeuvrability, shield, hyperdrive range, launch cost, cargo, weapons). Point at a part to see what it would change before placing it. These are estimates.
+- A note tells you when a system has reached its performance limit and one more part would only be cosmetic. A checkbox hides those parts from the list.
+
+En français :
+
+- L'atelier de corvettes laisse maintenant presque toute la page à la vue 3D. La liste des pièces se replie, et le reste flotte par-dessus, sur un verre qui dévie la lumière.
+- Plein écran, avec le bouton ou F11.
+- Compteur de pièces : vert, puis orange au moment où le jeu te met en garde, puis rouge. Si l'un de tes mods change ce nombre, l'éditeur prend celui du mod.
+- Des curseurs montrent en direct ce que les pièces apportent (turbo, manœuvrabilité, bouclier, portée hyperpropulsion, coût de lancement, soute, armement). Survole une pièce pour voir ce qu'elle changerait avant de la poser. Ce sont des estimations.
+- Une note prévient quand un réseau a atteint sa limite de performance et qu'une pièce de plus serait uniquement cosmétique. Une case à cocher masque ces pièces dans la liste.
+
 ## 0.9.0
 
 - New corvette workshop: place, move, rotate, duplicate, paint and remove parts in 3D, without buying them. Dots show where a part attaches, and it can be mirrored on the other side.
