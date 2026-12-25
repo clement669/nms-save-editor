@@ -34,9 +34,9 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 ## Getting started
 
 1. Download `Editeur-de-sauvegarde-NMS.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
-2. Close the game, then open `EditeurSauvegardeNMS.exe`. Your latest save opens.
+2. Close the game, or go back to its title screen, then open `EditeurSauvegardeNMS.exe`. Your latest save opens.
 3. Change what you like, then click *Save*. A summary shows you everything before it is written.
-4. Launch the game, load that save and enjoy!
+4. Load that save in the game and enjoy!
 
 Keep the `donnees` folder next to the application: it holds the icons and the 3D models.
 
@@ -45,7 +45,8 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 **Windows may show a warning the first time.** The tool isn't signed, because a signing certificate costs money every year. If you downloaded it from this page, choose *More info*, then *Run anyway*. If you'd rather check first, all the code is here, and GitHub builds the file you download directly from it.
 
 - **Your save is copied before every change**, into `Documents\Éditeur de sauvegarde NMS\Copies de sécurité`.
-- **It won't save while the game is running**, or if the game has changed the file in the meantime.
+- **It won't save while the game is running**, unless you allow it. The switch appears at the top of the window when the game is open. Use it from the title screen only: if you are in the middle of playing, the game will wipe out your changes.
+- **It never overwrites a save the game has changed in the meantime.**
 - **It checks its own work.** The new save is read back before it replaces the old one.
 - **Nothing from your game is sent anywhere.** It only goes online to check GitHub for updates.
 - **To remove it**, delete its folder. Your backups stay in Documents until you delete them.

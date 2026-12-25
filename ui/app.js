@@ -19,7 +19,14 @@ async function api(u,corps){
 let tm;const dire=(m,ms=5000)=>{$('msg').textContent=m;$('msg').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('msg').hidden=true,ms)};
 const place=p=>Math.ceil(p.numero/2),titrePartie=p=>p.nom||`${$t`Partie`} `+place(p),modifs=()=>S&&S0?changements(S0,S):{ordres:[],texte:[]};
 
-async function lister(){const j=await api('parties');parties=j.parties;copies=j.copies;$('jeu').hidden=!j.jeu;return j}
+async function lister(){const j=await api('parties');parties=j.parties;copies=j.copies;jeu=j.jeu;libre=j.libre;bandeau();return j}
+// Jeu ouvert : l'enregistrement reste bloqué, sauf si le joueur l'autorise pour s'en servir depuis l'écran titre.
+let jeu=false,libre=false,redessiner=null;
+const alerteJeu=()=>`<b>${$t`No Man’s Sky est ouvert.`}</b> ${libre?$t`Enregistre seulement si tu es sur l’écran titre. Si une partie est en cours, le jeu la garde en mémoire et effacera tes changements.`:$t`Ferme-le pour enregistrer, ou autorise l’enregistrement si tu restes sur l’écran titre.`}`;
+const interrupteur=id=>`<label class="chk"><input type="checkbox" role="switch" id="${id}" data-libre ${libre?'checked':''}>${$t`Autoriser quand le jeu est ouvert`}</label>`;
+function bandeau(){$('jeu').hidden=!jeu;if(jeu)$('jeu').innerHTML=`<span role="status">${alerteJeu()}</span>${interrupteur('jlibre')}`}
+async function autoriser(v){try{await api('jeu-ouvert',{libre:v});libre=v}catch(e){dire(e.message)}bandeau();if($('dlg').open&&redessiner){redessiner();$('dlibre')?.focus()}else $('jlibre')?.focus()}
+const noteJeu=()=>`<div class="note non">${alerteJeu()}${interrupteur('dlibre')}</div>`,noteCopie=()=>`<p class="note">${$t`Une copie de sécurité de ta partie est faite avant toute écriture. Tu pourras la restaurer depuis « Copies de sécurité ».`}</p>`;
 async function ouvrir(id,garder){
   const j=await api('partie/'+id),r=lire(j.donnees);
   const cle=garder&&S?.L[vu]&&cleLieu(S.L[vu]);
@@ -432,15 +439,20 @@ async function dCopies(){
 /* ---- Enregistrer ---- */
 function dialogue(t,corps,actions){$('dlg').innerHTML=`<h2 id="dt">${t}</h2>${corps}<div class="acts">${actions}</div>`;if(!$('dlg').open)$('dlg').showModal()}
 const fermer=()=>$('dlg').close();
-async function revoir(){
-  const m=modifs();if(!m.ordres.length)return;try{await lister()}catch(e){return dire(e.message)}
-  const ouvert=!$('jeu').hidden;
-  dialogue($t`Enregistrer ces changements ?`,m.texte.map(([n,l])=>`<h3>${esc(n)}</h3><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')+(ouvert?`<p class="note non"><b>${$t`No Man’s Sky est ouvert.`}</b> ${$t`Ferme-le, puis réessaie.`}</p>`:`<p class="note">${$t`Une copie de sécurité de ta partie est faite avant toute écriture. Tu pourras la restaurer depuis « Copies de sécurité ».`}</p>`),
-    `<button class="btn go" data-a="${ouvert?'revoir':'ecrire'}">${ouvert?$t`Réessayer`:$t`Enregistrer`}</button><button class="btn" data-a="fermer">${$t`Revenir`}</button>`);
+async function revoir(relire=true){
+  const m=modifs();if(!m.ordres.length)return;if(relire)try{await lister()}catch(e){return dire(e.message)}
+  redessiner=()=>revoir(false);
+  dialogue($t`Enregistrer ces changements ?`,m.texte.map(([n,l])=>`<h3>${esc(n)}</h3><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')+(jeu?noteJeu():'')+(jeu&&!libre?'':noteCopie()),
+    `<button class="btn go" data-a="${jeu&&!libre?'revoir':'ecrire'}">${jeu&&!libre?$t`Réessayer`:jeu?$t`Je suis sur l’écran titre, enregistrer`:$t`Enregistrer`}</button><button class="btn" data-a="fermer">${$t`Revenir`}</button>`);
+}
+async function restaurer(nom,relire=true){
+  if(relire)try{await lister()}catch(e){return dire(e.message)}
+  redessiner=()=>restaurer(nom,false);const n=modifs().ordres.length,non=jeu&&!libre;
+  dialogue($t`Restaurer cette copie ?`,`<p>${$t`Ta partie actuelle sera remplacée par cette copie. Elle est d’abord copiée à son tour, donc tu pourras revenir en arrière.${n?` ${$t`Tes changements non enregistrés seront perdus.`}`:''}`}</p>`+(jeu?noteJeu():''),`<button class="btn go" ${non?'disabled':''} data-ok="${esc(nom)}">${jeu&&libre?$t`Je suis sur l’écran titre, restaurer`:$t`Restaurer`}</button><button class="btn" data-a="fermer">${$t`Revenir`}</button>`);
 }
 async function ecrire(b){
   if(occupe)return;occupe=true;b.disabled=true;b.textContent=$t`Enregistrement…`;let ok=false;
-  try{await api('partie/'+pid,{empreinte:emp,changements:modifs().ordres});ok=true;await lister();await ouvrir(pid,true);fermer();dire($t`C’est enregistré, et une copie de l’ancienne partie est gardée.`,7000)}
+  try{await api('partie/'+pid,{empreinte:emp,changements:modifs().ordres,ecranTitre:jeu&&libre});ok=true;await lister();await ouvrir(pid,true);fermer();dire(jeu?$t`C’est enregistré. Charge maintenant cette partie depuis l’écran titre.`:$t`C’est enregistré, et une copie de l’ancienne partie est gardée.`,7000)}
   catch(e){dialogue(ok?$t`Enregistré, mais la partie n’a pas pu être relue`:$t`Rien n’a été enregistré`,`<p>${esc(e.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}
   occupe=false;
 }
@@ -543,8 +555,8 @@ document.addEventListener('click',e=>{
   else if(d.km){K.m=d.km;dBuildO()}
   else if(d.kp){K.p[d.kp]=d.j;dBuildO()}
   else if(d.kc){K.c=d.kc;dBuildO()}
-  else if(d.cop){const n=modifs().ordres.length;dialogue($t`Restaurer cette copie ?`,`<p>${$t`Ta partie actuelle sera remplacée par cette copie. Elle est d’abord copiée à son tour, donc tu pourras revenir en arrière.${n?` ${$t`Tes changements non enregistrés seront perdus.`}`:''}`}</p>`,`<button class="btn go" data-ok="${esc(d.cop)}">${$t`Restaurer`}</button><button class="btn" data-a="fermer">${$t`Revenir`}</button>`)}
-  else if(d.ok){b.disabled=true;(async()=>{try{const r=await api('copies',{nom:d.ok});await lister();await ouvrir(r.id);fermer();dire($t`Copie restaurée.`)}catch(x){dialogue($t`Rien n’a été restauré`,`<p>${esc(x.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}})()}
+  else if(d.cop)restaurer(d.cop);
+  else if(d.ok){b.disabled=true;(async()=>{try{const r=await api('copies',{nom:d.ok,ecranTitre:jeu&&libre});await lister();await ouvrir(r.id);fermer();dire($t`Copie restaurée.`)}catch(x){dialogue($t`Rien n’a été restauré`,`<p>${esc(x.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}})()}
 });
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.ba)return document.activeElement.blur();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
 document.addEventListener('keydown',e=>{
@@ -558,7 +570,8 @@ $('av_c').addEventListener('input',e=>{if(e.target.type==='range')$('r_'+e.targe
 for(const i of['l_co','l_cl'])$(i).addEventListener('input',e=>{const t=e.target;if(t.type==='range')t.parentNode.querySelector('[type=number]').value=t.value});
 $('stats').addEventListener('input',e=>{if(e.target.type==='range')$('n_'+e.target.dataset.st).value=e.target.value});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(t.id==='lg')changerLangue(t.value);
+  if(d.libre!=null)autoriser(t.checked);
+  else if(t.id==='lg')changerLangue(t.value);
   else if(t.form?.dataset.ba){const n=+t.form.dataset.ba,v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dVoyages()}else if(v!==S.Z[n].nom)change(()=>{S.Z[n].nom=v})}
   else if(t.id==='cnom'){const v=t.value.trim();if(!v){dire($t`Il faut un nom.`);dCompagnons()}else if(v!==compagnon().nom)change(()=>compagnon().nom=v)}
   else if(t.id==='ctaille'){const v=Math.max(.2,Math.min(5,+t.value||1));change(()=>compagnon().taille=v)}

@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.6.1
+
+- You can now save and restore while the game is running, from its title screen: no need to close it each time. Turn on the switch that appears at the top of the window when the game is open. It is off by default.
+- Stay on the title screen while you save: if you are in the middle of playing, the game will wipe out your changes.
+
+En français :
+
+- Tu peux maintenant enregistrer et restaurer avec le jeu ouvert, depuis son écran titre : plus besoin de le fermer à chaque fois. Active l'interrupteur qui apparaît en haut de la fenêtre quand le jeu est ouvert. Il est désactivé au départ.
+- Reste sur l'écran titre pendant l'enregistrement : si tu es en train de jouer, le jeu effacera tes changements.
+
 ## 0.6.0
 
 - New screen, Bases and travel: jump to any system with its portal address or from your list of teleporters, rename your bases, mark favourite destinations, remove space stations from the list, and trigger a space battle.

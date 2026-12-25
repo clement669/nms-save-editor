@@ -34,9 +34,9 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 ## Pour commencer
 
 1. Télécharge `Editeur-de-sauvegarde-NMS.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest) et décompresse-le dans un dossier à toi, comme Documents.
-2. Ferme le jeu, puis ouvre `EditeurSauvegardeNMS.exe`. Ta dernière sauvegarde s'ouvre.
+2. Ferme le jeu, ou reviens à son écran titre, puis ouvre `EditeurSauvegardeNMS.exe`. Ta dernière sauvegarde s'ouvre.
 3. Change ce que tu veux, puis clique sur Enregistrer. Un résumé te montre tout avant l'écriture.
-4. Lance le jeu, charge cette sauvegarde et profite !
+4. Charge cette sauvegarde dans le jeu et profite !
 
 Garde le dossier `donnees` à côté de l'application : il contient les icônes et les modèles 3D.
 
@@ -45,7 +45,8 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 **Windows peut afficher un avertissement la première fois.** L'outil n'est pas signé, car un certificat de signature se paie chaque année. Si tu l'as téléchargé depuis cette page, choisis *Informations complémentaires*, puis *Exécuter quand même*. Si tu préfères vérifier d'abord, tout le code est ici, et c'est GitHub qui en tire directement le fichier que tu télécharges.
 
 - **Ta sauvegarde est copiée avant chaque changement**, dans `Documents\Éditeur de sauvegarde NMS\Copies de sécurité`.
-- **Il n'enregistre rien pendant que le jeu tourne**, ni si le jeu a modifié le fichier entre-temps.
+- **Il n'enregistre rien pendant que le jeu tourne**, sauf si tu l'autorises. L'interrupteur apparaît en haut de la fenêtre quand le jeu est ouvert. Sers-t'en seulement depuis l'écran titre : si tu es en train de jouer, le jeu effacera tes changements.
+- **Il n'écrase jamais une sauvegarde que le jeu a modifiée entre-temps.**
 - **Il vérifie son propre travail.** La nouvelle sauvegarde est relue avant de remplacer l'ancienne.
 - **Rien de ta partie n'est envoyé.** Il ne va sur Internet que pour chercher ses mises à jour sur GitHub.
 - **Pour le supprimer**, efface son dossier. Tes copies de sécurité restent dans Documents tant que tu ne les effaces pas.

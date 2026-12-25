@@ -10,7 +10,7 @@ let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.s
 // technologies qui affichent un rang sans être des modules
 const RANGES=new Set(Object.values(JSON.parse(fs.readFileSync(path.join(__dirname,'../ui/catalogue.json'),'utf8'))).filter(x=>x[3]==='T'&&!x[2]&&x[8]).map(x=>x[0]+' '+x[8]));
 const cases=()=>p.evaluate(()=>[...document.querySelectorAll('.slot:not(.vide)')].map(x=>x.title)).then(l=>l.map(x=>RANGES.has(x)?x.slice(0,-2):x)),mods=l=>{const c={};l.filter(x=>/ [CBASX]$/.test(x)).forEach(x=>{const k=x.slice(0,-2);if(k==='Module de protection thermique')return; /* même nom pour le chaud et le froid */c[k]=(c[k]||0)+1});return c};
-const enreg=async()=>{await p.click('[data-a=revoir]');const t=await p.innerText('dialog');await p.click('[data-a=ecrire]');await p.waitForFunction(()=>!document.getElementById('dlg').open||/Rien|relue/.test(document.getElementById('dt').textContent),null,{timeout:30000});return t+(await p.locator('dialog[open]').count()?'\nÉCHEC '+await p.innerText('dialog'):'')};
+const enreg=async()=>{await p.click('[data-a=revoir]');await p.waitForSelector('dialog[open]');const t=await p.innerText('dialog');await p.click('[data-a=ecrire]');await p.waitForFunction(()=>!document.getElementById('dlg').open||/Rien|relue/.test(document.getElementById('dt').textContent),null,{timeout:30000});return t+(await p.locator('dialog[open]').count()?'\nÉCHEC '+await p.innerText('dialog'):'')};
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');await shot(1);
 // bandeau

@@ -159,3 +159,4 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 .adr{display:inline-flex;flex-wrap:wrap;background:var(--side);border-radius:8px;padding:4px 6px;justify-self:start}.adr span{width:34px;height:34px;background:url(glyphes.webp) 0 0/1600% 100%}.adr.pt span{width:20px;height:20px}
 .gly.pet{grid-template-columns:repeat(8,1fr);gap:6px;max-width:460px}.gly.pet button{padding:4px;border:0}.gly.pet span{width:36px;height:36px;opacity:1}.gly.pet button:disabled{opacity:.4}#vo_c h3{margin:6px 0 0}#vo_c select{width:auto;max-width:260px}
 .shp>div.fre:nth-child(n){flex:1 0 100%}.atout .btn{flex:none}.atout span{min-width:0;overflow-wrap:anywhere}#l_cl .nu,#l_cl .nu input{width:124px}
+#jeu:not([hidden]){display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;justify-content:space-between}#jeu .chk{font-weight:600}dialog .note .chk{font-weight:600;margin-top:4px}
