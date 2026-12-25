@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 0.7.0
+
+- New Journey milestones page: change your milestones, missions, discoveries and every other counter the game keeps, and see the rank each one gives you. The game may unlock the matching Steam achievements, and those can't be undone.
+- New Rewards page: unlock rewards from past expeditions, Twitch and the quicksilver shop, one at a time or all together, in the save you are editing.
+- New Appearance page: race, ready-made outfits, every part, pattern and color of your character, and your title.
+
+En français :
+
+- Nouvelle page Étapes du voyage : change tes étapes, tes missions, tes découvertes et tous les autres compteurs du jeu, et vois le palier que chacun te donne. Le jeu peut débloquer les succès Steam correspondants, et c'est définitif.
+- Nouvelle page Récompenses : débloque celles des expéditions passées, de Twitch et de la boutique vif-argent, une par une ou d'un coup, dans la partie que tu modifies.
+- Nouvelle page Apparence : peuple, tenues toutes prêtes, chaque pièce, motif et couleur de ton personnage, et ton titre.
+
 ## 0.6.1
 
 - You can now save and restore while the game is running, from its title screen: no need to close it each time. Turn on the switch that appears at the top of the window when the game is open. It is off by default.

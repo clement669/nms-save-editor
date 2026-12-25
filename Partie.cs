@@ -67,6 +67,10 @@ public static class Partie
                 case "monnaies": Monnaies(P, c); break;
                 case "reputation": Reputation(P, c); break;
                 case "connaissances": Connaissances(P, c); break;
+                case "etapes": Etapes(P, c); break;
+                case "recompenses": Recompenses(P, c); break;
+                case "apparence": Personnage(P, c); break;
+                case "titre": Titre(P, c); break;
                 case "placesCompagnons": PlacesCompagnons(P, c); break;
                 case "compagnon": Compagnon(P, c); break;
                 case "supprimerCompagnon": SupprimerCompagnon(P, c); break;
@@ -333,6 +337,107 @@ public static class Partie
         if (non.Count > 0) for (int i = l.Length - 1; i >= 0; i--) if (non.Contains(l.Get(i)?.ToString() ?? "")) l.RemoveAt(i);
         var la = new HashSet<string>(); for (int i = 0; i < l.Length; i++) la.Add(l.Get(i)?.ToString() ?? "");
         foreach (var x in plus) if (la.Add("^" + x)) l.Add("^" + x);
+    }
+
+    /* ---- Étapes du voyage, récompenses et apparence ---- */
+    // NMSE: counters and their names come from your MilestoneCatalog, rewards from your Rewards file. Level values, character parts,
+    // patterns and titles come straight from the game tables (leveledstatstable, charactercustomisation*, playertitledata).
+    sealed record Parcours(HashSet<string> Stats, HashSet<string> Decimales, Dictionary<string, Dictionary<string, (string Produit, bool Plan)>> Recompenses, HashSet<string> Peuples, Dictionary<string, string> Pieces, Dictionary<string, HashSet<string>> Motifs, Dictionary<string, string> Titres);
+    static readonly Lazy<Parcours> Voyageur = new(() =>
+    {
+        using var s = typeof(Partie).Assembly.GetManifestResourceStream("ui/parcours.json")!; using var j = JsonDocument.Parse(s); var r = j.RootElement;
+        static string T(JsonElement x) => x.ValueKind == JsonValueKind.String ? x.GetString()! : "";
+        var pieces = new Dictionary<string, string>();
+        // Une pièce peut n'exister que dans une tenue du jeu, sans être proposée seule.
+        foreach (var look in r.GetProperty("looks").EnumerateObject().SelectMany(x => x.Value.EnumerateArray())) foreach (var g in look.GetProperty("g").EnumerateArray()) pieces[T(g)] = "";
+        foreach (var zone in r.GetProperty("races").EnumerateArray().SelectMany(x => x[1].EnumerateArray()).Concat(r.GetProperty("communs").EnumerateArray())) foreach (var p in zone[2].EnumerateArray()) pieces[T(p[0])] = T(p[2]);
+        var motifs = r.GetProperty("tex").EnumerateObject().ToDictionary(x => x.Name, x => x.Value.EnumerateArray().Select(o => T(o[0])).ToHashSet());
+        foreach (var look in r.GetProperty("looks").EnumerateObject().SelectMany(x => x.Value.EnumerateArray())) foreach (var m in look.GetProperty("t").EnumerateObject()) { if (!motifs.TryGetValue(m.Name, out var l)) motifs[m.Name] = l = []; l.Add(T(m.Value)); }
+        return new([.. r.GetProperty("stats").EnumerateArray().Select(x => T(x[0]))], [.. r.GetProperty("flottants").EnumerateArray().Select(T)],
+            r.GetProperty("rec").EnumerateObject().ToDictionary(x => x.Name, x => x.Value.EnumerateArray().ToDictionary(y => T(y[0]), y => (T(y[1]), y[2].GetInt32() == 1))),
+            [.. r.GetProperty("races").EnumerateArray().Select(x => T(x[0]))], pieces, motifs, r.GetProperty("titres").EnumerateArray().ToDictionary(x => T(x[0]), x => T(x[2])));
+    });
+
+    static void Etapes(JsonObject P, JsonElement c)
+    {
+        var stats = new Dictionary<string, JsonObject>(); var groupes = P.GetArray("Stats");
+        for (int g = 0; g < (groupes?.Length ?? 0); g++)
+        {
+            if (groupes!.GetObject(g).GetString("GroupId") != "^GLOBAL_STATS") continue;
+            var l = groupes.GetObject(g).GetArray("Stats")!; for (int i = 0; i < l.Length; i++) stats.TryAdd(l.GetObject(i).GetString("Id") ?? "", l.GetObject(i));
+        }
+        foreach (var x in c.GetProperty("valeurs").EnumerateObject())
+        {
+            if (!Voyageur.Value.Stats.Contains(x.Name)) throw new Refus("Compteur inconnu.");
+            if (!x.Value.TryGetInt32(out int v) || v < 0) throw new Refus("Un compteur doit être un nombre entier entre 0 et 2 147 483 647.");
+            var valeur = stats.GetValueOrDefault("^" + x.Name)?.GetObject("Value") ?? throw new Refus("Cette partie ne connaît pas encore ce compteur.");
+            // NMSE: the game writes IntValue or FloatValue, never both, so only the one this counter uses is written.
+            if (Voyageur.Value.Decimales.Contains(x.Name)) valeur.Set("FloatValue", (double)v); else valeur.Set("IntValue", v);
+        }
+    }
+
+    static void Recompenses(JsonObject P, JsonElement c)
+    {
+        foreach (var (k, champ) in new[] { ("s", "RedeemedSeasonRewards"), ("t", "RedeemedTwitchRewards"), ("q", ""), ("a", "") })
+        {
+            if (!c.TryGetProperty(k, out var e)) continue;
+            var ids = e.EnumerateArray().Select(x => x.GetString() ?? "").ToList(); var liste = Voyageur.Value.Recompenses[k];
+            if (ids.Any(x => !liste.ContainsKey(x))) throw new Refus("Récompense inconnue.");
+            if (champ != "") Inscrire(P, champ, ids, []);
+            Inscrire(P, "KnownSpecials", ids.Select(x => liste[x].Produit), []);
+            // Un élément à construire est aussi inscrit parmi les plans connus.
+            Inscrire(P, "KnownProducts", ids.Where(x => liste[x].Plan).Select(x => liste[x].Produit), []);
+        }
+    }
+
+    static void Personnage(JsonObject P, JsonElement c)
+    {
+        var perso = P.GetArray("CharacterCustomisationData") is { Length: > 0 } l ? l.GetObject(0) : null;
+        var d = perso?.GetObject("CustomData") ?? throw new Refus("Cette sauvegarde n'a pas la structure attendue.");
+        JsonArray Liste(string k) { var a = d.GetArray(k); if (a == null) d.Set(k, a = new JsonArray()); return a; }
+        static JsonObject? Chercher(JsonArray a, Func<JsonObject, bool> f) { for (int i = 0; i < a.Length; i++) if (f(a.GetObject(i))) return a.GetObject(i); return null; }
+        if (c.TryGetProperty("pieces", out var g))
+        {
+            var ids = g.EnumerateArray().Select(x => x.GetString() ?? "").ToList(); var avant = new HashSet<string>(); var la = Liste("DescriptorGroups");
+            for (int i = 0; i < la.Length; i++) avant.Add(la.Get(i)?.ToString() ?? "");
+            if (ids.Count(Voyageur.Value.Peuples.Contains) != 1 || ids.Distinct().Count() != ids.Count || ids.Any(x => !Voyageur.Value.Peuples.Contains(x) && !Voyageur.Value.Pieces.ContainsKey(x) && !avant.Contains("^" + x))) throw new Refus("Pièce d'apparence inconnue.");
+            var a = new JsonArray(); foreach (var x in ids) a.Add("^" + x); d.Set("DescriptorGroups", a);
+            Inscrire(P, "KnownSpecials", ids.Select(x => Voyageur.Value.Pieces.GetValueOrDefault(x, "")).Where(x => x != ""), []);
+        }
+        if (c.TryGetProperty("motifs", out var m))
+        {
+            var a = new JsonArray();
+            foreach (var x in m.EnumerateObject())
+            {
+                if (!Voyageur.Value.Motifs.TryGetValue(x.Name, out var o) || !o.Contains(x.Value.GetString() ?? "")) throw new Refus("Motif inconnu.");
+                var t = new JsonObject(); t.Add("TextureOptionGroupName", "^" + x.Name); t.Add("TextureOptionName", "^" + x.Value.GetString()); a.Add(t);
+            }
+            d.Set("TextureOptions", a);
+        }
+        foreach (var x in c.GetProperty("couleurs").EnumerateObject())
+        {
+            var n = x.Name.Split(' '); if (n.Length != 2 || !(n[0].StartsWith("Custom_") || n[0] == "SailShip_Sails") || n[1] is not ("Primary" or "Alternative1" or "Alternative2") || x.Value.GetArrayLength() != 3) throw new Refus("Couleur inconnue.");
+            var a = Liste("Colours"); var t = Chercher(a, o => o.GetObject("Palette")?.GetString("Palette") == n[0] && o.GetObject("Palette")?.GetString("ColourAlt") == n[1]);
+            if (t == null) { t = new JsonObject(); var p = new JsonObject(); p.Add("Palette", n[0]); p.Add("ColourAlt", n[1]); p.Add("Index", -1); t.Add("Palette", p); a.Add(t); }
+            var rgb = new JsonArray(); foreach (var v in x.Value.EnumerateArray()) rgb.Add(Entre(v, 0, 1)); rgb.Add(1.0); t.Set("Colour", rgb);
+        }
+        foreach (var x in c.GetProperty("formes").EnumerateObject())
+        {
+            if (x.Name is not ("BODYSHAPE" or "HEADPOSE" or "GEKBODY")) throw new Refus("Forme inconnue.");
+            var a = Liste("BoneScales"); var t = Chercher(a, o => o.GetString("BoneName") == "^" + x.Name);
+            if (t == null) { t = new JsonObject(); t.Add("BoneName", "^" + x.Name); a.Add(t); }
+            t.Set("Scale", Entre(x.Value, 0, 1));
+        }
+        d.Set("Scale", Entre(c.GetProperty("taille"), 0.5, 1.5));
+        // « ^ » signifie que l'apparence ne vient plus d'un modèle tout prêt.
+        perso!.Set("SelectedPreset", "^");
+    }
+
+    static void Titre(JsonObject P, JsonElement c)
+    {
+        string id = c.GetProperty("id").GetString() ?? "";
+        if (!Voyageur.Value.Titres.TryGetValue(id, out var produit)) throw new Refus("Titre inconnu.");
+        P.Set("BannerTitleId", "^" + id); if (produit != "") Inscrire(P, "KnownSpecials", [produit], []);
     }
 
     /* ---- Compagnons et œufs ---- */

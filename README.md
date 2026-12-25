@@ -23,6 +23,9 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Teaches you what you're missing.** Technologies, blueprints, refining and cooking recipes, alien words and portal glyphs, one at a time or all together.
 - **Takes you places.** Jump straight to any system with its portal address, rename your bases, tidy up your teleporter list, or trigger a space battle.
 - **Looks after your companions and settlements**: name, mood, personality and size of your creatures, eggs made ready to hatch, stats and features of your settlements.
+- **Moves your journey along.** Milestones, missions, discoveries and every other counter the game keeps, with the rank each one gives you.
+- **Unlocks the rewards you missed**: past expeditions, Twitch drops, quicksilver shop.
+- **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title.
 - **Finds your items.** Search every inventory at once, then drag an item from one to another.
 - **Opens and supercharges slots**, one at a time or all together.
 - **Opens your latest save by itself**, and lets you switch to another.
@@ -54,7 +57,9 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 ## Good to know
 
 - It works with the Steam version on Windows. For another platform, use NMSE, below.
-- Milestones, unlockable rewards, your character's appearance and the difficulty settings aren't in it yet. NMSE does those.
+- Rewards are unlocked in the save you edit, not in your other ones.
+- Raising milestones may make the game unlock the matching Steam achievements, and those can't be undone.
+- Your character isn't shown in 3D, and the difficulty settings aren't in the editor yet. NMSE does the latter.
 - The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
 - It follows the language of Windows. You can pick another one at the bottom of the menu. The translations haven't been proofread by native speakers yet, so corrections are welcome.
 - The tool is young. If something looks wrong, [tell me here](https://github.com/clement669/nms-save-editor/issues).

@@ -21,8 +21,11 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il gère toute ta flotte.** Frégates (type, statistiques, traits, réparations, nouvelles, uniques), pilotes de l'escadron, modèle et capitaine du cargo. Supprime les vaisseaux et les multi-outils dont tu ne veux plus.
 - **Il règle tes monnaies et ta réputation** : unités, nanites, vif-argent, et chaque peuple, chaque guilde et les hors-la-loi.
 - **Il t'apprend ce qui te manque.** Technologies, plans, recettes de raffinage et de cuisine, mots extraterrestres et glyphes des portails, un par un ou d'un coup.
-- **T'emmène ailleurs.** Va directement dans n'importe quel système avec son adresse de portail, renomme tes bases, fais le tri dans tes téléporteurs, ou provoque un combat spatial.
-- **S'occupe de tes compagnons et de tes colonies** : nom, humeur, caractère et taille de tes créatures, œufs prêts à éclore, statistiques et particularités de tes colonies.
+- **Il t'emmène ailleurs.** Va directement dans n'importe quel système avec son adresse de portail, renomme tes bases, fais le tri dans tes téléporteurs, ou provoque un combat spatial.
+- **Il s'occupe de tes compagnons et de tes colonies** : nom, humeur, caractère et taille de tes créatures, œufs prêts à éclore, statistiques et particularités de tes colonies.
+- **Il fait avancer ton voyage.** Étapes, missions, découvertes et tous les autres compteurs du jeu, avec le palier que chacun te donne.
+- **Il débloque les récompenses manquées** : expéditions passées, diffusions Twitch, boutique vif-argent.
+- **Il habille ton personnage.** Peuple, tenues toutes prêtes, chaque pièce, motif et couleur, et aussi ton titre.
 - **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
 - **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.
@@ -54,7 +57,9 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 ## Bon à savoir
 
 - Il fonctionne avec la version Steam, sur Windows. Pour une autre plateforme, utilise NMSE, plus bas.
-- Les étapes du voyage, les récompenses à débloquer, l'apparence de ton personnage et la difficulté n'y sont pas encore. NMSE les gère.
+- Les récompenses sont débloquées dans la partie que tu modifies, pas dans les autres.
+- Augmenter les étapes peut amener le jeu à débloquer les succès Steam correspondants, et c'est définitif.
+- Ton personnage n'est pas montré en 3D, et les réglages de difficulté ne sont pas encore dans l'éditeur. NMSE gère la difficulté.
 - La sauvegarde ne dit pas toujours à quoi ressemble un vaisseau : certains n'ont pas d'aperçu 3D tant que tu n'as pas indiqué leurs pièces à l'éditeur.
 - Il suit la langue de Windows. Tu peux en choisir une autre en bas du menu. Les traductions n'ont pas encore été relues par des personnes dont c'est la langue : les corrections sont les bienvenues.
 - L'outil est jeune. Si quelque chose te semble faux, [dis-le ici](https://github.com/clement669/nms-save-editor/issues).

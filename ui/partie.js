@@ -91,7 +91,7 @@ function lire(d){
   (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu($t`Véhicules`,'veh',i,v.Name||'',$t(VE[i]),v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory',$t`Soute`)])});
   const parties=new Set((P.FleetExpeditions||[]).flatMap(e=>e.AllFrigateIndices||[]));
   const E=(P.SquadronPilots||[]).map((p,i)=>({i,ouvert:!!P.SquadronUnlockedPilotSlots?.[i],la:!!(p.NPCResource?.Seed?.[0]&&p.ShipResource?.Seed?.[0]),race:raceDe(p.NPCResource?.Filename),type:genre(VAISSEAUX,p.ShipResource?.Filename||''),graineP:p.NPCResource?.Seed?.[1]||'',graineV:p.ShipResource?.Seed?.[1]||'',c:RANGS[p.PilotRank]||'C'}));
-  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
+  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),stats:lireStats(P),recu:lireRecompenses(P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},J:{},G:{},A:lireApparence(P),B:sansChapeau(P.BannerTitleId||''),E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
 }
 
 /* Monnaies et réputation. La réputation générale est rangée avec les statistiques du joueur ; une valeur absente vaut 0. */
@@ -135,6 +135,36 @@ const lireSavoirs=P=>{const s=l=>new Set((l||[]).map(x=>String(x).replace('^',''
   return{t:s(P.KnownTech),p:s(P.KnownProducts),r:s(P.KnownRefinerRecipes),m:new Set((P.KnownWordGroups||[]).filter(g=>g.Races?.some(Boolean)).map(g=>String(g.Group).replace('^','')))}};
 async function chargerSavoirs(){if(!SAV)[MOTS,SAV]=await Promise.all(['langues/mots-'+LG+'.json','savoirs.json'].map(f=>fetch(f).then(r=>r.json())))}
 const motDe=id=>[...new Set(SAV.m[id][1].map(k=>MOTS[k]))].join(', '),nomSavoir=(k,id)=>k==='m'?motDe(id):k==='r'?obj(SAV.r.find(r=>r[0]===id)[1])[0]:obj(id)[0];
+
+/* Étapes, récompenses et apparence. PAR décrit ce que les fichiers du jeu permettent, TXT donne leurs noms dans la langue choisie. */
+let PAR=null,TXT=[];
+async function chargerParcours(){if(!PAR)[TXT,PAR]=await Promise.all(['langues/parcours-'+LG+'.json','parcours.json'].map(f=>fetch(f).then(r=>r.json())))}
+const sansChapeau=x=>String(x).replace('^',''),arrondi=x=>Math.round(x*1e6)/1e6;
+/* inf.stats = les compteurs de la partie. L'état J ne garde que ceux qui changent, et G les récompenses à débloquer (« s:EXPD_TITLE01 »). */
+const lireStats=P=>Object.fromEntries(((P.Stats||[]).find(g=>g.GroupId==='^GLOBAL_STATS')?.Stats||[]).map(s=>[sansChapeau(s.Id),Math.round(s.Value?.IntValue??s.Value?.FloatValue??0)]));
+const nomStat=id=>TXT[PAR.stats.find(s=>s[0]===id)[3]];
+const RECOMPENSES={s:'Expéditions',t:'Twitch',q:'Vif-argent',a:'Autres'};
+const lireRecompenses=P=>{const s=l=>new Set((l||[]).map(sansChapeau)),sp=s(P.KnownSpecials);return{s:s(P.RedeemedSeasonRewards),t:s(P.RedeemedTwitchRewards),q:sp,a:sp}};
+/* L'apparence : g = pièces portées, t = motif de chaque pièce, c = couleurs, o = formes du corps, s = taille. Sans personnage enregistré, g est vide. */
+function lireApparence(P){
+  const d=P.CharacterCustomisationData?.[0]?.CustomData;if(!d)return null;
+  return{g:(d.DescriptorGroups||[]).map(sansChapeau),t:Object.fromEntries((d.TextureOptions||[]).map(x=>[sansChapeau(x.TextureOptionGroupName),sansChapeau(x.TextureOptionName)])),
+    c:Object.fromEntries((d.Colours||[]).map(x=>[x.Palette?.Palette+' '+x.Palette?.ColourAlt,x.Colour.slice(0,3).map(arrondi)])),o:Object.fromEntries((d.BoneScales||[]).map(x=>[sansChapeau(x.BoneName),arrondi(x.Scale)])),s:arrondi(d.Scale??1)};
+}
+const PEUPLES={ASTRONAUT_BASE:'Anomalie',GEK_BASE:'Gek',VYKEEN_BASE:'Vy’keen',KORVAX_BASE:'Korvax',FOURTH_BASE:'Voyageur',BUILDERS_BASE:'Autophage'};
+const ZONES={HEAD:'Tête',HEAD2:'Couvre-chef',TORSO:'Torse',ARMOUR:'Armure',HANDS:'Gants',LEGS:'Jambes',FEET:'Bottes',BACKPACK:'Sac à dos',BACKPACK2:'Cape'};
+const peuple=a=>a?.g.find(x=>PEUPLES[x])||'';
+/* Les emplacements d'un peuple : [zone, titre, pièces, couleurs communes à toutes les pièces]. */
+const zones=a=>{const r=PAR.races.find(r=>r[0]===peuple(a));return r?[...r[1],...PAR.communs]:[]};
+const portee=(a,z)=>z[2].find(p=>a.g.includes(p[0]));
+const nomPiece=p=>!p?$t`Pièce inconnue`:p[1]<0?$t`Aucune`:TXT[p[1]];
+/* Les motifs ne concernent que les pièces portées ; une pièce qui n'en a pas encore prend le premier. */
+function ajusterMotifs(a){const t={};for(const z of zones(a))for(const k of portee(a,z)?.[3]||[])t[k]=PAR.tex[k].some(x=>x[0]===a.t[k])?a.t[k]:PAR.tex[k][0][0];a.t=t}
+function porter(a,z,id){a.g=a.g.filter(x=>!z[2].some(p=>p[0]===x));if(z[0]==='HEAD'){const connus=new Set([peuple(a),...zones(a).flatMap(y=>y[2].map(p=>p[0]))]);a.g=a.g.filter(x=>connus.has(x))}a.g.push(id);ajusterMotifs(a)}
+const vetir=l=>({g:[...l.g],t:{...l.t},c:structuredClone(l.c),o:{...l.o},s:l.s});
+/* Les pièces portées que la partie n'a pas encore débloquées. */
+const aDebloquer=(a,deja)=>zones(a).flatMap(z=>{const p=portee(a,z);return p?.[2]&&!deja.has(p[2])?[p[2]]:[]});
+const titreDe=id=>PAR.titres.find(x=>x[0]===id),nomTitre=x=>!x||x[1]<0?$t`Aucun titre`:TXT[x[1]].replace('%NAME%',$t`[ton nom]`);
 
 const nomDe=l=>l.nom||l.sans,/* Deux vaisseaux sans nom se confondraient : on ajoute alors leur rang dans la liste. */
   rang=(l,L)=>{const m=L.filter(x=>x.k===l.k);if(!m.some(x=>x!==l&&nomDe(x)===nomDe(l)))return'';const n=m.indexOf(l)+1;return` (${$t`n° ${n}`})`},
@@ -181,7 +211,7 @@ const cleLieu=l=>l.k+l.i+l.inv[0].ou;
 /* NMSE: undo, the summary shown before saving and the orders for Partie.cs all come from this one comparison.
    Nothing to track while the player edits: compare before and after, and that's it. */
 /* Compare la partie de départ et la partie modifiée. Rend les ordres pour l'éditeur et leur version lisible. */
-function changements(A,B){
+function changements(A,B,inf){
   const ordres=[],texte=[];
   const avant=new Map(A.L.map(l=>[cleLieu(l),l])),envoi=({modele,graine,pieces,grand})=>({modele,graine,...(pieces.length?{pieces}:{}),...(grand==null?{}:{grand})});
   // Un objet venu d'un autre inventaire garde son origine : dou = l'inventaire, de = sa place dedans.
@@ -260,6 +290,17 @@ function changements(A,B){
   A.T.forEach(o=>{const f=B.T.find(x=>x.i===o.i);if(!f){ordres.push({quoi:'supprimerTeleporteur',i:o.i});texte.push([o.nom,[$t`Destination retirée des téléporteurs`]])}
     else if(f.fav!==o.fav){ordres.push({quoi:'teleporteur',i:o.i,favori:f.fav});texte.push([o.nom,[f.fav?$t`Destination favorite`:$t`N’est plus une destination favorite`]])}});
   {const t=[],v=B.V.vers;if(v){ordres.push({quoi:'voyage',galaxie:v.g,x:v.x,y:v.y,z:v.z,systeme:v.s});t.push(v.nom?$t`Départ vers le système de ${v.nom}`:$t`Départ vers ${enGlyphes({...v,p:0})}, galaxie ${DON.galaxies[v.g]}`)}if(B.V.combat){ordres.push({quoi:'combat'});t.push($t`Un combat spatial peut éclater à ta prochaine distorsion`)}if(t.length)texte.push([$t`Voyage`,t])}
+  {const c={},t=[];for(const k in B.J){c[k]=B.J[k];t.push(`${nomStat(k)} : ${nb(inf.stats[k])} → ${nb(B.J[k])}`)}if(t.length){ordres.push({quoi:'etapes',valeurs:c});texte.push([$t`Étapes du voyage`,t.length>12?[...t.slice(0,12),$t`et ${t.length-12} autres`]:t])}}
+  {const c={},t=[];for(const k in RECOMPENSES){const l=Object.keys(B.G).filter(x=>x[0]===k).map(x=>x.slice(2));if(!l.length)continue;c[k]=l;
+      t.push(`${$t(RECOMPENSES[k])} : ${$t`${nb(l.length)} à débloquer`}${l.length>4?'':` (${l.map(id=>obj(PAR.rec[k].find(r=>r[0]===id)[1])[0]).join(', ')})`}`)}if(t.length){ordres.push({quoi:'recompenses',...c});texte.push([$t`Récompenses`,t])}}
+  if(JSON.stringify(A.A)!==JSON.stringify(B.A)){const a=A.A,b=B.A,t=[],diff=k=>Object.fromEntries(Object.entries(b[k]).filter(([x,v])=>String(a[k][x])!==String(v)));
+    if(peuple(a)!==peuple(b))t.push($t`Peuple : ${$t(PEUPLES[peuple(a)]||'inconnu')} → ${$t(PEUPLES[peuple(b)])}`);
+    for(const z of zones(b)){const y=zones(a).find(y=>y[0]===z[0]),o=y&&portee(a,y),n=portee(b,z);if(n&&n!==o)t.push(`${$t(ZONES[z[0]])} : ${nomPiece(o)} → ${nomPiece(n)}`)}
+    const c=diff('c'),o=diff('o'),m=JSON.stringify(a.t)!==JSON.stringify(b.t);
+    if(Object.keys(diff('t')).length)t.push($t`Nouveaux motifs`);if(Object.keys(c).length)t.push($t`Nouvelles couleurs`);if(Object.keys(o).length)t.push($t`Nouvelle silhouette`);
+    const p=aDebloquer(b,inf.recu.q);if(p.length)t.push($t`Débloqué en même temps : ${p.map(x=>obj(x)[0]).join(', ')}`);
+    ordres.push({quoi:'apparence',...(a.g+''!==b.g+''?{pieces:b.g}:{}),...(m?{motifs:b.t}:{}),couleurs:c,formes:o,taille:b.s});texte.push([$t`Apparence`,t.length?t:[$t`Nouvelle apparence`]])}
+  if(A.B!==B.B){ordres.push({quoi:'titre',id:B.B});texte.push([$t`Titre`,[nomTitre(titreDe(A.B))+' → '+nomTitre(titreDe(B.B))]])}
   const nomI=(S,k,i)=>nomDe(S.L.find(l=>l.k===k&&l.i===i)||{nom:'?'});
   if(A.cur!==B.cur){ordres.push({quoi:'vaisseauActuel',i:B.cur});texte.push([$t`Vaisseau actuel`,[nomI(A,'ship',A.cur)+' → '+nomI(B,'ship',B.cur)]])}
   if(A.tcur!==B.tcur){ordres.push({quoi:'outilActuel',i:B.tcur});texte.push([$t`Outil actuel`,[nomI(A,'tool',A.tcur)+' → '+nomI(B,'tool',B.tcur)]])}
