@@ -1,5 +1,21 @@
 # Nouveautés
 
+## 0.9.0
+
+- New corvette workshop: place, move, rotate, duplicate, paint and remove parts in 3D, without buying them. Dots show where a part attaches, and it can be mirrored on the other side.
+- You can also create a brand-new corvette, from the Ships page. It starts small and complete, and you build on from there.
+- The modules each part provides are installed or removed for you. The game only counts three parts per family, and one button puts the best ones first.
+- The editor checks the required parts and the assembly before saving.
+- Corvette colors in the 3D preview are closer to the game.
+
+En français :
+
+- Nouvel atelier de corvettes : pose, déplace, tourne, duplique, peins et retire les pièces en 3D, sans les acheter. Des points montrent où une pièce s'accroche, et elle peut être posée en face par symétrie.
+- Tu peux aussi créer une corvette toute neuve, depuis la page Vaisseaux. Elle démarre petite et complète, et tu continues à partir de là.
+- Les modules apportés par chaque pièce s'installent ou se retirent tout seuls. Le jeu ne compte que trois pièces par famille, et un bouton met les meilleures en premier.
+- L'éditeur vérifie les pièces obligatoires et l'assemblage avant d'enregistrer.
+- Les couleurs des corvettes dans l'aperçu 3D sont plus proches du jeu.
+
 ## 0.8.0
 
 - Corvettes now have a 3D preview: the whole ship, put together from the parts, positions and colors in your save. Drag to look around it.

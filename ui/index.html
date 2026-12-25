@@ -60,11 +60,16 @@
  <div class="bar"><input type="search" id="qr" placeholder="Chercher" aria-label="Chercher" autocomplete="off"><span id="rc_f"></span><label class="chk"><input type="checkbox" id="rcm"><span>Seulement ce qui manque</span></label><span id="rc_t"></span></div>
  <div id="rc_l"></div></section>
 <section id="p_apparence" hidden><div class="head"><h1>Apparence</h1><p>Ton personnage, comme au modificateur d’apparence.</p></div><div id="ap_c"></div></section>
+<section id="p_atelier" hidden><div class="head" id="att"></div>
+ <div class="atl"><aside><label for="atc">Pièces</label><select id="atc"></select><input type="search" id="atq" placeholder="Chercher" aria-label="Chercher une pièce" autocomplete="off"><div class="pcv" id="atk"></div></aside>
+  <section><div class="stage v3" id="atv"></div><div class="line"><label class="chk"><input type="checkbox" id="atsym"><span>Poser aussi en face, par symétrie</span></label><button class="btn" data-a="at_cadrer">Recentrer</button></div>
+  <p class="hint">Glisse pour tourner autour, clic droit pour te déplacer, molette pour approcher.</p></section>
+  <aside id="atd"></aside></div></section>
 <section id="p_copies" hidden><div class="head"><h1>Copies de sécurité</h1><p>Une copie est faite avant chaque enregistrement.</p></div><p class="hint" id="oucop"></p><div class="list" id="l_cop"></div><p class="hint">Le moteur de lecture et d’écriture vient de NMSE, par vectorcmdr, sous licence libre AGPL v3. Cet éditeur suit la même licence.</p></section>
 <section id="p_version" hidden><div class="head"><h1>Version et mises à jour</h1></div><div class="sbox" id="vers_c"></div><p class="hint">À l’ouverture, l’éditeur demande à GitHub s’il existe une version plus récente. Rien de ta partie n’est envoyé, et rien ne s’installe sans ton accord. Ta sauvegarde et tes copies de sécurité ne sont pas touchées.</p></section>
 </main>
 <div id="foot" hidden><span id="cnt"></span><button class="btn" data-a="annuler">Annuler</button><button class="btn go" data-a="revoir">Enregistrer</button></div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="msg" role="status" hidden></div>
-<script src="three.min.js"></script><script src="partie.js"></script><script src="placement.js"></script><script src="vue3d.js"></script><script src="app.js"></script>
+<script src="three.min.js"></script><script src="partie.js"></script><script src="placement.js"></script><script src="corvette.js"></script><script src="vue3d.js"></script><script src="app.js"></script>
 </body></html>

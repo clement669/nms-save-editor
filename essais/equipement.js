@@ -19,10 +19,12 @@ await p.evaluate(()=>recevoir('agrandie'));ok('bouton restaurer',await p.getAttr
 // tous les équipements
 const N=await p.locator('#nav [data-l]').count();let vus=0;
 for(let i=0;i<N;i++){const li=p.locator('#nav [data-l]').nth(i);await li.click();const nom=(await p.innerText('#titre h1')).trim(),nt=await p.locator('#tabs button').count();
+ // corvette : deux familles de modules portent le même nom, et certaines s'arrêtent au rang A
+ const corv=(await p.innerText('#tabs')).includes('Pièces');
  for(let j=0;j<nt;j++){await p.locator('#tabs button').nth(j).click();if(!await p.locator('[data-a=optimiser]').isVisible())continue;vus++;
   const av=await cases();if(!av.length)continue;await p.click('[data-a=optimiser]');if(!await p.locator('[data-a=revenir]').count()){console.log('  ',nom,'optimiser refusé :',await p.innerText('#msg'));continue}
   const ap=await cases(),note=await p.innerText('#alerte'),sansRang=l=>l.filter(x=>!/ [CBASX]$/.test(x)).sort()+'';
-  ok(`${nom} : optimiser garde les technologies (${av.length} → ${ap.length})`,sansRang(av)===sansRang(ap)&&Object.values(mods(ap)).every(n=>n<=3)&&!ap.some(x=>/ [CBA]$/.test(x)));console.log('  ',note.replace(/\n+/g,' | ').slice(0,420));if(vus===1||nom.includes('Bâton'))await shot('opt'+vus);
+  ok(`${nom} : optimiser garde les technologies (${av.length} → ${ap.length})`,sansRang(av)===sansRang(ap)&&(corv?ap.length===av.length:Object.values(mods(ap)).every(n=>n<=3)&&!ap.some(x=>/ [CBA]$/.test(x))));console.log('  ',note.replace(/\n+/g,' | ').slice(0,420));if(vus===1||nom.includes('Bâton'))await shot('opt'+vus);
   if(await p.locator('[data-a=conseiller]').count()){await p.click('[data-a=conseiller]');ok('   conseils ajoutés',(await cases()).length>ap.length)}
   await p.click('[data-a=revenir]');
   if(await p.locator('[data-a=overdrive]').count()){await p.click('[data-a=overdrive]');const o=await cases(),tech=l=>new Set(l.filter(x=>!/ [CBASX]$/.test(x)));console.log('  ',(await p.innerText('#alerte')).replace(/\n+/g,' | ').slice(0,420));

@@ -73,11 +73,11 @@ function inventaire(x,ou,nom,cats){
     const [id,num]=String(s.Id).replace(/^\^/,'').split('#');v.a[i]={id,num,de,q:s.Type?.InventoryType==='Technology'?null:s.Amount,max:s.MaxAmount,abime:s.DamageFactor>0||s.FullyInstalled===false}});
   return v;
 }
-/* Les pièces d'une corvette sont rangées dans une base à part, qui porte le numéro du vaisseau. */
+/* Les pièces d'une corvette sont rangées dans une base à part, qui porte le numéro du vaisseau. de = leur place dans cette base. */
 function lireCorvette(P,i){
   const b=(P.PersistentPlayerBases||[]).filter(b=>b.BaseType?.PersistentBaseTypes==='PlayerShipBase'&&+b.UserData===i);if(b.length!==1)return[];
   const ok=x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);
-  return(b[0].Objects||[]).filter(o=>ok(o.Position)&&ok(o.Up)&&ok(o.At)).map(o=>({id:String(o.ObjectID).replace('^',''),p:o.Position,u:o.Up,a:o.At,c:o.UserData>>>0}));
+  return(b[0].Objects||[]).map((o,de)=>({id:String(o.ObjectID).replace('^',''),de,p:o.Position,u:o.Up,a:o.At,c:o.UserData>>>0})).filter(o=>ok(o.p)&&ok(o.u)&&ok(o.a));
 }
 function lire(d){
   const P=(d.ActiveContext==='Season'?d.ExpeditionContext:d.BaseContext).PlayerStateData,L=[];
@@ -97,7 +97,7 @@ function lire(d){
   (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu($t`Véhicules`,'veh',i,v.Name||'',$t(VE[i]),v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory',$t`Soute`)])});
   const parties=new Set((P.FleetExpeditions||[]).flatMap(e=>e.AllFrigateIndices||[]));
   const E=(P.SquadronPilots||[]).map((p,i)=>({i,ouvert:!!P.SquadronUnlockedPilotSlots?.[i],la:!!(p.NPCResource?.Seed?.[0]&&p.ShipResource?.Seed?.[0]),race:raceDe(p.NPCResource?.Filename),type:genre(VAISSEAUX,p.ShipResource?.Filename||''),graineP:p.NPCResource?.Seed?.[1]||'',graineV:p.ShipResource?.Seed?.[1]||'',c:RANGS[p.PilotRank]||'C'}));
-  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),stats:lireStats(P),recu:lireRecompenses(P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},J:{},G:{},A:lireApparence(P),B:sansChapeau(P.BannerTitleId||''),E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i])}};
+  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),stats:lireStats(P),recu:lireRecompenses(P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},J:{},G:{},A:lireApparence(P),B:sansChapeau(P.BannerTitleId||''),E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i]),libresV:P.ShipOwnership.flatMap((s,i)=>s.Resource?.Seed?.[0]||!s.Inventory?[]:[i])}};
 }
 
 /* Monnaies et réputation. La réputation générale est rangée avec les statistiques du joueur ; une valeur absente vaut 0. */
@@ -191,6 +191,12 @@ function outilNeuf(i,nom,c,fam,look){
     inv:[{ou:`Multitools.${i}.Store`,nom:$t`Technologies`,t:true,cats:['Weapon'],w:10,h:6,g:'Default',a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}]};
   for(const [k,,b] of limites(l))l.st[k]=b??0;return l;
 }
+/* Une corvette toute neuve : le repère central, et rien d'autre. Statistiques d'une corvette prête à l'emploi trouvée dans les fichiers du jeu. */
+function corvetteNeuve(i,nom,c){
+  const v=(ou,nom,t,h,g)=>{const n=10*h;return{ou:`ShipOwnership.${i}.${ou}`,nom,t,cats:t?['Ship','AllShips','AllShipsExceptAlien','Corvette']:[],w:10,h,g,a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}};
+  return{sec:$t`Vaisseaux`,k:'ship',i,nom,sans:anonyme('Corvette'),sous:'Corvette',c,st:{SHIP_DAMAGE:12.69,SHIP_SHIELD:19.03,SHIP_HYPERDRIVE:5.54,SHIP_AGILE:10.24},fam:'',creation:true,mod:{graine:''},
+    inv:[v('Inventory_TechOnly',$t`Technologies`,true,6,'Default'),v('Inventory',$t`Soute`,false,12,'Ship')],corv:[{id:'U_PARAGON',de:0,p:[0,0,0],u:[0,1,0],a:[0,0,1],c:0}]};
+}
 /* Frégates. Les statistiques enregistrées comptent déjà l'effet des traits : changer un trait les change aussi. */
 const TYPEF={Combat:'Combat',Exploration:'Exploration',Mining:'Industrie',Diplomacy:'Commerce',Support:'Soutien',Pirate:'Pirate',Normandy:'Reconnaissance furtive',DeepSpace:'Organique unique',DeepSpaceCommon:'Organique',GhostShip:'Frégate maudite',Swarm:'Essaim'};
 const RACEF={Traders:'Gek',Warriors:'Vy’keen',Explorers:'Korvax'},STATF=['Combat','Exploration','Industrie','Commerce','Coût par distorsion'],nomF=f=>f.nom||`${$t`Frégate`} `+(f.i+1);
@@ -225,8 +231,8 @@ function changements(A,B,inf){
   const depuis=new Map(A.L.flatMap(l=>l.inv.map(v=>[v.ou,new Map(v.a.flatMap(s=>s?[[s.de,s]]:[]))]))),origine=(s,v)=>depuis.get(s.dou||v.ou).get(s.de);
   const partis=new Map;B.L.forEach(l=>l.inv.forEach(v=>v.a.forEach(s=>{if(s?.dou)partis.set(s.dou+'/'+s.de,v.ou)})));
   B.L.forEach(l=>{
-    const neuf=l.creation,o=neuf?outilNeuf(l.i,'',l.c,l.fam,l.look):avant.get(cleLieu(l)),t=[],c={};if(o===l)return;
-    if(neuf){ordres.push({quoi:'nouvelOutil',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st,apparence:envoi(l.look)});t.push($t`Nouvel outil ajouté à ta collection : ${$t(l.sous)}, classe ${l.c}`)}else{
+    const neuf=l.creation,o=neuf&&l.k==='ship'?corvetteNeuve(l.i,'',l.c):neuf?outilNeuf(l.i,'',l.c,l.fam,l.look):avant.get(cleLieu(l)),t=[],c={};if(o===l)return;
+    if(neuf&&l.k==='ship'){ordres.push({quoi:'nouvelleCorvette',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st});t.push($t`Nouvelle corvette ajoutée à tes vaisseaux, classe ${l.c}`)}else if(neuf){ordres.push({quoi:'nouvelOutil',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st,apparence:envoi(l.look)});t.push($t`Nouvel outil ajouté à ta collection : ${$t(l.sous)}, classe ${l.c}`)}else{
     if(l.nom!==o.nom){c.nom=l.nom;t.push($t`Nouveau nom, au lieu de « ${nomDe(o)} »`)}
     if(l.c!==o.c){c.classe=l.c;t.push($t`Classe ${o.c||'inconnue'} → ${l.c}`)}
     for(const k in l.st)if(l.st[k]!==o.st[k]){(c.stats??={})[k]=l.st[k];t.push(`${$t(STATS[k])} : ${nb1(o.st[k])} % → ${nb1(l.st[k])} %`)}
@@ -238,10 +244,16 @@ function changements(A,B,inf){
     if(l.k==='ship'&&l.look&&l.look.pieces+''!==(change?'':o.look.pieces+'')){c.pieces=l.look.pieces;t.push(l.look.pieces.length?`${$t`Nouvelle forme :`} `+lirePieces(COQUES[l.sous],l.look.pieces).map((j,k)=>obj(DON.pieces[COQUES[l.sous]][k][j])[0]).join(', '):$t`Pièces effacées, forme tirée du numéro`)}
     if(l.k!=='ship'&&l.look&&JSON.stringify(l.look)!==JSON.stringify(o.look)){c.apparence=envoi(l.look);t.push(l.sous!==o.sous?$t`Modèle ${$t(o.sous)} → ${$t(l.sous)}`:$t`Nouvelle apparence`)}
     if(Object.keys(c).length)ordres.push({quoi:{tool:'outil',ship:'vaisseau',cargo:'cargo',veh:'vehicule'}[l.k],...(l.k==='cargo'?{}:{i:l.i}),...c});}
+    if(l.corv&&JSON.stringify(l.corv)!==JSON.stringify(o.corv)){
+      const av=new Map(o.corv.map(x=>[x.de,x])),compte=q=>{const n=new Map;q.forEach(x=>{const k=obj(x.id)[0];n.set(k,(n.get(k)||0)+1)});return[...n].map(([k,x])=>k+(x>1?` × ${x}`:'')).join(', ')};
+      const plus=l.corv.filter(x=>x.de==null),garde=new Set(l.corv.map(x=>x.de)),moins=o.corv.filter(x=>!garde.has(x.de));let bouge=0,peint=0;
+      ordres.push({quoi:'corvette',i:l.i,pieces:l.corv.map(({de,id,p,u,a,c})=>{if(de==null)return{id,p,u,a,c};const x=av.get(de),r={de};if(p+''!==x.p+''||u+''!==x.u+''||a+''!==x.a+''){Object.assign(r,{p,u,a});bouge++}if(c!==x.c){r.c=c;peint++}return r})});
+      if(plus.length)t.push(`${$t`Pièces ajoutées :`} `+compte(plus));if(moins.length)t.push(`${$t`Pièces retirées :`} `+compte(moins));if(bouge)t.push($p(bouge,$q`pièce déplacée`,$q`pièces déplacées`));if(peint)t.push($p(peint,$q`pièce repeinte`,$q`pièces repeintes`));
+      if(!plus.length&&!moins.length&&!bouge&&!peint)t.push($t`Pièces des meilleurs modules mises en premier`)}
     l.inv.forEach((v,m)=>{const u=o.inv[m];if(v===u||JSON.stringify(v)===JSON.stringify(u))return;
       const xy=(i,w=v.w)=>[i%w,i/w|0],liste=f=>v.on.flatMap((_,i)=>f(i)?[xy(i)]:[]);
       ordres.push({quoi:'inventaire',ou:v.ou,...(v.w!==u.w||v.h!==u.h?{taille:[v.w,v.h]}:{}),ouvertes:liste(i=>v.on[i]),surcharges:liste(i=>v.sup[i]),
-        objets:v.a.flatMap((s,i)=>s?[s.de!=null?{de:s.de,...(s.dou?{dou:s.dou}:{}),en:xy(i),...(s.repare?{reparer:true}:{}),...(s.q!==origine(s,v).q?{q:s.q}:{})}:{id:s.id,en:xy(i),...(s.q!=null?{q:s.q}:{})}]:[])});
+        objets:v.a.flatMap((s,i)=>s?[s.de!=null?{de:s.de,...(s.dou?{dou:s.dou}:{}),en:xy(i),...(s.repare?{reparer:true}:{}),...(s.q!==origine(s,v).q?{q:s.q}:{})}:{id:s.id,en:xy(i),...(s.auto?{auto:true}:{}),...(s.q!=null?{q:s.q}:{})}]:[])});
       const p=l.inv.length>1?v.nom+' : ':'',av=new Map(u.a.flatMap((s,i)=>s?[[s.de,[s,xy(i,u.w)+'']]]:[])),plus=[],q=[],recus=new Map,envois=new Map,range=(M,k,s)=>M.has(k)?M.get(k).push(s):M.set(k,[s]);let bouge=0,rep=0;
       v.a.forEach((s,i)=>{if(!s)return;if(s.de==null)return plus.push(s);if(s.dou)return range(recus,s.dou,s);const [x,e]=av.get(s.de);av.delete(s.de);if(s.repare)rep++;if(xy(i)+''!==e)bouge++;if(x.q!==s.q)q.push(`${obj(s.id)[0]} ${nb(x.q)} → ${nb(s.q)}`)});
       const nommer=l=>{const m=new Map;l.forEach(s=>{const n=obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')+(s.q>1?' × '+nb(s.q):'');m.set(n,(m.get(n)||0)+1)});return[...m].map(([n,k])=>n+(k>1?` ${$t`(${k} fois)`}`:'')).join(', ')};

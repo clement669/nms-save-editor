@@ -17,7 +17,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il équipe à ta place.** Un clic choisit les technologies, leurs meilleurs modules et une bonne disposition, pour un vaisseau ou un multi-outil.
 - **Il améliore ce que tu as.** « Optimiser » garde tes technologies, passe leurs modules au meilleur rang et les replace. « Overdrive » installe tout ce qui peut l'être et met les statistiques au maximum.
 - **Il construit des vaisseaux et des multi-outils**, pièce par pièce, avec un aperçu 3D.
-- **Il montre ta corvette en 3D**, en entier, avec la liste de ses pièces.
+- **Il construit des corvettes en 3D.** Pose, déplace, tourne, peins et retire les pièces, sans rien acheter ni remplir ton inventaire. Pars de ta corvette ou d'une toute neuve : l'éditeur montre où chaque pièce s'accroche, et ses modules s'installent tout seuls.
 - **Il change les noms, les classes et les statistiques** de tes vaisseaux, de tes multi-outils et de ton cargo.
 - **Il gère toute ta flotte.** Frégates (type, statistiques, traits, réparations, nouvelles, uniques), pilotes de l'escadron, modèle et capitaine du cargo. Supprime les vaisseaux et les multi-outils dont tu ne veux plus.
 - **Il règle tes monnaies et ta réputation** : unités, nanites, vif-argent, et chaque peuple, chaque guilde et les hors-la-loi.
@@ -61,7 +61,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 - Les récompenses sont débloquées dans la partie que tu modifies, pas dans les autres.
 - Augmenter les étapes peut amener le jeu à débloquer les succès Steam correspondants, et c'est définitif.
 - Ton personnage n'est pas montré en 3D, et les réglages de difficulté ne sont pas encore dans l'éditeur. NMSE gère la difficulté.
-- Les pièces d'une corvette se regardent sans se modifier : ça se passe toujours à l'atelier du jeu.
+- Une corvette doit garder ses pièces obligatoires (cockpit, habitacle, accès, train d'atterrissage, réacteur, moteur et arme) et tenir d'un seul bloc. L'éditeur te dit ce qui manque avant d'enregistrer. Une corvette ne se supprime que dans le jeu.
 - La sauvegarde ne dit pas toujours à quoi ressemble un vaisseau : certains n'ont pas d'aperçu 3D tant que tu n'as pas indiqué leurs pièces à l'éditeur.
 - Il suit la langue de Windows. Tu peux en choisir une autre en bas du menu. Les traductions n'ont pas encore été relues par des personnes dont c'est la langue : les corrections sont les bienvenues.
 - L'outil est jeune. Si quelque chose te semble faux, [dis-le ici](https://github.com/clement669/nms-save-editor/issues).

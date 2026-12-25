@@ -82,6 +82,8 @@ public static class Partie
                     destinationsParties.Add(c.GetProperty("i").GetInt32()); break;
                 case "voyage": Voyage(d, P, c); break;
                 case "combat": P.Set("TimeLastSpaceBattle", 0); P.Set("WarpsLastSpaceBattle", 0); break;
+                case "nouvelleCorvette": NouvelleCorvette(P, c); break;
+                case "corvette": Corvette(P, c, catalogue); break;
                 case "vaisseauActuel":
                     int v = Indice(P.GetArray("ShipOwnership"), c);
                     if (!Occupe(P.GetArray("ShipOwnership")!.GetObject(v).GetObject("Resource"))) throw new Refus("Cet emplacement de vaisseau est vide.");
@@ -531,6 +533,95 @@ public static class Partie
     /* ---- Bases et voyages ---- */
     static JsonObject Destination(JsonObject P, JsonElement c) => P.GetArray("TeleportEndpoints")!.GetObject(Indice(P.GetArray("TeleportEndpoints"), c));
 
+    // NMSE: same fields as your CreatePlayerShipBase. The rest follows the ready-made corvettes found in the game's own files.
+    /// <summary>Crée une corvette sans pièce : un vaisseau vide et la base qui portera ses pièces. L'ordre « corvette » les pose ensuite.</summary>
+    static void NouvelleCorvette(JsonObject P, JsonElement c)
+    {
+        int n = Indice(P.GetArray("ShipOwnership"), c); var s = P.GetArray("ShipOwnership")!.GetObject(n);
+        var r = s.GetObject("Resource"); var bases = P.GetArray("PersistentPlayerBases");
+        if (Occupe(r)) throw new Refus("Cet emplacement de vaisseau est déjà pris.");
+        if (r?.GetArray("Seed") is not { Length: 2 } graine || bases == null) throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
+        long date = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        r.Set("Filename", "MODELS/COMMON/SPACECRAFT/BIGGS/BIGGS.SCENE.MBIN"); graine.Set(0, true); graine.Set(1, "0x" + date.ToString("X"));
+        s.Set("Name", ""); EffacerPersonnalisation(P, n);
+        if (P.GetArray("ShipUsesLegacyColours") is { } anciennes && n < anciennes.Length) anciennes.Set(n, false);
+        foreach (var (nom, groupe, w, h, ouvertes) in new[] { ("Inventory", "Ship", 10, 12, 120), ("Inventory_TechOnly", "Default", 10, 6, 60), ("Inventory_Cargo", "ShipCargo", 8, 5, 0) })
+        {
+            var v = s.GetObject(nom) ?? throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
+            Vider(v); v.Set("Width", w); v.Set("Height", h); v.Set("Version", 1); v.GetObject("StackSizeGroup")!.Set("InventoryStackSizeGroup", groupe);
+            for (int i = 0; i < ouvertes; i++) { var q = new JsonObject(); q.Add("X", i % w); q.Add("Y", i / w); v.GetArray("ValidSlotIndices")!.Add(q); }
+            foreach (var k in new[] { "SHIP_DAMAGE", "SHIP_SHIELD", "SHIP_HYPERDRIVE", "SHIP_AGILE" }) { var t = new JsonObject(); t.Add("BaseStatID", "^" + k); t.Add("Value", 0.0); v.GetArray("BaseStatValues")!.Add(t); }
+        }
+        // Une base restée d'une ancienne corvette à cet emplacement laisserait deux jeux de pièces pour le même vaisseau.
+        for (int i = bases.Length - 1; i >= 0; i--) if (bases.GetObject(i) is { } x && x.GetObject("BaseType")?.GetString("PersistentBaseTypes") == "PlayerShipBase" && x.GetLong("UserData") == n) bases.RemoveAt(i);
+        bases.Add(BaseCorvette(P, n, date));
+        Nom(s, c); Classe(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"), s.GetObject("Inventory_Cargo")); Stats(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"));
+    }
+
+    static JsonObject BaseCorvette(JsonObject P, int n, long date)
+    {
+        static JsonObject O(params (string, object?)[] l) { var o = new JsonObject(); foreach (var (k, v) in l) o.Add(k, v); return o; }
+        static JsonArray V(double x, double y, double z) { var a = new JsonArray(); a.Add(x); a.Add(y); a.Add(z); return a; }
+        // Le propriétaire est recopié d'une base du joueur, quand il en a une.
+        var bases = P.GetArray("PersistentPlayerBases")!; JsonObject? moi = null;
+        for (int i = 0; i < bases.Length && moi == null; i++) if (bases.GetObject(i).GetObject("BaseType")?.GetString("PersistentBaseTypes") is "HomePlanetBase" or "FreighterBase" or "PlayerShipBase") moi = bases.GetObject(i).GetObject("Owner")?.DeepClone();
+        moi ??= O(("LID", ""), ("UID", ""), ("USN", ""), ("PTK", ""), ("TS", 0));
+        var u = P.GetObject("UniverseAddress"); var g = u?.GetObject("GalacticAddress");
+        var pieces = new JsonArray();
+        pieces.Add(O(("Timestamp", date), ("ObjectID", "^U_PARAGON"), ("UserData", 4294967296000000L), ("Position", V(0, 0, 0)), ("Up", V(0, 1, 0)), ("At", V(0, 0, 1))));
+        return O(("BaseVersion", 8), ("OriginalBaseVersion", 8), ("GalacticAddress", g == null ? 0L : Adresse(u!, g)), ("Position", V(0, 0, 0)), ("Forward", V(0, 0, 1)), ("UserData", n), ("LastUpdateTimestamp", date),
+            ("Objects", pieces), ("RID", ""), ("Owner", moi), ("Name", "Default"), ("BaseType", O(("PersistentBaseTypes", "PlayerShipBase"))), ("LastEditedById", ""), ("LastEditedByUsername", ""), ("ScreenshotAt", V(0, 0, 0)), ("ScreenshotPos", V(0, 0, 0)),
+            ("GameMode", O(("PresetGameMode", "Normal"))), ("Difficulty", O(("DifficultyPreset", O(("DifficultyPresetType", "Normal"))), ("PersistentBaseDifficultyFlags", 0))), ("PlatformToken", ""), ("IsReported", false), ("IsFeatured", false), ("AutoPowerSetting", O(("BaseAutoPowerSetting", "UseDefault"))));
+    }
+
+    /// <summary>L'adresse d'un lieu en un seul nombre, comme le jeu l'écrit dans les bases.</summary>
+    static long Adresse(JsonObject u, JsonObject g) => (long)(g.GetInt("PlanetIndex") & 0xF) << 52 | (long)(g.GetInt("SolarSystemIndex") & 0xFFF) << 40 | (long)(u.GetInt("RealityIndex") & 0xFF) << 32
+        | (long)(g.GetInt("VoxelY") & 0xFF) << 24 | (long)(g.GetInt("VoxelZ") & 0xFFF) << 12 | (long)(g.GetInt("VoxelX") & 0xFFF);
+
+    // NMSE: a corvette is a ship plus a PlayerShipBase whose UserData is the ship's index; its parts are that base's Objects.
+    // The interface sends the whole list: "de" points at an existing part (kept with all its data), the others are new.
+    /// <summary>Remplace les pièces d'une corvette. L'ordre compte : le jeu installe les modules des trois premières pièces de chaque famille.</summary>
+    static void Corvette(JsonObject P, JsonElement c, IReadOnlyDictionary<string, Objet> catalogue)
+    {
+        int n = Indice(P.GetArray("ShipOwnership"), c);
+        var r = P.GetArray("ShipOwnership")!.GetObject(n).GetObject("Resource");
+        if (!Occupe(r) || !(r!.GetString("Filename") ?? "").Contains("BIGGS", StringComparison.OrdinalIgnoreCase)) throw new Refus("Ce vaisseau n'est pas une corvette.");
+        var bases = P.GetArray("PersistentPlayerBases"); var b = new List<JsonObject>();
+        for (int i = 0; i < (bases?.Length ?? 0); i++) if (bases!.GetObject(i) is { } x && x.GetObject("BaseType")?.GetString("PersistentBaseTypes") == "PlayerShipBase" && x.GetLong("UserData") == n) b.Add(x);
+        if (b.Count != 1 || b[0].GetArray("Objects") is not { } avant) throw new Refus("Les pièces de cette corvette n'ont pas été retrouvées.");
+        var liste = c.GetProperty("pieces"); if (liste.GetArrayLength() is 0 or > 600) throw new Refus("Cette corvette a trop, ou trop peu, de pièces.");
+        long date = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); var pris = new HashSet<int>(); var apres = new List<JsonObject>();
+        JsonArray Trois(JsonElement e, string k, double max)
+        {
+            var t = new JsonArray(); if (e.GetProperty(k).GetArrayLength() != 3) throw new Refus("Une pièce est mal placée.");
+            foreach (var v in e.GetProperty(k).EnumerateArray()) { double d = v.GetDouble(); if (!double.IsFinite(d) || Math.Abs(d) > max) throw new Refus("Une pièce est mal placée."); t.Add(d); }
+            return t;
+        }
+        void Placer(JsonObject o, JsonElement e) { o.Set("Position", Trois(e, "p", 200)); o.Set("Up", Trois(e, "u", 1.01)); o.Set("At", Trois(e, "a", 1.01)); o.Set("Timestamp", date); }
+        // Teinte dans l'octet du bas, finition dans les bits 24 et 25.
+        long Teinte(JsonElement e) { long v = e.GetProperty("c").GetInt64(); return (v & 0xFF) is >= 99 and <= 114 && v >> 24 is >= 0 and <= 3 && (v & 0xFFFF00) == 0 ? v : throw new Refus("Couleur inconnue."); }
+        foreach (var e in liste.EnumerateArray())
+            if (e.TryGetProperty("de", out var de))
+            {
+                int k = de.GetInt32(); if (k < 0 || k >= avant.Length || !pris.Add(k)) throw new Refus("Une pièce est utilisée deux fois.");
+                var o = avant.GetObject(k);
+                if (e.TryGetProperty("p", out _)) Placer(o, e);
+                if (e.TryGetProperty("c", out _)) o.Set("UserData", Teinte(e));
+                apres.Add(o);
+            }
+            else
+            {
+                string id = e.GetProperty("id").GetString() ?? "";
+                if (!id.StartsWith("B_") || !catalogue.ContainsKey(id)) throw new Refus("Pièce inconnue : " + id);
+                var o = new JsonObject(); o.Add("Timestamp", date); o.Add("ObjectID", "^" + id); o.Add("UserData", Teinte(e)); o.Add("Position", null); o.Add("Up", null); o.Add("At", null);
+                Placer(o, e); apres.Add(o);
+            }
+        for (int i = 0; i < avant.Length; i++) if (!pris.Contains(i) && avant.GetObject(i).GetString("ObjectID") == "^U_PARAGON") throw new Refus("Le repère central d'une corvette ne se retire pas.");
+        if (!apres.Any(o => o.GetString("ObjectID")!.StartsWith("^B_COK_"))) throw new Refus("Il faut un cockpit.");
+        avant.Clear(); foreach (var o in apres) avant.Add(o);
+        b[0].Set("LastUpdateTimestamp", date);
+    }
+
     static void Base(JsonObject P, JsonElement c)
     {
         var l = P.GetArray("PersistentPlayerBases"); var b = l!.GetObject(Indice(l, c));
@@ -544,9 +635,7 @@ public static class Partie
         {
             var x = t!.GetObject(i); if (x.GetString("TeleporterType") != "Base" || x.GetString("Name") != avant) continue;
             var u = x.GetObject("UniverseAddress"); var g = u?.GetObject("GalacticAddress"); if (g == null) continue;
-            long lui = (long)(g.GetInt("PlanetIndex") & 0xF) << 52 | (long)(g.GetInt("SolarSystemIndex") & 0xFFF) << 40 | (long)(u!.GetInt("RealityIndex") & 0xFF) << 32
-                | (long)(g.GetInt("VoxelY") & 0xFF) << 24 | (long)(g.GetInt("VoxelZ") & 0xFFF) << 12 | (long)(g.GetInt("VoxelX") & 0xFFF);
-            if (lui == ad) x.Set("Name", b.GetString("Name")!);
+            if (Adresse(u!, g) == ad) x.Set("Name", b.GetString("Name")!);
         }
     }
 
@@ -835,7 +924,7 @@ public static class Partie
         // game-derived code not to be reused, so I left it alone.
         // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets.
         s.Add("Id", "^" + id + (x.Numero ? "#" + Random.Shared.Next(100000).ToString("D5") : ""));
-        s.Add("Amount", n); s.Add("MaxAmount", max); s.Add("DamageFactor", 0.0); s.Add("FullyInstalled", true); s.Add("AddedAutomatically", false); s.Add("Index", index);
+        s.Add("Amount", n); s.Add("MaxAmount", max); s.Add("DamageFactor", 0.0); s.Add("FullyInstalled", true); s.Add("AddedAutomatically", e.TryGetProperty("auto", out var a) && a.GetBoolean()); s.Add("Index", index);
         return s;
     }
 
