@@ -1,5 +1,13 @@
 # Nouveautés
 
+## 0.7.1
+
+- Corvettes: the "more than three modules of the same family" warning no longer shows up by mistake. Cargo and flight control systems were counted with the engines and the cannons.
+
+En français :
+
+- Corvettes : l'avertissement « Plus de trois modules d'une même famille » n'apparaît plus à tort. Les systèmes de soute et de vol étaient comptés avec les moteurs et les canons.
+
 ## 0.7.0
 
 - New Journey milestones page: change your milestones, missions, discoveries and every other counter the game keeps, and see the rank each one gives you. The game may unlock the matching Steam achievements, and those can't be undone.

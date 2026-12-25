@@ -119,7 +119,8 @@ function dHero(l){
 function dGrille(){
   const l=L(),v=plan?.v||I(),a=listeA(),T=v.t,n=a.length,NB=voisins(v.w,n);
   const deux=l.k==='ship'&&T&&!plan&&DECOL.every(k=>a.some(s=>s?.id===k)),nx=new Set;
-  if(T&&!plan){const c={};a.forEach((s,i)=>{if(s&&obj(s.id)[2]&&famille(s.id)){const g=famille(s.id);(c[g]??=[]).push(i)}});Object.values(c).filter(x=>x.length>3).flat().forEach(i=>nx.add(i))}
+  // Soute, vol, navigation et défense d'une corvette ne comptent pas parmi les trois modules d'une famille.
+  if(T&&!plan){const c={};a.forEach((s,i)=>{if(s&&obj(s.id)[2]&&obj(s.id)[6]!=='Corvette'&&famille(s.id)){const g=famille(s.id);(c[g]??=[]).push(i)}});Object.values(c).filter(x=>x.length>3).flat().forEach(i=>nx.add(i))}
   $('alerte').innerHTML=v.fige?`<div class="alert"><p><b>${$t`Inventaire en lecture seule.`}</b> ${$t`Il a une forme que l’éditeur ne sait pas encore réécrire sans risque.`}</p></div>`
     :plan?`<div class="alert"><p><b>${$t`Aperçu.`}</b> ${$t`${$p(a.filter(Boolean).length,$q`case occupée`,$q`cases occupées`)}, au lieu de ${I().a.filter(Boolean).length}. ${esc(plan.note)}`}</p><button class="btn go" data-a="appliquer">${$t`Appliquer`}</button><button class="btn" data-a="revenir">${$t`Revenir`}</button>${plan.idees?.length?`<p class="idees"><b>${$t`Améliorations possibles :`}</b> ${esc(compter(plan.idees))}.</p><button class="btn" data-a="conseiller">${$t`Ajouter aussi ${plan.idees.length>1?$t`ces ${plan.idees.length} améliorations`:$t`cette amélioration`}`}</button>`:''}</div>`
     :deux?`<div class="alert"><p><b>${$t`Ce vaisseau risque de ne plus décoller.`}</b> ${$t`Deux systèmes de décollage sont installés en même temps.`}</p><button class="btn" data-a="decol">${$t`Retirer le système avancé`}</button></div>`
