@@ -14,7 +14,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 
 **Compatible avec la dernière version de No Man's Sky** (7.16, *Holiday Expeditions 2026*), sur Steam.
 
-*Version d'essai. Disponible en français, anglais, allemand, espagnol, portugais, italien, néerlandais, polonais, russe, japonais, coréen et chinois.*
+*Disponible en français, anglais, allemand, espagnol, portugais, italien, néerlandais, polonais, russe, japonais, coréen et chinois.*
 
 ## Ce qu'il fait
 
@@ -35,6 +35,8 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet, ou tout un groupe, de l'un à l'autre.
 - **Il range tes inventaires.** Les tris du jeu, et d'autres : rareté, quantité, utilité. Les piles d'un même objet sont réunies.
 - **Il propose des noms** pour tes vaisseaux, multi-outils, frégates et ton cargo, avec les mots du jeu.
+- **Il copie un équipement** d'un vaisseau ou d'un multi-outil à un autre, avec les mêmes bonus.
+- **Il t'offre un accueil à ton goût.** Épingle les pages, les vaisseaux et les actions dont tu te sers le plus, avec tes icônes et tes couleurs, et reçois quelques conseils sur ta partie.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
 - **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.
 - **Il permet de revenir en arrière.** Chaque enregistrement est précédé d'une copie, que tu peux restaurer depuis la page Copies de sécurité : le bouton rond avec un bouclier, en haut, à côté du choix de la sauvegarde.

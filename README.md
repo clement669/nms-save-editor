@@ -14,7 +14,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 
 **Compatible with the latest version of No Man's Sky** (7.16, *Holiday Expeditions 2026*), on Steam.
 
-*Early version. Available in English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese.*
+*Available in English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese.*
 
 ## What it does
 
@@ -35,6 +35,8 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Finds your items.** Search every inventory at once, then drag one item, or a whole selection, from one to another.
 - **Tidies your inventories.** The game's sorts and more: rarity, quantity, use. Stacks of the same item are merged.
 - **Suggests names** for your ships, multi-tools, frigates and freighter, using the game's own words.
+- **Copies equipment** from one ship or multi-tool to another, with the same bonuses.
+- **Gives you a home page of your own.** Pin the pages, ships and actions you use most, with your icons and colors, and get a few tips about your save.
 - **Opens and supercharges slots**, one at a time or all together.
 - **Opens your latest save by itself**, and lets you switch to another.
 - **Lets you go back.** Every save is backed up first, and you can restore it from the backups page: the round shield button at the top, next to the save selector.
