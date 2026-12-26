@@ -80,7 +80,7 @@ const view3d=(()=>{
  function ecoute(){
   const c=R.domElement;let d=null,part;c.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY];part=[...d,e.button===2||e.shiftKey];auto=false;c.setPointerCapture(e.pointerId)});c.addEventListener('contextmenu',e=>at&&e.preventDefault());
   c.addEventListener('pointermove',e=>{if(!d)return at?.survol(e.offsetX,e.offsetY);if(at){if(Math.hypot(e.clientX-part[0],e.clientY-part[1])<4&&!part[3])return;part[3]=true;if(part[2]){glisser(e.clientX-d[0],e.clientY-d[1]);d=[e.clientX,e.clientY];return paint()}}yaw-=(e.clientX-d[0])*.01;pitch=Math.max(-.5,Math.min(1.3,pitch+(e.clientY-d[1])*.008));d=[e.clientX,e.clientY];paint()});
-  c.addEventListener('pointerup',e=>{const clic=at&&d&&!part[3]&&e.button===0;d=null;if(clic)at.clic(e.offsetX,e.offsetY,part[2])});c.addEventListener('pointerleave',()=>at?.survol(-1,-1));c.addEventListener('pointercancel',()=>d=null);
+  c.addEventListener('pointerup',e=>{const clic=at&&d&&!part[3]&&e.button===0,droit=at&&d&&!part[3]&&e.button===2;d=null;if(droit)at.clicDroit?.(e.offsetX,e.offsetY);if(clic)at.clic(e.offsetX,e.offsetY,part[2])});c.addEventListener('pointerleave',()=>at?.survol(-1,-1));c.addEventListener('pointercancel',()=>d=null);
   c.addEventListener('wheel',e=>{if(!host.classList.contains('stage'))return;e.preventDefault();dist=Math.max(at?.12:.55,Math.min(1.8,dist*(1+Math.sign(e.deltaY)*.08)));paint()},{passive:false});
   let last=0;const loop=t=>{requestAnimationFrame(loop);if(auto&&host&&host.offsetParent&&t-last>30){yaw+=Math.min(60,t-last)*.00025;last=t;paint()}};requestAnimationFrame(loop);new ResizeObserver(()=>host&&paint()).observe(document.body)}
  function paint(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;
@@ -100,31 +100,40 @@ const view3d=(()=>{
   const dessin=document.createElement('canvas');dessin.width=dessin.height=32;{const x=dessin.getContext('2d');x.fillStyle='#fff';x.beginPath();x.arc(16,16,14,0,7);x.fill()}const rond=new THREE.CanvasTexture(dessin);
   /* Vue intérieure : seul l'étage choisi reste, coupé sous le plafond. Les parois tournées vers nous s'effacent, et les meubles
      qui s'y adossent deviennent transparents. L'extérieur disparaît. */
-  let etage=null,avant=null;const HAUT=2.45,BAS=-.2,voile=teinter(0xbfe6ee,.16),plans=[new THREE.Plane(new THREE.Vector3(0,-1,0),0),new THREE.Plane(new THREE.Vector3(0,1,0),0)];
+  let etage=null,avant=null;const trait=new THREE.LineBasicMaterial({color:0x9fe6ea,transparent:true,opacity:.2,depthWrite:false}),aretes=g=>g.userData.aretes??=new THREE.EdgesGeometry(g,28);
+  const HAUT=2.45,BAS=-.2,voile=teinter(0xbfe6ee,.16),plans=[new THREE.Plane(new THREE.Vector3(0,-1,0),0),new THREE.Plane(new THREE.Vector3(0,1,0),0)];
   const regard=new THREE.Vector3,niveau=()=>ship.position.y+etage;
   function effacer(){for(const n of ['corps','choix','faute'])for(const o of G[n]?.children||[]){const d=o.userData,s=etage===null?'':suivi.sorte(d.x),e=o.matrix.elements,m=d.mur||s==='meuble'&&!d.sol&&[e[8],e[9],e[10]];
      // à nous de face : l'intérieur de la paroi regarde du côté opposé à la caméra
      const dos=!!s&&!!m&&m[0]*regard.x+m[2]*regard.z<-.2;o.visible=!s||s!=='dehors'&&Math.abs(d.x.p[1]-etage)<.5&&!(dos&&s!=='meuble');
      if(n==='corps'){d.mat??=o.material;d.voile=dos&&s==='meuble';o.material=d.voile?voile:d.mat}}}
   suivi.dedans=()=>etage!==null;suivi.avant=()=>{regard.copy(cam.position).normalize();effacer();if(G.points)G.points.material.depthTest=etage===null;if(etage===null)return[];plans[0].constant=niveau()+HAUT;plans[1].constant=-niveau()-BAS;return plans};
+  /* De l'intérieur, ce qui est dehors à cet étage reste visible en fil de fer : on sait ce qu'il y a derrière une paroi. */
+  function fils(){let g=null;if(etage!==null){g=new THREE.Group;const b=new THREE.Box3;for(const o of G.corps.children){if(suivi.sorte(o.userData.x)!=='dehors')continue;o.geometry.boundingBox||o.geometry.computeBoundingBox();b.copy(o.geometry.boundingBox).applyMatrix4(o.matrix);
+    if(b.min.y>etage+HAUT||b.max.y<etage+BAS)continue;const l=new THREE.LineSegments(aretes(o.geometry),trait);l.matrixAutoUpdate=false;l.matrix.copy(o.matrix);g.add(l)}}mettre('fils',g)}
   const montres=()=>etage===null?G.corps.children:G.corps.children.filter(o=>suivi.sorte(o.userData.x)==='piece'&&Math.abs(o.userData.x.p[1]-etage)<.5);
   const mettre=(n,g)=>{if(G[n]){ship.remove(G[n]);if(G[n].isPoints)G[n].geometry.dispose()}G[n]=g;if(g)ship.add(g)};
   const rayon=new THREE.Raycaster,v=new THREE.Vector3,ecran=p=>{v.set(...p).add(ship.position).project(cam);return[(v.x+1)*host.clientWidth/2,(1-v.y)*host.clientHeight/2,v.z]};
   const A={
    /* pieces = toute la corvette, choix et fautes = rangs à mettre en couleur */
-   montrer(P,choix=[],fautes=[]){mettre('corps',assembler(P));const C=new Set(choix),F=new Set(fautes);
+   montrer(P,choix=[],fautes=[]){mettre('corps',assembler(P));fils();const C=new Set(choix),F=new Set(fautes);
     for(const [n,S,m] of [['choix',C,M.choix],['faute',F,M.faute]]){const g=new THREE.Group;if(S.size)for(const o of G.corps.children)if(S.has(o.userData.i)){const q=new THREE.Mesh(o.geometry,m);q.matrixAutoUpdate=false;q.matrix.copy(o.matrix);q.userData=o.userData;g.add(q)}mettre(n,g)}},
    /* La pièce à poser se dessine avec ses voisines en tête : une arme bascule contre la paroi avant même d'être posée. */
    fantome(P,reste=[]){mettre('pose',P&&assembler([...reste,...P],M.pose,reste.length))},
    points(l){if(!l?.length)return mettre('points',null);const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(l.flat()),3));mettre('points',new THREE.Points(g,new THREE.PointsMaterial({map:rond,alphaTest:.4,color:0x7ff5df,size:14,sizeAttenuation:false,transparent:true,opacity:.95})))},
    /* y = le sol de l'étage à montrer de l'intérieur, ou null pour la vue d'ensemble. */
-   interieur(y){if(y===etage)return;if(etage===null){avant=[pitch,dist,rad,ship.position.clone()];pitch=Math.max(pitch,.95);etage=y;A.cadrer()}else if(y===null){etage=null;if(avant){[pitch,dist,rad]=avant;ship.position.copy(avant[3])}avant=null}else{etage=y;A.cadrer()}},
+   interieur(y){if(y===etage)return;const e0=etage;A.changer(y);if(etage!==e0)fils()},
+   changer(y){if(etage===null){avant=[pitch,dist,rad,ship.position.clone()];pitch=Math.max(pitch,.95);etage=y;A.cadrer()}else if(y===null){etage=null;if(avant){[pitch,dist,rad]=avant;ship.position.copy(avant[3])}avant=null}else{etage=y;A.cadrer()}},
    cadrer(){const l=montres(),b=etendue(l);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3);ship.position.set(-c.x,-c.y,-c.z);rad=b.getSize(new THREE.Vector3).length()/2;dist=1;
     /* Toute la corvette à l'écran, centrée : on mesure ce que l'on voit, puis on corrige. */
     const [zg,zb,zd]=suivi.zone?.()||[0,0,0],W=host.clientWidth,H=host.clientHeight,tx=(zg-zd)/W,ty=zb/H,fx=(W-zg-zd)/W,fy=(H-zb)/H;
     for(let n=0;n<5;n++){paint();ship.updateMatrixWorld(true);const e=[9,9,-9,-9];
      for(const o of l){const q=o.geometry.boundingBox;for(let k=0;k<8;k++){v.set((k&1?q.max:q.min).x,(k&2?q.max:q.min).y,(k&4?q.max:q.min).z).applyMatrix4(o.matrixWorld).project(cam);e[0]=Math.min(e[0],v.x);e[1]=Math.min(e[1],v.y);e[2]=Math.max(e[2],v.x);e[3]=Math.max(e[3],v.y)}}
      glisser((tx-(e[0]+e[2])/2)/2*W,-(ty-(e[1]+e[3])/2)/2*H);dist=Math.max(.12,Math.min(1.8,dist*Math.max((e[2]-e[0])/fx,(e[3]-e[1])/fy)/1.84))}},
+   /* Ce qui bouche la vue d'une fenêtre : le rang de la pièce la plus gênante, ou -1. On lance des rayons vers l'extérieur, sur huit mètres. */
+   bouche(x,hote){ship.updateMatrixWorld(true);const o=new THREE.Vector3(...x.p).add(ship.position),d=new THREE.Vector3(...x.a).negate(),c=new THREE.Vector3(0,1,0).cross(d),n={};let t=0;const l=G.corps.children.filter(m=>m.userData.i!==hote&&suivi.sorte(m.userData.x)!=='meuble');rayon.far=8;
+    for(const k of[-1,-.5,0,.5,1])for(const h of[.9,1.5,2.1]){rayon.set(v.copy(o).addScaledVector(c,k).addScaledVector(d,.2).setY(o.y+h),d);const r=rayon.intersectObjects(l,false)[0];if(r){t++;const i=r.object.userData.i;n[i]=(n[i]||0)+1}}
+    rayon.far=Infinity;return t>=6?+Object.keys(n).sort((a,b)=>n[b]-n[a])[0]:-1},
    /* La pièce sous la souris, ou -1. */
    sous(x,y){scene.updateMatrixWorld();rayon.setFromCamera({x:x/host.clientWidth*2-1,y:1-y/host.clientHeight*2},cam);const l=rayon.intersectObjects(G.corps.children.filter(o=>o.visible),false).filter(h=>etage===null||h.point.y<niveau()+HAUT&&h.point.y>niveau()+BAS);return(l.find(h=>!h.object.userData.voile)||l[0])?.object.userData.i??-1},
    ecran,peindre:()=>host===box&&paint(),pret:()=>host===box&&at===suivi,tourner(y,p){yaw=y;pitch=p}};
