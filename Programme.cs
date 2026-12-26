@@ -7,7 +7,7 @@ using NMSE.Data;
 using NMSE.IO;
 using NMSE.Models;
 
-MiseAJour.Reprendre();
+MiseAJour.Reprendre(); Liaison.Noter();
 
 // --- Préparation -------------------------------------------------------------
 string? Option(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
@@ -187,6 +187,7 @@ app.MapGet("/api/version", async () =>
     var m = await MiseAJour.Chercher();
     return Json($"{{\"actuelle\":\"{MiseAJour.Version}\",\"derniere\":\"{m.Version}\",\"nouvelle\":{(m.Nouvelle ? "true" : "false")},\"taille\":{m.Taille},\"notes\":{Texte(m.Notes)}}}");
 });
+app.MapPost("/api/outil-mods", () => { lock (verrou) return Json("{\"etat\":\"" + Liaison.Ouvrir() + "\"}"); });
 app.MapGet("/api/ici", () => Json($"{{\"actuelle\":\"{MiseAJour.Version}\"}}"));
 app.MapPost("/api/version", async (HttpContext x) =>
 {

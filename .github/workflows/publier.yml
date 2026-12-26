@@ -3,6 +3,7 @@ name: Publier
 on:
   push:
     branches: [main, 'essai/**']
+  pull_request:
 permissions:
   contents: write
 jobs:

@@ -76,7 +76,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 
 ## You may also like
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu)**, my other No Man's Sky tool: a settings menu for your mods. Change a value, flip a switch, save, play.
+**[Startuner](https://github.com/clement669/nms-mod-config-menu)** (first called NMS Mod Config Menu), my other No Man's Sky tool: a settings menu for your mods. Change a value, flip a switch, save, play. The "Startuner" button in the left menu opens it directly, and it has the same button to come back here.
 
 ## Thank you, NMSE
 

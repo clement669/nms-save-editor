@@ -169,7 +169,8 @@ function dMenu(){
     +GROUPES().map(g=>{const M=S.L.map((l,i)=>[l,i]).filter(([l])=>g.l(l)),sous=[...M.map(([l,i])=>boutonLieu(l,i)),...(g.plus||[]).map(x=>b(...x))];if(!sous.length)return'';
       const co=g.k==='coffres',o=!co&&grpOuv===g.k,actif=ici===g.k&&(co||!o),
         pt=g.p.some(p=>touches.has(p))||!o&&(M.some(([l])=>touches.has(cleLieu(l)))||(g.plus||[]).some(x=>touches.has(x[0])));
-      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${point(pt)}${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('')+liensBas();
+      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${point(pt)}${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('')
+    +`<button class="outm" data-a="outilMods" title="${$t`Ouvre Startuner, l’outil de réglage des mods, ou le ramène devant s’il est déjà ouvert.`}">${ico('lien')}<span>Startuner<small>${$t`Réglages des mods`}</small></span></button>`+liensBas();
   $('nav').scrollTop=y;
   dEntete();
 }
@@ -702,9 +703,15 @@ async function dApropos(){
     <div class="sbox"><h2>${$t`Merci à NMSE`}</h2><p>${$t`Lire et écrire correctement les sauvegardes de No Man’s Sky, c’est le plus difficile, et ce travail est celui de vectorcmdr. Un immense merci pour l’avoir fait, et pour l’avoir partagé.`}</p>
      <div class="liens">${lien(GH+'vectorcmdr/NMSE','NMSE (No Man’s Save Editor)')}${lien(GH+'vectorcmdr',$t`Profil GitHub de vectorcmdr`)}</div></div>
     <div class="sbox"><h2>${$t`Liens utiles`}</h2><div class="liens">${lien(DEPOT+'/issues',$t`Signaler un problème`)}${lien(DEPOT+'/blob/main/'+lisez,$t`Mode d’emploi`)}${lien(DEPOT+'/releases/latest',$t`Dernière version`)}${lien(DEPOT,$t`Code source`)}${lien(DEPOT+'/blob/main/LICENSE',$t`Licence AGPL v3`)}</div>
-     <h3>${$t`Mon autre outil`}</h3><div class="liens">${lien(AUTRE+'/releases/latest','NMS Mod Config Menu',$t`Un menu de réglages pour tes mods.`)}</div></div>
+     <h3>${$t`Mon autre outil`}</h3><div class="liens">${lien(AUTRE+'/releases/latest','Startuner',$t`Un menu de réglages pour tes mods.`)}</div></div>
     <div class="sbox"><h2>${$t`Mentions`}</h2><p>${$t`Projet non officiel, sans lien avec Hello Games. No Man’s Sky, ses icônes et ses modèles appartiennent à Hello Games.`}</p>
      <p>${$t`© 2026 Clément Gagnot. L’éditeur est sous licence AGPL v3, comme NMSE.`}</p><p>${$t`Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.`} ${$t`Icônes : Tabler Icons, sous licence MIT.`}</p></div>`;
+}
+/* L'outil de réglage des mods : ouvert ou ramené devant. S'il est introuvable, on propose sa page. */
+async function outilMods(){
+  let e;try{e=(await api('outil-mods',{})).etat}catch(x){return dire(x.message)}
+  if(e==='lance')dire($t`Startuner s’ouvre.`);
+  if(e==='absent')dialogue($t`Régler tes mods`,`<p>${$t`Startuner change les réglages de tes mods sans que tu aies à ouvrir leurs fichiers. Il est gratuit, mais introuvable sur ce PC.`}</p><p>${$t`Tu l’as déjà ? Mets-le à jour et ouvre-le une fois : ce bouton l’ouvrira ensuite directement.`}</p>`,`<button class="btn" data-a="fermer">${$t`Fermer`}</button><a class="btn go" href="${AUTRE}/releases/latest" target="_blank" rel="noopener">${$t`Télécharger`}</a>`);
 }
 async function copierVersion(){const t=`Starwright ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
 
@@ -1251,7 +1258,7 @@ const act={
   annuler(){if(!passe.length)return;if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}if(plan){plan=null}else garderLieu(()=>{futur.push(S);S=passe.pop()});sel=null;edite=-1;dessiner()},
   retablir(){if(!futur.length)return;if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}plan=null;garderLieu(()=>{passe.push(S);S=futur.pop()});sel=null;edite=-1;dessiner()},revoir,fermer,ecrire,installerMaj,quitter(){hote.postMessage('fin')},
   chercherMaj(){maj=null;majErr='';dessiner();chercherMaj()},
-  copierVersion,
+  copierVersion,outilMods,
   sansnom(){edite=-1;dessiner()},
   async nomhasard(b){const n=+b.dataset.n;if(edite!==n){edite=n;dessiner()}await proposer('nam',genreNom(S.L[n]));$('nam')?.focus()},
   async nomFregate(){await proposer('fnom','fregate');if($('fnomok'))$('fnomok').hidden=false},fnomok(){const v=$('fnom').value.trim();if(!v)return dire($t`Il faut un nom.`);if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v);else dFregates()},

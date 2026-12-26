@@ -6,6 +6,7 @@
 - Pin your own shortcuts to the home page: any page, ship, multi-tool, vehicle or storage container. Use the pin next to a page's title, or "Pin a shortcut" on the home page.
 - Give each shortcut its own name, icon and color, and drag it where you want it. A ship or a multi-tool can keep its picture.
 - Shortcuts are kept on your PC, outside your save. Those to a ship or a multi-tool only show in the save they belong to.
+- Go straight to Startuner, my mod settings tool (first called NMS Mod Config Menu): its button in the left menu opens it, or brings it to the front if it is already open. Update that tool to 1.12.0 and open it once so that they can find each other.
 
 En français :
 
@@ -13,6 +14,7 @@ En français :
 - Épingle tes propres raccourcis sur l'accueil : une page, un vaisseau, un multi-outil, un véhicule ou un coffre. Sers-toi de la punaise à côté du titre d'une page, ou de « Épingler un raccourci » sur l'accueil.
 - Donne à chaque raccourci son nom, son icône et sa couleur, et fais-le glisser où tu veux. Un vaisseau ou un multi-outil peut garder son image.
 - Les raccourcis sont gardés sur ton PC, en dehors de ta sauvegarde. Ceux qui mènent à un vaisseau ou à un multi-outil ne s'affichent que dans la partie concernée.
+- Passe directement à Startuner, mon outil de réglage des mods (d'abord nommé NMS Mod Config Menu) : son bouton, dans le menu de gauche, l'ouvre, ou le ramène devant s'il est déjà ouvert. Mets cet outil à jour en 1.12.0 et ouvre-le une fois pour qu'ils se trouvent.
 
 ## 0.18.0
 
