@@ -60,6 +60,10 @@ SOFTWARE. */
   auto:'<path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10M7 20h10M9 16v4M15 16v4"/>',
   supprimer:'<path d="M4 7l16 0M10 11l0 6M14 11l0 6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/>',
   /* Dessinées pour l'éditeur */
+  envoyer:'<path d="M13 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5M3.5 12H14M10.5 8.5 14 12l-3.5 3.5"/>',
+  retour:'<path d="m15 6-6 6 6 6"/>',
+  interdire:'<path d="M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M6 18 18 6"/>',
+  selection:'<path d="M4 8V6a2 2 0 0 1 2-2h2M11 4h2M16 4h2a2 2 0 0 1 2 2v2M20 11v2M20 16v2a2 2 0 0 1-2 2h-2M13 20h-2M8 20H6a2 2 0 0 1-2-2v-2M4 13v-2M9 12l2 2 4-4"/>',
   outils:'<path d="M3 9h12.5V6.5h2.5V9h3v4h-9l-1 2.5H8.8L7.5 20H3.8l2-7H3zM6.5 9V6.5h5V9M12 13l-1 2.5"/>',
   cargo:'<path d="M2.5 14 5 11h6V7.5h2V5h3v2.5h2.5V11l3 3-3 4H7zM6.5 14.5H16"/>',
   fregates:'<path d="M21.5 12 15 8.5H6.5L3 5.5v13l3.5-3H15zM10 12h4.5"/>',

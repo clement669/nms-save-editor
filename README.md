@@ -28,7 +28,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Gets stuck missions moving.** If a mission waits for something you can no longer do, such as learning new words when you know them all, you can skip that step.
 - **Unlocks the rewards you missed**: past expeditions, Twitch drops, quicksilver shop.
 - **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title. A 3D preview shows the result live.
-- **Finds your items.** Search every inventory at once, then drag an item from one to another.
+- **Finds your items.** Search every inventory at once, then drag one item, or a whole selection, from one to another.
 - **Tidies your inventories.** The game's sorts and more: rarity, quantity, use. Stacks of the same item are merged.
 - **Suggests names** for your ships, multi-tools, frigates and freighter, using the game's own words.
 - **Opens and supercharges slots**, one at a time or all together.

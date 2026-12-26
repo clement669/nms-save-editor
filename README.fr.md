@@ -28,7 +28,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il débloque les missions coincées.** Si une mission attend quelque chose que tu ne peux plus faire, comme apprendre des mots alors que tu les connais tous, tu peux passer cette étape.
 - **Il débloque les récompenses manquées** : expéditions passées, diffusions Twitch, boutique vif-argent.
 - **Il habille ton personnage.** Peuple, tenues toutes prêtes, chaque pièce, motif et couleur, et aussi ton titre. Un aperçu 3D montre le résultat en direct.
-- **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
+- **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet, ou tout un groupe, de l'un à l'autre.
 - **Il range tes inventaires.** Les tris du jeu, et d'autres : rareté, quantité, utilité. Les piles d'un même objet sont réunies.
 - **Il propose des noms** pour tes vaisseaux, multi-outils, frégates et ton cargo, avec les mots du jeu.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.

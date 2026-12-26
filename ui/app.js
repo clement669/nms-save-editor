@@ -261,6 +261,7 @@ function dHero(l){
   if(ids)view3d($('hero3d'),ty,ids,l.look.teintes);else view3d($('hero3d'),l.look.modele,{pick:choixPieces(l.look),graine:l.look.graine});
 }
 function dGrille(){
+  if(!multi.has(sel)||multi.ou!==I().ou)multi.clear();
   const l=L(),v=plan?.v||I(),a=listeA(),T=v.t,n=a.length,NB=voisins(v.w,n);
   const deux=l.k==='ship'&&T&&!plan&&DECOL.every(k=>a.some(s=>s?.id===k)),nx=new Set;
   // Soute, vol, navigation et défense d'une corvette ne comptent pas parmi les trois modules d'une famille.
@@ -272,12 +273,13 @@ function dGrille(){
   const kit=l.k==='tool'||l.k==='ship'&&!['Vaisseau vivant','Intercepteur sentinelle','Corvette','Modèle inconnu'].includes(l.sous),ro=v.fige;
   $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${ico('mieux')}${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${ico('cle')}${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${ico('feu')}${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${ico('ordre')}${$t`Tout ranger`}</button>`:`${boutonTri()}<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
   const on=v.on.filter(Boolean).length,su=v.sup.filter((x,i)=>x&&v.on[i]).length,G=grand(v);
-  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${ico('debloquer')}${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${ico('eclair')}${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
+  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${ico('debloquer')}${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${ico('eclair')}${$t`Surcharger tous les emplacements`}</button>`+(a.some(reparable)?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
   $('grid').style.setProperty('--w',v.w);bulle();
   $('grid').innerHTML=a.map((s,i)=>{const x=s&&obj(s.id),c=s&&T&&couleur(s.id),g=s&&famille(s.id),lk=c&&NB[i].some(j=>a[j]&&famille(a[j].id)===g),t=s?esc(x[0])+(rangVu(x)?' '+rangVu(x):'')+(s.q!=null?', '+nb(s.q):''):v.on[i]?$t`Case vide`:$t`Case désactivée`,sp=v.sup[i]&&(v.on[i]||s);
-    return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${sp?' sup':''}${lk?' link':''}${i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" ${s?`data-obj="${esc(s.id)}" data-n="${s.num||''}"`:''}>${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
+    return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${sp?' sup':''}${lk?' link':''}${multi.has(i)?' choi':i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" ${multi.has(i)?'aria-pressed="true"':''} ${s?`data-obj="${esc(s.id)}" data-n="${s.num||''}"`:''}>${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
   fresh=new Set;
   $('hint').textContent=ro?'':T?$t`Glisse une case pour la déplacer, ou dépose-la sur un lieu du menu pour l’y envoyer. Les cases dorées sont surchargées. Un contour coloré relie les modules voisins d’une même famille.`:$t`Glisse une pile pour la déplacer, ou dépose-la sur un lieu du menu pour l’y envoyer.`;
+  if(!ro)$('hint').textContent+=' '+$t`Clic droit : toutes les actions. Pour choisir plusieurs cases : Ctrl + clic, Maj + clic, ou trace un cadre autour d’elles.`;
   const c={};if(T)a.forEach(s=>{if(s&&couleur(s.id)){const g=famille(s.id);(c[g]??=[couleur(s.id),DON.familles[g]?.n||obj(s.id)[0],0])[2]++}});
   $('sum').innerHTML=Object.values(c).sort((x,y)=>y[2]-x[2]).map(([k,x,q])=>`<div style="--l:${k}"><i></i>${esc(x)}<b>${q}</b></div>`).join('');
   dDetail();dAjout();
@@ -299,30 +301,102 @@ async function trierPar(k){
 }
 // Un inventaire ne peut que grandir, jusqu'à la taille normale du jeu.
 function grand(v){if(v.fige||/_Cargo$/.test(v.ou)||!/^(Inventory|ShipOwnership|Multitools)/.test(v.ou))return null;const W=10,H=/(^|\.)Inventory$/.test(v.ou)?12:6;return v.w<W||v.h<H?[Math.max(v.w,W),Math.max(v.h,H)]:null}
+const rangsDe=s=>`<div class="ranks" role="group" aria-label="${$t`Changer le rang`}">${[...RK].map(r=>[r,modele(moduleDe(s.id),r)]).filter(q=>q[1]).map(([r,id])=>`<button data-rg="${id}" style="--c:var(--${r})" aria-pressed="${r===obj(s.id)[2]}" aria-label="${$t`Rang ${r}`}">${r}</button>`).join('')}</div>`;
 function dDetail(){
+  if(multi.size)return dDetailLot();
   const v=I(),s=sel!=null&&listeA()[sel],x=s&&obj(s.id),non=plan||v.fige,fam=x&&x[2]&&s.id.slice(0,-1);
   const c=sel==null||non?'':v.on[sel]?(v.t?`<button class="btn" data-a="sur">${v.sup[sel]?$t`Ne plus surcharger`:$t`Surcharger`}</button>`:'')+(s?'':`<button class="btn" data-a="case">${$t`Désactiver`}</button>`):`<button class="btn" data-a="case">${$t`Activer la case`}</button>`;
-  $('det').innerHTML=s?`${icone(x[1],'g')}<div><h2>${esc(x[0])} ${rk(rangVu(x))}</h2><p>${s.abime?`${$t`À réparer.`} `:''}${s.q!=null?nb(s.q)+' sur '+nb(Math.max(s.max,s.q)):s.de==null?$t`Sera ajouté à l’enregistrement.`:$t`Technologie installée.`}</p></div>${non?'':`<div class="acts">${fam?`<div class="ranks" role="group" aria-label="${$t`Changer le rang`}">${[...RK].map(r=>[r,modele(fam,r)]).filter(q=>q[1]).map(([r,id])=>`<button data-rg="${id}" style="--c:var(--${r})" aria-pressed="${r===x[2]}" aria-label="${$t`Rang ${r}`}">${r}</button>`).join('')}</div>`:''}${s.q!=null&&Math.max(s.max,s.q)>1?`<input type="number" id="qty" min="1" max="${Math.max(s.max,s.q)}" value="${s.q}" aria-label="${$t`Quantité`}" style="width:120px">`:''}<button class="btn" data-a="retirer">${$t`Retirer`}</button>${c}${envoi(s,v)}</div>`}`
+  $('det').innerHTML=s?`${icone(x[1],'g')}<div><h2>${esc(x[0])} ${rk(rangVu(x))}</h2><p>${s.abime?`${$t`À réparer.`} `:''}${s.q!=null?nb(s.q)+' sur '+nb(Math.max(s.max,s.q)):s.de==null?$t`Sera ajouté à l’enregistrement.`:$t`Technologie installée.`}</p></div>${non?'':`<div class="acts">${fam?rangsDe(s):''}${s.q!=null&&Math.max(s.max,s.q)>1?`<input type="number" id="qty" min="1" max="${Math.max(s.max,s.q)}" value="${s.q}" aria-label="${$t`Quantité`}" style="width:120px">`:''}<button class="btn" data-a="retirer">${$t`Retirer`}</button>${c}${envoi([s],v)}</div>`}`
     :`<div class="ic g"></div><div><h2>${sel==null?$t`Aucune case choisie`:v.on[sel]?$t`Case vide`:$t`Case désactivée`}</h2><p>${sel==null?$t`Clique sur une case, ou ajoute directement : une place est trouvée pour toi.`:v.sup[sel]?$t`Surchargée : idéale pour un module puissant.`:v.on[sel]?$t`Choisis ce que tu veux y mettre.`:''}</p></div>${c?`<div class="acts">${c}</div>`:''}`;
 }
-/* Envoyer un objet ailleurs : seulement vers un inventaire qui l'accepte et qui a une case libre. */
-const cibles=(s,v)=>s.abime&&!v.t||s.q==null&&!v.t?[]:S.L.flatMap((l,i)=>l.inv.flatMap((w,o)=>w.ou===v.ou||w.fige||w.t!==v.t||(v.t?!w.cats.includes(obj(s.id)[6]):!CAT[s.id])||!w.on.some(Boolean)?[]:[{k:i+'.'+o,l,v:w,n:nomLong(l,w,S.L),libre:w.a.filter((x,j)=>!x&&w.on[j]).length}]));
-const envoi=(s,v)=>{const l=cibles(s,v);return l.length?`<select id="vers" aria-label="${$t`Envoyer vers un autre inventaire`}"><option value="">${$t`Envoyer vers…`}</option>${l.map(x=>`<option value="${x.k}" ${x.libre?'':'disabled'}>${esc(x.n)} (${x.libre?$p(x.libre,$q`case libre`,$q`cases libres`):$t`plein`})</option>`).join('')}</select>`:''};
-function envoyerVers(i,k){
-  const v=I(),s=v.a[i],c=cibles(s,v).find(x=>x.k===k);if(!c)return;const w=c.v,id=s.id,x=obj(id);
-  if(v.t){const m=x[2]&&id.slice(0,-1);
-    if(m?w.a.filter(y=>y&&obj(y.id)[2]&&y.id.slice(0,-1)===m).length>=3:w.a.some(y=>y?.id===id))return dire(m?$t`Trois modules de cette famille y sont déjà : un quatrième les bloquerait tous.`:x[0]+` ${$t`y est déjà installé.`}`);
-    if(DECOL.includes(id)&&w.a.some(y=>DECOL.includes(y?.id)))return dire($t`Un système de décollage y est déjà installé : un second clouerait le vaisseau au sol.`)}
-  const max=v.t?0:pileFixe(id)?s.max:maxi(id,w.g),pile=v.t?-1:w.a.findIndex(y=>y&&y.id===id&&y.num===s.num&&!y.abime&&y.q+s.q<=Math.max(y.max,y.q)),libre=v.t?groupe(w,[s])?.[0]:w.a.findIndex((y,j)=>!y&&w.on[j]);
-  if(pile<0&&(libre==null||libre<0))return dire($t`Aucune case active n’est libre là-bas.`);
-  const reste=!v.t&&pile<0&&s.q>max?s.q-max:0;if(reste&&s.num)return dire($t`Cette pile est trop grande pour cet inventaire.`);
-  change(()=>{const a=inv().a,[li,o]=k.split('.').map(Number),W=S.L[li].inv[o],y=a[i];
-    if(pile>=0){W.a[pile].q+=y.q;a[i]=null}
-    else if(reste){W.a[libre]={id,q:max,max};y.q=reste}
-    else{a[i]=null;W.a[libre]=y;if(y.de!=null){y.dou??=v.ou;if(y.dou===W.ou)delete y.dou}if(!v.t)y.max=max}
-    sel=null});
-  dire(`${$t`${x[0]}${x[2]?' '+x[2]:''} envoyé vers ${c.n}.${reste?` ${$t`Il en reste ${nb(reste)} ici : une pile ne dépasse pas ${nb(max)} là-bas.`}`:''}`}`);
+/* Envoyer des objets ailleurs : seulement vers un inventaire qui en accepte au moins un et qui a une case libre. Le calcul est dans selection.js. */
+const cibles=(ss,v)=>S.L.flatMap((l,i)=>l.inv.flatMap((w,o)=>w.ou===v.ou||w.fige||!ss.some(s=>accepte(s,v,w))||!w.on.some(Boolean)?[]:[{k:i+'.'+o,l,v:w,n:nomLong(l,w,S.L),libre:w.a.filter((x,j)=>!x&&w.on[j]).length}]));
+const placesDe=x=>x.libre?$p(x.libre,$q`case libre`,$q`cases libres`):$t`plein`;
+const envoi=(ss,v)=>{const l=cibles(ss,v);return l.length?`<select id="vers" aria-label="${$t`Envoyer vers un autre inventaire`}"><option value="">${$t`Envoyer vers…`}</option>${l.map(x=>`<option value="${x.k}" ${x.libre?'':'disabled'}>${esc(x.n)} (${placesDe(x)})</option>`).join('')}</select>`:''};
+function envoyerVers(l,k){
+  const v=I(),c=cibles(l.map(i=>v.a[i]),v).find(x=>x.k===k);if(!c)return;
+  const x=obj(v.a[l[0]].id),nom=x[0]+(x[2]?' '+x[2]:''),un=l.length===1,q=v.a[l[0]].q,essai=copy(v),r=transferer(essai,copy(c.v),l),n=r.partis.length,p=r.restes[0]?.[1];
+  if(!n&&!r.coupes.length)return dire(un||r.restes.every(y=>y[1]===p)&&p==='place'?{trois:$t`Trois modules de cette famille y sont déjà : un quatrième les bloquerait tous.`,deja:x[0]+` ${$t`y est déjà installé.`}`,
+    decol:$t`Un système de décollage y est déjà installé : un second clouerait le vaisseau au sol.`,place:$t`Aucune case active n’est libre là-bas.`,grande:$t`Cette pile est trop grande pour cet inventaire.`}[p]:$t`Aucun de ces objets ne peut aller là-bas.`);
+  change(()=>{const [li,o]=k.split('.').map(Number);transferer(inv(),S.L[li].inv[o],l);sel=null;if(!un)retenir(r.restes.map(y=>y[0]))});
+  if(un)return dire($t`${nom} envoyé vers ${c.n}.${n?'':` ${$t`Il en reste ${nb(essai.a[l[0]].q)} ici, faute de place là-bas.`}`}`);
+  const place=r.restes.filter(y=>y[1]==='place').length,autres=r.restes.length-place;
+  dire([$t`${$p(n,$q`objet envoyé`,$q`objets envoyés`)} vers ${c.n}.`,place&&$t`Faute de place, ${$p(place,$q`élément reste`,$q`éléments restent`)} de côté.`,autres&&$p(autres,$q`objet ne peut pas y aller`,$q`objets ne peuvent pas y aller`)+'.'].filter(Boolean).join(' '),r.restes.length?8000:5000);
 }
+
+/* ---- Choisir plusieurs cases, et le menu du clic droit ----
+   sel est la case active ; multi, s'il n'est pas vide, contient toutes les cases choisies, sel comprise. dGrille le vide dès que sel ou l'inventaire change. */
+let multi=new Set,ancre=null;
+const choisies=()=>multi.has(sel)?[...multi].sort((a,b)=>a-b):sel==null?[]:[sel],pleines=()=>choisies().filter(i=>I().a[i]);
+const retenir=(l,i)=>{multi=new Set(l.length>1?l:[]);multi.ou=I().ou;sel=l.includes(i)?i:l[0]??null},viserCase=()=>$('grid').children[sel]?.focus({preventScroll:true});
+const marquer=(l,i)=>{retenir(l,i);dGrille();viserCase()};
+/* Ctrl ajoute ou retire une case. Maj prend tout, dans l'ordre de lecture, depuis la dernière case cliquée sans Maj. */
+function cliquerCase(i,e){
+  const l=plan?[]:choisies();
+  if(e.shiftKey&&l.length){const a=l.includes(ancre)?ancre:sel,[x,y]=a<i?[a,i]:[i,a];ancre=a;return marquer([...new Set([...e.ctrlKey?l:[],...Array.from({length:y-x+1},(_,k)=>x+k)])],i)}
+  ancre=i;marquer(e.ctrlKey||e.metaKey?l.includes(i)?l.filter(x=>x!==i):[...l,i]:[i],i);
+}
+const reparable=s=>/SLOT_DMG/.test(s?.id)||!!s?.abime&&s.q==null&&s.de!=null;
+const reparerCases=l=>{const a=inv().a;l.forEach(i=>{const s=a[i];if(!reparable(s))return;if(/SLOT_DMG/.test(s.id))a[i]=null;else{s.abime=false;s.repare=true}})};
+/* Ce qu'on peut faire des cases choisies : [action, icône, texte, touche]. */
+function actionsCases(){
+  const v=I(),l=choisies(),p=pleines(),un=l.length===1,on=l.filter(i=>v.on[i]),A=[];
+  if(un&&!p.length&&on.length)A.push(['ici','ajouter',$t`Ajouter un objet ici`]);
+  if(p.some(i=>v.a[i].q!=null&&v.a[i].q<v.a[i].max))A.push(['remplir','coffres',p.length>1?$t`Remplir les piles`:$t`Remplir la pile`]);
+  if(p.some(i=>reparable(v.a[i])))A.push(['repcases','cle',$t`Réparer`]);
+  if(v.t&&on.length)A.push(['sur','eclair',on.every(i=>v.sup[i])?$t`Ne plus surcharger`:$t`Surcharger`]);
+  if(on.length<l.length)A.push(['case','debloquer',un?$t`Activer la case`:$t`Activer les cases`]);else if(p.length<l.length)A.push(['case','interdire',un?$t`Désactiver`:$t`Désactiver les cases vides`]);
+  if(p.length)A.push(['retirer','supprimer',$t`Retirer`,$t`Suppr`]);
+  return A;
+}
+function dDetailLot(){
+  const v=I(),p=pleines(),n=multi.size,ss=p.map(i=>v.a[i]);
+  $('det').innerHTML=`<div class="ic g nbc">${n}</div><div><h2>${$p(n,$q`case choisie`,$q`cases choisies`)}</h2><p class="lot">${p.length?esc(compter(ss.map(s=>s.id))):$t`Aucun objet dans ces cases.`}</p></div><div class="acts">${p.length?envoi(ss,v):''}${actionsCases().map(([a,,t])=>`<button class="btn" data-a="${a}">${t}</button>`).join('')}<button class="btn" data-a="personne">${$t`Ne plus rien choisir`}</button></div>`;
+}
+let ctxXY=[0,0],ctxY=0;
+function fermerCtx(retour){if($('ctx').hidden)return;$('ctx').hidden=true;if(retour)viserCase()}
+function menuCases(vers){
+  const v=I(),l=choisies(),p=pleines(),ss=p.map(i=>v.a[i]),s=l.length===1&&ss[0],x=s&&obj(s.id),e=$('ctx'),it=(a,ic,t,k='',m='')=>`<button class="it" role="menuitem" data-a="${a}">${ico(ic)}<span>${t}</span>${k?`<kbd>${k}</kbd>`:''}${m?ico(m):''}</button>`;
+  if(vers){const G=new Map;cibles(ss,v).forEach(c=>G.has(c.l.sec)?G.get(c.l.sec).push(c):G.set(c.l.sec,[c]));
+    e.innerHTML=it('ctxRetour','retour',$t`Envoyer vers…`)+[...G].map(([n,c])=>`<h3>${n}</h3>`+c.map(c=>`<button class="it" role="menuitem" data-vers="${c.k}" ${c.libre?'':'disabled'}><span>${esc(c.n)}</span><small>${placesDe(c)}</small></button>`).join('')).join('')}
+  else{
+    const tete=s?`${esc(x[0])} ${rk(rangVu(x))}`:l.length>1?$p(l.length,$q`case choisie`,$q`cases choisies`):v.on[sel]?$t`Case vide`:$t`Case désactivée`,A=actionsCases(),bout=A.at(-1)?.[0]==='retirer'?A.pop():null;
+    e.innerHTML=`<p class="ct">${tete}</p>${s&&moduleDe(s.id)?rangsDe(s):''}`+(ss.length&&cibles(ss,v).length?it('ctxVers','envoyer',$t`Envoyer vers…`,'','chevron'):'')+A.map(a=>it(...a)).join('')+(bout?it(...bout):'')
+      +(v.a.some(Boolean)?`<hr>${s&&v.a.filter(y=>y?.id===s.id).length>1?it('memes','coffres',$t`Choisir les mêmes objets`):''}${it('tout','selection',$t`Tout choisir`,'Ctrl+A')}`:'')}
+  e.hidden=false;e.scrollTop=0;ctxY=$('main').scrollTop;bulle();
+  // Près du pointeur, sans sortir de la fenêtre.
+  const [X,Y]=ctxXY,r=e.getBoundingClientRect();e.style.left=Math.max(8,Math.min(X,innerWidth-r.width-8))+'px';e.style.top=Math.max(8,Math.min(Y,innerHeight-r.height-8))+'px';
+  e.querySelector('.it:not(:disabled)')?.focus({preventScroll:true});
+}
+const actCases={
+  ctxVers(){menuCases(true)},ctxRetour(){menuCases()},personne(){marquer([])},ici(){$('q').focus()},
+  tout(){const l=I().a.flatMap((s,i)=>s?[i]:[]);if(l.length)marquer(l,sel)},memes(){const id=I().a[sel].id;marquer(I().a.flatMap((s,i)=>s?.id===id?[i]:[]),sel)},
+  remplir(){change(()=>pleines().forEach(i=>{const s=inv().a[i];if(s.q!=null)s.q=Math.max(s.q,s.max)}))},
+  repcases(){change(()=>reparerCases(choisies()));dire($t`Technologies réparées. Il reste à enregistrer.`)},
+  case(){change(()=>{const v=inv(),l=choisies(),off=l.filter(i=>!v.on[i]),o=off.length>0;(o?off:l.filter(i=>!v.a[i])).forEach(i=>{v.on[i]=o;if(!o)v.sup[i]=false})})},
+  sur(){change(()=>{const v=inv(),l=choisies().filter(i=>v.on[i]),o=!l.every(i=>v.sup[i]);l.forEach(i=>v.sup[i]=o)})},
+  retirer(){const l=pleines();change(()=>l.forEach(i=>inv().a[i]=null));if(l.length>1)dire(`${$p(l.length,$q`objet retiré`,$q`objets retirés`)}. ${$t`« Annuler » remet tout comme avant.`}`)}
+};
+$('grid').addEventListener('contextmenu',e=>{const b=e.target.closest('.slot');e.preventDefault();if(!b||plan||I().fige)return;
+  const i=+b.dataset.i,r=b.getBoundingClientRect();if(!choisies().includes(i)){ancre=i;marquer([i])}ctxXY=e.clientX||e.clientY?[e.clientX,e.clientY]:[r.left+r.width/2,r.top+r.height/2];menuCases()});
+$('ctx').addEventListener('contextmenu',e=>e.preventDefault());
+$('ctx').addEventListener('keydown',e=>{const l=[...$('ctx').querySelectorAll('button:not(:disabled)')],i=l.indexOf(document.activeElement),n={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:l.length-1}[e.key];
+  if(n!=null){e.preventDefault();l.at(n%l.length).focus()}else if(e.key==='ArrowRight'&&document.activeElement.dataset.a==='ctxVers'){e.preventDefault();menuCases(true)}else if(e.key==='ArrowLeft'&&$('ctx').querySelector('[data-a=ctxRetour]')){e.preventDefault();menuCases()}else if(e.key==='Tab'){e.preventDefault();fermerCtx(true)}});
+addEventListener('blur',()=>fermerCtx());addEventListener('resize',()=>fermerCtx());$('main').addEventListener('scroll',()=>{if(Math.abs($('main').scrollTop-ctxY)>2)fermerCtx()});
+/* Le cadre : il part d'une case vide ou du bord de la grille, car une case pleine se glisse. Avec Ctrl ou Maj, il s'ajoute à ce qui est choisi. */
+$('grid').parentNode.addEventListener('pointerdown',e=>{
+  const g=e.currentTarget;if(e.button||e.pointerType==='touch'||plan||I().fige||e.target.closest('[draggable=true]')||e.clientY>g.getBoundingClientRect().top+g.clientHeight)return;
+  const x0=e.clientX,y0=e.clientY,avant=e.ctrlKey||e.shiftKey?choisies():[],C=[...$('grid').children];let cadre=null,l=[];
+  const bouger=e=>{
+    if(!cadre){if(Math.hypot(e.clientX-x0,e.clientY-y0)<6)return;cadre=document.createElement('div');cadre.id='cadre';document.body.append(cadre);bulle()}
+    const [a,b,c,d]=[Math.min(x0,e.clientX),Math.min(y0,e.clientY),Math.max(x0,e.clientX),Math.max(y0,e.clientY)];Object.assign(cadre.style,{left:a+'px',top:b+'px',width:c-a+'px',height:d-b+'px'});
+    l=C.flatMap((s,i)=>{const r=s.getBoundingClientRect(),o=avant.includes(i)||r.left<c&&r.right>a&&r.top<d&&r.bottom>b;s.classList.toggle('choi',o);s.classList.remove('sel');return o?[i]:[]})};
+  const fin=e=>{removeEventListener('pointermove',bouger);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin);if(!cadre)return;cadre.remove();
+    // Le clic qui suit le relâchement ne doit pas défaire le choix.
+    const avaler=e=>e.stopPropagation();addEventListener('click',avaler,true);setTimeout(()=>removeEventListener('click',avaler,true));
+    if(e.type==='pointercancel'||page!=='lieu')return dGrille();ancre=l[0]??null;marquer(l)};
+  addEventListener('pointermove',bouger);addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
+});
 const modele=(fam,r)=>[fam+(RANGS.indexOf(r)+1),fam+r].find(i=>CAT[i]&&CAT[i][2]===r);
 const TYP=['Composant','Consommable','Marchandise','Curiosité','Matière première','Pièce de vaisseau','Technologie à installer','Autre'],RAR=['Commun','Peu commun','Rare'],USA=['Fabrication','Recharge','Raffinage'];
 /* Entrées du jeu qui ne se rangent dans aucun inventaire (gains, réputation, titres…), ou qui ont besoin d'un numéro : jamais proposées. */
@@ -363,7 +437,7 @@ function ajouter(id){
 // Les textes, un demi-mégaoctet par langue, ne sont lus qu'au premier besoin.
 let TXTO=null,txtLu=null,bulleB=null,bulleT=0;
 const lireTextes=()=>txtLu??=Promise.all(['objets.json','langues/objets-'+LG+'.json'].map(f=>fetch(f).then(r=>r.json()))).then(([n,t])=>{const m={};Object.keys(CAT).forEach((id,i)=>{if(t[n[i]])m[id]=t[n[i]]});TXTO=m}).catch(()=>{txtLu=null});
-function bulle(b){clearTimeout(bulleT);bulleB=b||null;if(!b){$('obinfo').hidden=true;return}lireTextes().then(()=>{if(bulleB===b)bulleT=setTimeout(()=>dBulle(b),$('obinfo').hidden?180:0)})}
+function bulle(b){clearTimeout(bulleT);bulleB=b||null;if(!b||!$('ctx').hidden){$('obinfo').hidden=true;return}lireTextes().then(()=>{if(bulleB===b)bulleT=setTimeout(()=>dBulle(b),$('obinfo').hidden?180:0)})}
 function dBulle(b){
   const e=$('obinfo');if(!b.isConnected){e.hidden=true;return}
   const id=b.dataset.obj,num=b.dataset.n,x=obj(id),d=TXTO?.[id]||'',connu=!!CAT[id];
@@ -1066,11 +1140,9 @@ const act={
   piles(){change(()=>inv().a.forEach(s=>{if(s&&s.q!=null)s.q=Math.max(s.q,s.max)}))},
   agrandir(){const G=grand(I());change(()=>{elargir(inv(),G);sel=null})},
   ouvrir(){change(()=>inv().on.fill(true))},surtout(){change(()=>{inv().on.fill(true);inv().sup.fill(true)});dire($t`Tous les emplacements sont surchargés. Le jeu en donne 4 au maximum en temps normal.`)},
-  case(){change(()=>{const v=inv();v.on[sel]=!v.on[sel];if(!v.on[sel])v.sup[sel]=false})},sur(){change(()=>inv().sup[sel]=!inv().sup[sel])},
-  retirer(){change(()=>inv().a[sel]=null)},
   statsmax(){change(()=>statsAuMax(S.L[vu]))},
   hasard(){B.p=DON.pieces[B.ty].map(l=>Math.random()*l.length|0);if(B.ty==='Scientific'&&B.pair)B.p[2]=B.p[1];dBuild()},
-  toutreparer(){change(()=>{const v=inv();v.a.forEach((s,i)=>{if(!s)return;if(/SLOT_DMG/.test(s.id))v.a[i]=null;else if(s.abime&&s.q==null&&s.de!=null){s.abime=false;s.repare=true}})});dire($t`Technologies réparées. Il reste à enregistrer.`)},
+  toutreparer(){change(()=>reparerCases(inv().a.map((_,i)=>i)));dire($t`Technologies réparées. Il reste à enregistrer.`)},
   supprimer(b){const l=S.L[+b.dataset.n],n=nomDe(l);if(!supprimable(l))return;
     change(()=>{S.L=S.L.filter(x=>x.k!==l.k||x.i!==l.i);if(l.creation)(l.k==='ship'?S.libresV:S.libres).push(l.i);const r=S.L.find(x=>x.k===l.k).i;if(l.k==='ship'){if(S.cur===l.i)S.cur=r}else if(S.tcur===l.i)S.tcur=r});
     vu=0;dire($t`${n} sera supprimé à l’enregistrement. « Annuler » le fait revenir.`,7000)},
@@ -1114,8 +1186,9 @@ const act={
   envoyer(){const [i,o]=B.dest.split('.').map(Number),ids=[...pieces(),'SHIP_CORE_'+B.c],n=soutes().find(x=>x.k===B.dest).n;
     change(()=>{const v=S.L[i].inv[o];ids.forEach(id=>{const j=v.a.findIndex((s,k)=>!s&&v.on[k]);v.a[j]={id,q:1,max:maxi(id,v.g)}})});dire(`${$t`4 pièces ajoutées :`} `+n+`. ${$t`Il reste à enregistrer.`}`)}
 };
-Object.assign(act,actAtelier);
+Object.assign(act,actAtelier,actCases);
 document.addEventListener('click',e=>{
+  if(!e.target.closest('#ctx [data-a^=ctx],#ctx .ct,#ctx h3'))fermerCtx();
   if(!e.target.closest('#sv')&&!$('svm').hidden)menu(false);
   if(!e.target.closest('#reg')&&!$('regm').hidden)reglages(false);
   if(!e.target.closest('#pj')&&!$('pjm').hidden)pastille(false);
@@ -1135,7 +1208,8 @@ document.addEventListener('click',e=>{
   else if(d.l){aller('lieu',+d.l);if(d.oo){onglet=+d.oo;sel=+d.k;dessiner();$('grid').children[sel].scrollIntoView({block:'center'})}}
   else if(d.o){onglet=+d.o;sel=null;plan=null;$('q').value='';dessiner()}
   else if(d.g){but=d.g;plan?act.equiper():dessiner()}
-  else if(d.i&&b.matches('.slot')){sel=+d.i;dGrille();$('grid').children[sel].focus()}
+  else if(d.i&&b.matches('.slot'))cliquerCase(+d.i,e);
+  else if(d.vers)envoyerVers(pleines(),d.vers)
   else if(d.add)ajouter(d.add);
   else if(d.rg){if(I().a[sel].id!==d.rg)change(()=>inv().a[sel]=neuf(d.rg))}
   else if(d.genre!=null){genreT=d.genre;dAjout();$('res').scrollTop=0}
@@ -1182,8 +1256,9 @@ document.addEventListener('keydown',e=>{
     if(AT.dedans&&(k==='pageup'||k==='pagedown')){e.preventDefault();return changerEtage(k==='pageup'?1:-1)}
     if(k==='r'&&AT.pose)return tournerPiece();if(k==='escape'&&$('svm').hidden){if(renoncer())return;if(plein)return pleinEcran(false)}
     if((k==='delete'||k==='backspace')&&AT.sel.length&&!AT.pose){e.preventDefault();return actAtelier.at_retirer()}}
-  if(e.key==='Escape'){const pl=document.querySelector('[data-plus][aria-expanded=true]');if(pl){menusLigne();pl.focus()}else if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
-  else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}
+  if(e.key==='Escape'){if(!$('ctx').hidden)return fermerCtx(true);const pl=document.querySelector('[data-plus][aria-expanded=true]');if(pl){menusLigne();pl.focus()}else if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}else if(multi.size&&page==='lieu'&&!$('dlg').open)marquer([])}
+  else if(e.key.toLowerCase()==='a'&&(e.ctrlKey||e.metaKey)&&page==='lieu'&&S&&!$('inv').hidden&&!plan&&!I().fige&&!$('dlg').open&&!e.target.matches?.('input,select')){e.preventDefault();fermerCtx();act.tout()}
+  else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){const i=+e.target.dataset.i;if(!choisies().includes(i))retenir([i]);act.retirer()}
   else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&!$('dlg').open){e.preventDefault();e.shiftKey?act.retablir():act.annuler()}
   else if(e.key.toLowerCase()==='y'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&S&&!$('dlg').open){e.preventDefault();act.retablir()}
 });
@@ -1230,7 +1305,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(t.id==='mgr'){const g=graineLue(t.value);if(!g){dire($t`Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.`);dStats()}else if(g!==S.L[vu].mod.graine)changerGraine(g)}
   else if(t.id==='mtype'){if(t.value)change(()=>{const l=S.L[vu];if(l.k==='cargo')return l.mod.type=t.value;classer(l,l.c,TYPES[t.value]);l.sous=t.value;l.sans=anonyme(t.value);if(COQUES[t.value])l.look={pieces:[],graine:l.mod.graine};else delete l.look})}
   else if(d.ft)change(()=>changerTrait(S.F[fr],+d.ft,t.value));
-  else if(t.id==='vers'){if(t.value)envoyerVers(sel,t.value)}
+  else if(t.id==='vers'){if(t.value)envoyerVers(pleines(),t.value)}
   else if(t.id==='qty'){const n=Math.min(+t.max,Math.max(1,t.value|0));change(()=>inv().a[sel].q=n)}
   else if(d.flt){flt[d.flt]=t.value;dAjout();$('res').scrollTop=0}
   else if(d.st){const v=Math.max(0,Math.min(999,+t.value||0));change(()=>S.L[vu].st[d.st]=v)}
@@ -1241,18 +1316,22 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(t.id==='fin'){B.fin=t.checked;ailette(B.fin);dBuild()}
   else if(t.id==='pair'){B.pair=t.checked;if(B.pair)B.p[2]=B.p[1];dBuild()}
 });
-let de=null;const G=$('grid');
-G.addEventListener('dragstart',e=>{const s=e.target.closest('.slot');if(plan||!s)return e.preventDefault();de=+s.dataset.i;e.dataTransfer.setData('text','x')});
-G.addEventListener('dragover',e=>{const s=e.target.closest('.slot');if(de!=null&&s){e.preventDefault();G.querySelector('.over')?.classList.remove('over');s.classList.add('over')}});
-G.addEventListener('dragend',()=>{de=null;$('coffres').querySelector('.over')?.classList.remove('over');finSurvol()});
-// Déposer une case sur un lieu du menu : l'objet part dans son premier inventaire qui l'accepte.
-const surLieu=e=>{const b=e.target.closest('[data-l]');return de!=null&&b&&I().a[de]?cibles(I().a[de],I()).find(x=>x.k.split('.')[0]===b.dataset.l&&x.libre):null};
+/* lot = les cases qui partent avec celle qu'on glisse : toutes celles qui sont choisies, si elle en fait partie. */
+let de=null,lot=[];const G=$('grid'),netG=()=>G.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+G.addEventListener('dragstart',e=>{const s=e.target.closest('.slot');if(plan||!s)return e.preventDefault();de=+s.dataset.i;lot=multi.has(de)?pleines():[de];e.dataTransfer.setData('text','x');
+  if(lot.length>1){const b=document.createElement('div');b.id='paquet';b.innerHTML=icone(obj(I().a[de].id)[1])+`<b>${lot.length}</b>`;document.body.append(b);e.dataTransfer.setDragImage(b,30,30);setTimeout(()=>b.remove())}});
+G.addEventListener('dragover',e=>{const s=e.target.closest('.slot');if(de!=null&&s){e.preventDefault();netG();const j=+s.dataset.i;(lot.length>1?decaler(I(),lot,de,j)||[]:[j]).forEach(k=>G.children[k].classList.add('over'))}});
+G.addEventListener('dragend',()=>{de=null;netG();$('coffres').querySelector('.over')?.classList.remove('over');finSurvol()});
+// Déposer une case, ou un groupe, sur un lieu du menu : les objets partent dans son premier inventaire qui les accepte.
+const surLieu=e=>{const b=e.target.closest('[data-l]');return de!=null&&b&&I().a[de]?cibles(lot.map(i=>I().a[i]),I()).find(x=>x.k.split('.')[0]===b.dataset.l&&x.libre):null};
 for(const z of[$('nav'),$('coffres')]){
   const net=()=>document.querySelectorAll('#nav .over,#coffres .over').forEach(x=>x.classList.remove('over'));
   z.addEventListener('dragover',e=>{net();if(de==null)return;if(z.id==='nav')survolerGroupe(e);if(surLieu(e)){e.preventDefault();e.target.closest('[data-l]').classList.add('over')}});
-  z.addEventListener('drop',e=>{e.preventDefault();clearTimeout(minuteur);survol='';const c=surLieu(e),i=de;de=null;if(c)envoyerVers(i,c.k);else dessiner()});
+  z.addEventListener('drop',e=>{e.preventDefault();clearTimeout(minuteur);survol='';const c=surLieu(e);de=null;if(c)envoyerVers(lot,c.k);else dessiner()});
 }
-G.addEventListener('drop',e=>{e.preventDefault();const s=e.target.closest('.slot'),i=de;de=null;if(!s||i==null)return;const j=+s.dataset.i;if(!I().on[j])return dire($t`Cette case est désactivée.`);if(!I().on[i]&&I().a[j])return dire($t`La case de départ est désactivée : choisis une case vide.`);if(i!==j)change(()=>{const a=inv().a;[a[i],a[j]]=[a[j],a[i]];sel=j})});
+G.addEventListener('drop',e=>{e.preventDefault();const s=e.target.closest('.slot'),i=de;de=null;if(!s||i==null)return;const j=+s.dataset.i;
+  if(lot.length>1){netG();if(i===j)return;if(!deplacerLot(copy(I()),lot,i,j))return dire($t`Le groupe ne tient pas à cet endroit : il sortirait de la grille ou tomberait sur une case désactivée.`);const l=lot;return change(()=>{const n=deplacerLot(inv(),l,i,j);retenir(n,j)})}
+  if(!I().on[j])return dire($t`Cette case est désactivée.`);if(!I().on[i]&&I().a[j])return dire($t`La case de départ est désactivée : choisis une case vide.`);if(i!==j)change(()=>{const a=inv().a;[a[i],a[j]]=[a[j],a[i]];sel=j})});
 // Dans sa propre fenêtre, l'éditeur remplace le bandeau de Windows par le sien.
 const hote=window.chrome?.webview;
 if(hote){

@@ -1,5 +1,19 @@
 # Nouveautés
 
+## 0.20.0
+
+- Select several slots at once in any inventory: Ctrl + click, Shift + click, Ctrl + A, or draw a frame around them.
+- Move the whole selection in one go: drag it inside the inventory, drop it on a place in the menu, or use "Send to…". One "Undo" brings everything back.
+- Right-click a slot for everything you can do with it: send it elsewhere, fill the stack, change the rank of a module, supercharge, repair, remove.
+- A stack too large for its new inventory now splits into several stacks there, as long as there is room. Before, only one was sent.
+
+En français :
+
+- Choisis plusieurs cases à la fois dans tous les inventaires : Ctrl + clic, Maj + clic, Ctrl + A, ou un cadre tracé autour d'elles.
+- Déplace tout ce qui est choisi en une fois : glisse le groupe dans l'inventaire, dépose-le sur un lieu du menu, ou passe par « Envoyer vers… ». Un seul « Annuler » remet tout en place.
+- Un clic droit sur une case montre tout ce que tu peux en faire : l'envoyer ailleurs, remplir la pile, changer le rang d'un module, surcharger, réparer, retirer.
+- Une pile trop grande pour son nouvel inventaire s'y range maintenant en plusieurs piles, tant qu'il y a la place. Avant, une seule partait.
+
 ## 0.18.0
 
 - The editor now opens on a home page: your current ship and your character in 3D, your current multi-tool, your currencies and a few shortcuts.
