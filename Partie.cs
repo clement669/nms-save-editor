@@ -968,8 +968,8 @@ public static class Partie
         s.Add("Type", t);
         // NMSE: I pick this number at random. Your seed search does it much better, but you asked for the
         // game-derived code not to be reused, so I left it alone.
-        // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets.
-        s.Add("Id", "^" + id + (x.Numero ? "#" + Random.Shared.Next(100000).ToString("D5") : ""));
+        // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets. Une copie garde celui du module copié.
+        s.Add("Id", "^" + id + (x.Numero ? "#" + (e.TryGetProperty("num", out var u) && u.GetString() is { Length: 5 } nu && nu.All(char.IsAsciiDigit) ? nu : Random.Shared.Next(100000).ToString("D5")) : ""));
         s.Add("Amount", n); s.Add("MaxAmount", max); s.Add("DamageFactor", 0.0); s.Add("FullyInstalled", true); s.Add("AddedAutomatically", e.TryGetProperty("auto", out var a) && a.GetBoolean()); s.Add("Index", index);
         return s;
     }

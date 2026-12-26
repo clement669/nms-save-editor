@@ -41,6 +41,6 @@ await plus(p.locator('#ac_r [data-rac]').last(),'racRetirer');ok('mais gardé',a
 // Tout retirer, puis un fichier abîmé
 while(await n('#ac_r [data-rac]'))await plus(p.locator('#ac_r [data-rac]').first(),'racRetirer');await p.waitForTimeout(300);await p.reload();await p.waitForSelector('[data-a=racAjouter]');ok('accueil vide respecté',await n('#ac_r [data-rac]')===0);
 fs.writeFileSync(path.join(T,'raccourcis.json'),'[{"p":3}');await p.reload();await p.waitForSelector('#ac_r [data-rac]');ok('fichier abîmé : raccourcis de départ',(await noms()).length===6);
-const refus=await p.evaluate(async()=>(await fetch('/api/raccourcis',{method:'POST',headers:{'X-Cle':location.hash.slice(1)},body:'{"liste":[{"x":"y"}]}'})).status);ok('contenu inconnu refusé',refus===409,refus);
+const refus=await p.evaluate(async()=>(await fetch('/api/memoire/autre',{method:'POST',headers:{'X-Cle':location.hash.slice(1)},body:'{"valeur":[]}'})).status);ok('réglage inconnu refusé',refus===409,refus);
 for(const w of[1000,560]){await p.setViewportSize({width:w,height:900});ok('rien ne déborde à '+w,await p.$eval('#main',e=>e.scrollWidth<=e.clientWidth))}
 await b.close();s.kill();console.log('échecs',ko);process.exit(ko?1:0)})().catch(e=>{console.log('ARRÊT',e.message);process.exit(1)});
