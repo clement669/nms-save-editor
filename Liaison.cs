@@ -43,7 +43,7 @@ static class Liaison
         if (DateTime.UtcNow - lance < TimeSpan.FromSeconds(8)) return "lance"; // il est en train de s'ouvrir
         var p = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
         foreach (var k in p.Environment.Keys.Where(k => k.StartsWith("EDITEUR_", StringComparison.OrdinalIgnoreCase)).ToList()) p.Environment.Remove(k); // nos variables de redémarrage ne le regardent pas
-        try { Process.Start(p)?.Dispose(); } catch (System.ComponentModel.Win32Exception e) { throw new Refus("Windows n'a pas pu ouvrir l'outil de réglage des mods. (" + e.Message + ")"); }
+        try { Process.Start(p)?.Dispose(); } catch (System.ComponentModel.Win32Exception e) { throw new Refus("Windows n'a pas pu ouvrir Startuner. (" + e.Message + ")"); }
         lance = DateTime.UtcNow; return "lance";
     }
 

@@ -321,4 +321,4 @@ dialog input:is([type=search],[type=text]){width:100%;min-height:44px;padding:0 
 /* Transitions : la nouvelle page apparaît en douceur, les menus aussi */
 #main>section:not(#p_atelier){animation:entree .2s ease-out}:is(#svm,#regm,#pjm,#trim,.pm){animation:paraitre .12s ease-out}dialog[open]{animation:entree .18s ease-out}
 @keyframes entree{from{opacity:0;transform:translateY(7px)}}@keyframes paraitre{from{opacity:0}}
-nav .outm{margin-top:10px;border-top:1px solid var(--side2);border-radius:0 0 7px 7px}#dlg a.btn{text-decoration:none;display:inline-flex;align-items:center}
+nav .outm small{display:block;font-size:13px;font-weight:400;color:#9fc0bd}nav .outm{padding-block:7px;margin-top:10px;border-top:1px solid var(--side2);border-radius:0 0 7px 7px}#dlg a.btn{text-decoration:none;display:inline-flex;align-items:center}
