@@ -899,6 +899,7 @@ public static class Partie
         if (tech) return;
         string id = (s.GetString("Id") ?? "").TrimStart('^').Split('#')[0];
         if (!catalogue.TryGetValue(id, out var x)) throw new Refus("Objet inconnu : " + id);
+        if (x.Max < 0) return; // objet tiré au sort : on garde sa taille de pile
         int max = x.Maximum(groupe);
         if (s.GetInt("Amount") > max) throw new Refus("Cette pile est trop grande pour cet inventaire.");
         if (s.GetInt("MaxAmount") != max) RawNumberGuard.SetInt(s, "MaxAmount", max);
@@ -915,6 +916,7 @@ public static class Partie
     {
         string id = e.GetProperty("id").GetString() ?? "";
         if (!catalogue.TryGetValue(id, out var x)) throw new Refus("Objet inconnu : " + id);
+        if (x.Max < 0) throw new Refus("Cet objet ne peut pas être créé, seulement déplacé.");
         int max = x.Maximum(groupe), n = x.Type == "Technology" ? max : e.TryGetProperty("q", out var q) ? q.GetInt32() : 1;
         if (n < 1 || n > max) throw new Refus("Quantité hors limites.");
         var t = new JsonObject(); t.Add("InventoryType", x.Type);

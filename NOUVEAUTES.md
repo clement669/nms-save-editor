@@ -1,5 +1,23 @@
 # Nouveautés
 
+## 0.10.1
+
+- Adding technology: choose All, Technologies or Modules. Technologies come first, and the rank buttons (C, B, A, S, X) only filter modules: they no longer hide technologies.
+- The list of items to add no longer offers entries that are not items: currencies, reputation, settlement happiness, titles, banners, outfits.
+- Point at an item or a technology to read its description from the game, in your inventories and in the list.
+- The item filters only act on the list. They no longer dim your inventory.
+- Unique finds (flowers, fossils, treasures, documents...) now have their name and picture instead of an empty slot. The editor keeps the number the game draws them from.
+- An item the editor does not know, from a mod for example, is clearly shown and kept as it is.
+
+En français :
+
+- Ajout de technologies : choisis Tout, Technologies ou Modules. Les technologies viennent en premier, et les boutons de rang (C, B, A, S, X) ne filtrent que les modules : ils ne masquent plus les technologies.
+- La liste d'ajout ne propose plus ce qui n'est pas un objet : monnaies, réputation, bonheur des colonies, titres, bannières, tenues.
+- Survole un objet ou une technologie pour lire sa description du jeu, dans tes inventaires et dans la liste.
+- Les filtres d'objets n'agissent que sur la liste. Ils ne grisent plus ton inventaire.
+- Les trouvailles uniques (fleurs, fossiles, trésors, documents...) ont maintenant leur nom et leur image au lieu d'une case vide. L'éditeur garde le numéro dont le jeu les tire.
+- Un objet que l'éditeur ne connaît pas, venu d'un mod par exemple, est clairement signalé et gardé tel quel.
+
 ## 0.10.0
 
 - Corvette workshop: furnish the inside. Windows, stairs, crew berth, nutrition unit, medi-pod, refiner unit, mission radar, living wall and the 10 cargo racks can be placed, moved, painted and removed. The editor only offers the spots the game accepts.

@@ -18,6 +18,7 @@
   <p class="hint" id="hint"></p><div class="sum" id="sum"></div></section>
   <aside><div class="det" id="det"></div>
    <h2>Ajouter</h2><input type="search" id="q" aria-label="Chercher un objet à ajouter" autocomplete="off">
+   <div class="seg gen" id="genre" role="group" aria-label="Genre"></div>
    <div class="ranks chips" id="chips" role="group" aria-label="Filtrer par rang"></div>
    <div id="flt" hidden></div>
    <label class="chk" id="autoL"><input type="checkbox" id="auto" checked><span>Avec une technologie, ajouter ses modules S au meilleur endroit</span></label>
@@ -72,6 +73,6 @@
 <div id="foot" hidden><span id="cnt"></span><button class="btn" data-a="annuler">Annuler</button><button class="btn go" data-a="revoir">Enregistrer</button></div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs id="verres"></defs></svg>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
-<div id="msg" role="status" hidden></div><div id="atinfo" role="tooltip" hidden></div>
+<div id="msg" role="status" hidden></div><div id="atinfo" role="tooltip" hidden></div><div id="obinfo" class="bulle" role="tooltip" hidden></div>
 <script src="three.min.js"></script><script src="partie.js"></script><script src="placement.js"></script><script src="corvette.js"></script><script src="vue3d.js"></script><script src="app.js"></script>
 </body></html>

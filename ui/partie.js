@@ -174,10 +174,11 @@ const titreDe=id=>PAR.titres.find(x=>x[0]===id),nomTitre=x=>!x||x[1]<0?$t`Aucun 
 
 const nomDe=l=>l.nom||l.sans,/* Deux vaisseaux sans nom se confondraient : on ajoute alors leur rang dans la liste. */
   rang=(l,L)=>{const m=L.filter(x=>x.k===l.k);if(!m.some(x=>x!==l&&nomDe(x)===nomDe(l)))return'';const n=m.indexOf(l)+1;return` (${$t`n° ${n}`})`},
-  nomLong=(l,v,L)=>nomDe(l)+rang(l,L)+(l.inv.length>1?', '+bas(v.nom):''),obj=id=>CAT[id]||[id,-1,0,'?',1,0,'',''];
+  nomLong=(l,v,L)=>nomDe(l)+rang(l,L)+(l.inv.length>1?', '+bas(v.nom):''),obj=id=>CAT[id]||[$t`Objet inconnu`+' '+id,-1,0,'?',-1,0,'','',7,0,0];
 // Quantité maximale d'une pile : les règles du jeu, identiques à celles de l'éditeur (Objet.Maximum).
 const FOIS={Default:5,Freighter:20,FreighterCargo:20,Chest:20,BaseCapsule:100,UIPopup:1,SeasonTransfer:20};
-const maxi=(id,g)=>{const x=obj(id);return x[3]==='S'?9999:Math.max(1,Math.min(9999,x[4]*(FOIS[g]??10)))};
+/* La taille de pile d'un objet tiré au sort (-1) n'est pas connue : on garde celle de la sauvegarde. */
+const pileFixe=id=>obj(id)[4]<0,maxi=(id,g)=>{const x=obj(id);return x[3]==='S'?9999:Math.max(1,Math.min(9999,x[4]*(FOIS[g]??10)))};
 const limites=(l,c=l.c)=>Object.keys(l.st).map(k=>{const r=DON.limites[l.fam]?.[k]?.[RANGS.indexOf(c)];return[k,r?r[0]:null,r?r[1]:null]});
 /* Changer de classe ou de type garde la même position entre le minimum et le maximum. Une valeur déjà au-delà du jeu n'est jamais baissée. */
 function classer(l,c,fam=l.fam){

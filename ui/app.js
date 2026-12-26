@@ -6,9 +6,9 @@ const rk=r=>r?`<span class="rk" style="--c:var(--${r==='?'?'Q':r})">${r}</span>`
   /* Rang à montrer : celui d'un module, ou celui que le jeu affiche sur une technologie d'amélioration. Seul x[2] compte pour les règles des modules. */
   rangVu=x=>x[2]||x[3]==='T'&&x[8]||'';
 // Icône : un morceau d'une planche de 32 × 32 images. Une planche n'est chargée que si on en a besoin.
-window.icone=(ic,c='')=>ic<0?`<span class="ic ${c}"></span>`:`<span class="ic ${c}" style="background-image:url(icones-${ic>>10}.webp);background-position:${(ic&31)/31*100}% ${((ic&1023)>>5)/31*100}%"></span>`;
+window.icone=(ic,c='')=>ic<0?`<span class="ic inc ${c}" aria-hidden="true">?</span>`:`<span class="ic ${c}" style="background-image:url(icones-${ic>>10}.webp);background-position:${(ic&31)/31*100}% ${((ic&1023)>>5)/31*100}%"></span>`;
 const RK='CBASX',B={ty:'Fighter',p:[0,0,0],c:'S',pair:true,dest:''},K={m:'classic',fam:'rifle',p:['STAFF_HEAD1','STAFF_CORE1','STAFF_POLE1'],g:'',c:'S',to:''};
-let parties=[],pid=null,emp='',inf=null,S0=null,S=null,passe=[],page='lieu',vu=0,onglet=0,sel=null,plan=null,but='mix',edite=-1,rangs=new Set,flt={t:'',r:'',u:''},fresh=new Set,copies='',occupe=false,ask=null;
+let parties=[],pid=null,emp='',inf=null,S0=null,S=null,passe=[],page='lieu',vu=0,onglet=0,sel=null,plan=null,but='mix',edite=-1,rangs=new Set,genreT='',flt={t:'',r:'',u:''},fresh=new Set,copies='',occupe=false,ask=null;
 
 /* ---- Échanges avec l'éditeur ---- */
 const cle=location.hash.slice(1);
@@ -39,7 +39,7 @@ function bloquer(t,p){document.body.classList.remove('ouvert');$('sv').hidden=$(
 async function demarrer(){
   $('re').hidden=true;
   try{
-    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));VUES=await api('apercus').catch(()=>({}));await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
+    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));HORS=new Set(DON.hors);VUES=await api('apercus').catch(()=>({}));await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
     $('at').textContent=$t`Ouverture de ta partie`;$('ap').textContent='';
     const j=await lister();
     if(!j.dossiers)return bloquer($t`Aucune sauvegarde trouvée`,$t`Le dossier des sauvegardes de No Man’s Sky (version Steam) n’existe pas sur ce PC.`);
@@ -83,7 +83,7 @@ function dessiner(){
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
   ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion})[page]();
 }
-const aller=(p,n)=>{page=p;reglages(false);$('atinfo').hidden=true;if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
+const aller=(p,n)=>{page=p;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
 const compter=ids=>[...ids.reduce((m,i)=>m.set(i,(m.get(i)||0)+1),new Map)].map(([i,n])=>obj(i)[0]+(obj(i)[2]?' '+obj(i)[2]:'')+(n>1?` ${$t`(${n} fois)`}`:'')).join(', '),retires=r=>r.length?`${$t`Seront retirés :`} `+compter(r.map(s=>s.id))+'.':$t`Rien n’est retiré.`;
 const classes=(l,n)=>l.k&&l.c?`<div class="seg cls" role="group" aria-label="${$t`Classe`}">${[...RANGS].map(r=>`<button data-cl="${r}" data-w="${n}" style="--c:var(--${r})" aria-pressed="${r===l.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div>`:rk(l.c);
@@ -217,9 +217,9 @@ function dGrille(){
   $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${$t`Tout ranger`}</button>`:`<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
   const on=v.on.filter(Boolean).length,su=v.sup.filter((x,i)=>x&&v.on[i]).length,G=grand(v);
   $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
-  $('grid').style.setProperty('--w',v.w);const filtre=!T&&(flt.t||flt.r||flt.u);
+  $('grid').style.setProperty('--w',v.w);bulle();
   $('grid').innerHTML=a.map((s,i)=>{const x=s&&obj(s.id),c=s&&T&&couleur(s.id),g=s&&famille(s.id),lk=c&&NB[i].some(j=>a[j]&&famille(a[j].id)===g),t=s?esc(x[0])+(rangVu(x)?' '+rangVu(x):'')+(s.q!=null?', '+nb(s.q):''):v.on[i]?$t`Case vide`:$t`Case désactivée`,sp=v.sup[i]&&(v.on[i]||s);
-    return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${filtre&&s&&!passeFiltre(x)?' dim':''}${sp?' sup':''}${lk?' link':''}${i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" title="${t}">${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
+    return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${sp?' sup':''}${lk?' link':''}${i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" ${s?`data-obj="${esc(s.id)}" data-n="${s.num||''}"`:''}>${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
   fresh=new Set;
   $('hint').textContent=ro?'':T?$t`Glisse une case pour la déplacer, ou dépose-la sur un lieu du menu pour l’y envoyer. Les cases dorées sont surchargées. Un contour coloré relie les modules voisins d’une même famille.`:$t`Glisse une pile pour la déplacer, ou dépose-la sur un lieu du menu pour l’y envoyer.`;
   const c={};if(T)a.forEach(s=>{if(s&&couleur(s.id)){const g=famille(s.id);(c[g]??=[couleur(s.id),DON.familles[g]?.n||obj(s.id)[0],0])[2]++}});
@@ -242,7 +242,7 @@ function envoyerVers(i,k){
   if(v.t){const m=x[2]&&id.slice(0,-1);
     if(m?w.a.filter(y=>y&&obj(y.id)[2]&&y.id.slice(0,-1)===m).length>=3:w.a.some(y=>y?.id===id))return dire(m?$t`Trois modules de cette famille y sont déjà : un quatrième les bloquerait tous.`:x[0]+` ${$t`y est déjà installé.`}`);
     if(DECOL.includes(id)&&w.a.some(y=>DECOL.includes(y?.id)))return dire($t`Un système de décollage y est déjà installé : un second clouerait le vaisseau au sol.`)}
-  const max=v.t?0:maxi(id,w.g),pile=v.t?-1:w.a.findIndex(y=>y&&y.id===id&&y.num===s.num&&!y.abime&&y.q+s.q<=Math.max(y.max,y.q)),libre=v.t?groupe(w,[s])?.[0]:w.a.findIndex((y,j)=>!y&&w.on[j]);
+  const max=v.t?0:pileFixe(id)?s.max:maxi(id,w.g),pile=v.t?-1:w.a.findIndex(y=>y&&y.id===id&&y.num===s.num&&!y.abime&&y.q+s.q<=Math.max(y.max,y.q)),libre=v.t?groupe(w,[s])?.[0]:w.a.findIndex((y,j)=>!y&&w.on[j]);
   if(pile<0&&(libre==null||libre<0))return dire($t`Aucune case active n’est libre là-bas.`);
   const reste=!v.t&&pile<0&&s.q>max?s.q-max:0;if(reste&&s.num)return dire($t`Cette pile est trop grande pour cet inventaire.`);
   change(()=>{const a=inv().a,[li,o]=k.split('.').map(Number),W=S.L[li].inv[o],y=a[i];
@@ -254,19 +254,25 @@ function envoyerVers(i,k){
 }
 const modele=(fam,r)=>[fam+(RANGS.indexOf(r)+1),fam+r].find(i=>CAT[i]&&CAT[i][2]===r);
 const TYP=['Composant','Consommable','Marchandise','Curiosité','Matière première','Pièce de vaisseau','Technologie à installer','Autre'],RAR=['Commun','Peu commun','Rare'],USA=['Fabrication','Recharge','Raffinage'];
+/* Entrées du jeu qui ne se rangent dans aucun inventaire (gains, réputation, titres…), ou qui ont besoin d'un numéro : jamais proposées. */
+let HORS=new Set;
+const sorte=x=>$t(TYP[x[8]])+', '+bas($t(RAR[x[9]]));
 const passeFiltre=x=>(flt.t===''||x[8]===+flt.t)&&(flt.r===''||x[9]===+flt.r)&&(flt.u===''||x[10]&+flt.u);
 function options(){$('flt').innerHTML=[['t',$t`Tous les types`,TYP.map((n,i)=>[i,$t(n)])],['r',$t`Toutes les raretés`,RAR.map((n,i)=>[i,$t(n)])],['u',$t`Toutes les utilités`,USA.map((n,i)=>[1<<i,$t(n)])]].map(([k,n,l])=>`<select data-flt="${k}" aria-label="${n}"><option value="">${n}</option>${l.map(([i,x])=>`<option value="${i}">${x}</option>`).join('')}</select>`).join('')}
 function dAjout(){
   const v=I(),T=v.t,w=mots($('q').value),dit=T?w.filter(x=>/^[cbasx]$/.test(x)).map(x=>x.toUpperCase()):[],W=T?w.filter(x=>!/^[cbasx]$/.test(x)):w,R=new Set([...rangs,...dit]);
-  $('chips').hidden=$('autoL').hidden=!T;$('flt').hidden=T;$('q').placeholder=T?$t`Nom, ou nom et rang : bouclier S`:$t`Nom de l’objet`;if(!PRIO[L().k])$('autoL').hidden=true;
+  // Une technologie n'a pas de rang : choisir un rang ne trie que les modules.
+  $('genre').hidden=$('chips').hidden=$('autoL').hidden=!T;if(genreT==='t'&&T)$('chips').hidden=true;$('flt').hidden=T;$('q').placeholder=T?$t`Nom, ou nom et rang : bouclier S`:$t`Nom de l’objet`;if(!PRIO[L().k])$('autoL').hidden=true;
+  $('genre').innerHTML=[['',$t`Tout`],['t',$t`Technologies`],['m',$t`Modules`]].map(([k,n])=>`<button data-genre="${k}" aria-pressed="${genreT===k}">${n}</button>`).join('');
   $('chips').innerHTML=[...RK].map(r=>`<button data-chip="${r}" style="--c:var(--${r})" aria-pressed="${rangs.has(r)}" aria-label="${$t`Rang ${r}`}">${r}</button>`).join('');
   if(v.fige||plan){$('res').innerHTML='';return}
   const M=new Map;
-  for(const id in CAT){const x=CAT[id];if(T?x[3]!=='T'||!v.cats.includes(x[6])||x[5]&&!x[2]:x[3]==='T'||!passeFiltre(x))continue;
-    if(T&&R.size&&!x[2])continue;const g=famille(id),cherche=norm(x[0]+' '+(DON.familles[g]?.n||'')+' '+id);if(T?!W.every(k=>cherche.includes(k)):!trouve(W,x,id))continue;
+  for(const id in CAT){const x=CAT[id];if(HORS.has(id)||(T?x[3]!=='T'||!v.cats.includes(x[6])||x[5]&&!x[2]||genreT&&(genreT==='m')!==!!x[2]:x[3]==='T'||!passeFiltre(x)))continue;
+    const g=famille(id),cherche=norm(x[0]+' '+(DON.familles[g]?.n||'')+' '+id);if(T?!W.every(k=>cherche.includes(k)):!trouve(W,x,id))continue;
     const k=x[2]?id.slice(0,-1):id;if(!M.has(k))M.set(k,{id,x,r:[],g});if(x[2])M.get(k).r.push([x[2],id])}
-  const l=[...M.values()].filter(m=>!m.x[2]||!R.size||m.r.some(q=>R.has(q[0]))).sort((a,b)=>T&&(DON.familles[a.g]?0:1)-(DON.familles[b.g]?0:1)||a.x[0].localeCompare(b.x[0],LG));
-  $('res').innerHTML=l.slice(0,120).map(m=>`<div class="row">${icone(m.x[1])}<div><b>${esc(m.x[0])}${T&&!m.r.length?' '+rk(rangVu(m.x)):''}</b><small>${T?m.r.length?$t`Module à rang`:$t`Technologie`:$t(TYP[m.x[8]])+', '+bas($t(RAR[m.x[9]]))}</small></div>${m.r.length?`<div class="ranks">${m.r.filter(q=>!R.size||R.has(q[0])).sort((a,b)=>RK.indexOf(a[0])-RK.indexOf(b[0])).map(([r,id])=>`<button data-add="${id}" style="--c:var(--${r})" aria-label="${$t`Ajouter ${esc(m.x[0])} de rang ${r}`}">${r}</button>`).join('')}</div>`:`<button class="btn" data-add="${m.id}">${$t`Ajouter`}</button>`}</div>`).join('')+(l.length>120?`<p class="hint">${$t`Et ${l.length-120} autres. Précise ta recherche.`}</p>`:'')||`<p class="hint">${$t`Rien ne correspond. Essaie un mot plus court ou retire un filtre.`}</p>`;
+  const mod=m=>m.x[2]?1:0,l=[...M.values()].filter(m=>!m.x[2]||!R.size||m.r.some(q=>R.has(q[0]))).sort((a,b)=>T&&(mod(a)-mod(b)||(DON.familles[a.g]?0:1)-(DON.familles[b.g]?0:1))||a.x[0].localeCompare(b.x[0],LG));
+  const titre=(m,i)=>T&&!genreT&&(!i||mod(l[i-1])!==mod(m))?`<h3>${mod(m)?$t`Modules`:$t`Technologies`}</h3>`:'';
+  $('res').innerHTML=l.slice(0,120).map((m,i)=>`${titre(m,i)}<div class="row" data-obj="${m.id}">${icone(m.x[1])}<div><b>${esc(m.x[0])}${T&&!m.r.length?' '+rk(rangVu(m.x)):''}</b><small>${T?m.r.length?$t`Module à rang`:$t`Technologie`:sorte(m.x)}</small></div>${m.r.length?`<div class="ranks">${m.r.filter(q=>!R.size||R.has(q[0])).sort((a,b)=>RK.indexOf(a[0])-RK.indexOf(b[0])).map(([r,id])=>`<button data-add="${id}" data-obj="${id}" style="--c:var(--${r})" aria-label="${$t`Ajouter ${esc(m.x[0])} de rang ${r}`}">${r}</button>`).join('')}</div>`:`<button class="btn" data-add="${m.id}">${$t`Ajouter`}</button>`}</div>`).join('')+(l.length>120?`<p class="hint">${$t`Et ${l.length-120} autres. Précise ta recherche.`}</p>`:'')||`<p class="hint">${$t`Rien ne correspond. Essaie un mot plus court ou retire un filtre.`}</p>`;
 }
 function ajouter(id){
   const l=L(),v=I(),x=obj(id),ou=()=>S.L[vu].inv[onglet];
@@ -280,6 +286,21 @@ function ajouter(id){
   if(PRIO[l.k]&&F?.core.includes(id)&&!divers(g)&&$('auto').checked){if(mod)for(let k=nbm(mod);k<3;k++)l1.push(neuf(mod+4));F.unit.filter(u=>!SEUL.has(u)&&!ont(u)).forEach(u=>l1.push(neuf(u)))}
   const c=l1.length===1&&sel!=null&&!v.a[sel]&&v.on[sel]?[sel]:groupe(v,l1);if(!c)return dire(l1.length>1?$t`Pas assez de cases libres côte à côte. « Tout ranger » peut en regrouper.`:$t`Aucune case active n’est libre ici.`);
   change(()=>{c.forEach((i,k)=>ou().a[i]=l1[k]);fresh=new Set(c);sel=c[0]});if(l1.length>1)dire($t`${x[0]} : ${$p(l1.length-1,$q`amélioration ajoutée`,$q`améliorations ajoutées`)}.`);
+}
+
+/* ---- Au survol ou au clavier, la description de l'objet, celle du jeu ---- */
+// Les textes, un demi-mégaoctet par langue, ne sont lus qu'au premier besoin.
+let TXTO=null,txtLu=null,bulleB=null,bulleT=0;
+const lireTextes=()=>txtLu??=Promise.all(['objets.json','langues/objets-'+LG+'.json'].map(f=>fetch(f).then(r=>r.json()))).then(([n,t])=>{const m={};Object.keys(CAT).forEach((id,i)=>{if(t[n[i]])m[id]=t[n[i]]});TXTO=m}).catch(()=>{txtLu=null});
+function bulle(b){clearTimeout(bulleT);bulleB=b||null;if(!b){$('obinfo').hidden=true;return}lireTextes().then(()=>{if(bulleB===b)bulleT=setTimeout(()=>dBulle(b),$('obinfo').hidden?180:0)})}
+function dBulle(b){
+  const e=$('obinfo');if(!b.isConnected){e.hidden=true;return}
+  const id=b.dataset.obj,num=b.dataset.n,x=obj(id),d=TXTO?.[id]||'',connu=!!CAT[id];
+  e.innerHTML=`<b>${esc(x[0])}</b> ${rk(rangVu(x))}<small>${!connu?'':x[3]==='T'?x[2]?$t`Module à rang`:$t`Technologie`:sorte(x)}</small>${d.split('\n').filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}`
+    +(connu?'':`<p>${$t`L’éditeur ne connaît pas cet objet. Il vient peut-être d’un mod ou d’une version plus récente du jeu. Il est gardé tel quel.`}</p>`)
+    +(num&&id.startsWith('PROC_')?`<p class="apport">${$t`Objet unique : le jeu tire son nom, son aspect et sa valeur de son numéro, ${esc(num)}. L’éditeur le garde.`}</p>`:'');
+  e.hidden=false;const r=b.getBoundingClientRect(),g=(b.closest('aside')||b).getBoundingClientRect(),l=e.offsetWidth,h=e.offsetHeight,droite=g.right+10;
+  e.style.left=(droite+l<innerWidth?droite:Math.max(8,g.left-l-10))+'px';e.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px';
 }
 
 /* ---- Type et numéro d'un vaisseau ou du cargo ---- */
@@ -784,6 +805,9 @@ function dJauges(){
 const jaugesC=()=>`<section class="gl carte jau"><button data-a="at_jauges" aria-expanded="${AT.jauges}">${ico('puce')}<span>${$t`Apport des pièces`}</span></button>${AT.jauges?`<ul id="at_jauges" title="${$t`Estimation : le bonus exact de chaque module vient d’un tirage du jeu. La barre pleine est le mieux que les pièces permettent.`}"></ul>`:''}</section>`;
 const viserC=v=>{if(JSON.stringify(v)===JSON.stringify(AT.vise))return;AT.vise=v;dJauges()};
 $('p_atelier').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('[data-atp],[data-atr],[data-a=at_retirer]'),d=b?.dataset;viserC(!b?null:d.atp?{t:'p',ids:d.atp.split(' ')}:d.atr?{t:'r',ids:[d.atr]}:{t:'x'})});
+$('inv').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('[data-obj]');if(b!==bulleB)bulle(b)});
+$('inv').addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))bulle(e.target.closest('[data-obj]'))});
+for(const z of['pointerleave','focusout','dragstart','pointerdown'])$('inv').addEventListener(z,()=>bulle());$('main').addEventListener('scroll',()=>bulle(),true);
 $('p_atelier').addEventListener('pointerleave',()=>viserC(null));
 const vitrer=()=>{verrerie.disconnect();document.querySelectorAll('#p_atelier .gl:not(.pst .rond)').forEach(e=>{verre(e);verrerie.observe(e)})};
 async function dAtelier(){
@@ -924,6 +948,7 @@ document.addEventListener('click',e=>{
   else if(d.i&&b.matches('.slot')){sel=+d.i;dGrille();$('grid').children[sel].focus()}
   else if(d.add)ajouter(d.add);
   else if(d.rg){if(I().a[sel].id!==d.rg)change(()=>inv().a[sel]=neuf(d.rg))}
+  else if(d.genre!=null){genreT=d.genre;dAjout();$('res').scrollTop=0}
   else if(d.chip){rangs.has(d.chip)?rangs.delete(d.chip):rangs.add(d.chip);dAjout()}
   else if(d.re){edite=+d.re;dessiner()}
   else if(d.cl){const l=S.L[+d.w];if(l.c!==d.cl)change(()=>classer(S.L[+d.w],d.cl))}
@@ -1012,7 +1037,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.ft)change(()=>changerTrait(S.F[fr],+d.ft,t.value));
   else if(t.id==='vers'){if(t.value)envoyerVers(sel,t.value)}
   else if(t.id==='qty'){const n=Math.min(+t.max,Math.max(1,t.value|0));change(()=>inv().a[sel].q=n)}
-  else if(d.flt){flt[d.flt]=t.value;dGrille()}
+  else if(d.flt){flt[d.flt]=t.value;dAjout();$('res').scrollTop=0}
   else if(d.st){const v=Math.max(0,Math.min(999,+t.value||0));change(()=>S.L[vu].st[d.st]=v)}
   else if(t.id==='sfam'){const k=cleLieu(L());for(const X of [S,S0,...passe]){const l=X.L.find(l=>cleLieu(l)===k);if(l)l.fam=t.value}dStats()}
   else if(t.id==='kfam'){K.fam=t.value;dBuildO()}
