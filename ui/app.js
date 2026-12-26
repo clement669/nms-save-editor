@@ -83,7 +83,7 @@ async function choisir(id,force){
 }
 function dessiner(){
   menuSauvegarde();
-  $('info').hidden=false;$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${$t`Clique pour modifier ce montant`}">${n}</button>`).join('')+`<span>${$t`${nb(inf.heures)} h de jeu`}</span>`;
+  $('info').hidden=false;$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${n}. ${$t`Clique pour modifier ce montant`}" aria-label="${n}">${icone(CAT[MONNAIES[k]][1])}${n.split(nb(S.M[k])).map(x=>x&&`<span class="mot">${x}</span>`).join(nb(S.M[k]))}</button>`).join('')+`<span>${ico('temps')}${$t`${nb(inf.heures)} h de jeu`}</span>`;
   for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','missions','etapes','recompenses','apparence','atelier','copies','version','apropos'])$('p_'+p).hidden=p!==page;
   dMenu();
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
@@ -126,7 +126,7 @@ async function dessinerVignettes(){
   }}finally{vigEnCours=false;vue?.fermer()}
 }
 function dListe(k){
-  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${$t`Créer une corvette`}</button><button class="btn" data-p="build">${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}${numero(l)}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();dessinerVignettes();
+  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${ico('ajouter')}${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${ico('ajouter')}${$t`Créer une corvette`}</button><button class="btn" data-p="build">${ico('ajouter')}${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}${numero(l)}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();dessinerVignettes();
 }
 
 /* ---- Menu : peu de lignes, des groupes dont un seul est ouvert, une seule ligne pour les coffres ---- */
@@ -145,16 +145,16 @@ const groupeDe=()=>GROUPES().find(g=>surLieuPage()?g.l(L()):g.p.includes(page)||
 /* Deux vaisseaux ou outils de même nom, souvent sans nom, se distinguent par leur rang dans la liste. */
 const numero=l=>{const r=l.k==='ship'||l.k==='tool'?rang(l,S.L):'';return r?` <small class="num">${r.trim().slice(1,-1)}</small>`:''};
 const boutonLieu=(l,i,c='sub')=>{const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
-  return`<button data-l="${i}" class="${c}" ${surLieuPage()&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}${numero(l)}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`};
+  return`<button data-l="${i}" class="${c}" ${surLieuPage()&&i===vu?'aria-current="page"':''}>${l.k?rk(l.c):ico('exo')}<span>${esc(nomDe(l))}${numero(l)}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`};
 function dMenu(){
   if(surLieuPage()&&estCoffre(L()))coffreVu=cleLieu(L());
-  const ici=groupeDe(),b=(k,n)=>k==='corvetteNeuve'?`<button class="sub creer" data-a="${k}">${ico('ajouter')}<span>${n}</span></button>`:`<button class="sub${CREER.includes(k)?' creer':''}" data-p="${k}" ${page===k?'aria-current="page"':''}>${CREER.includes(k)?ico('ajouter'):''}<span>${n}</span></button>`;
+  const ici=groupeDe(),b=(k,n)=>k==='corvetteNeuve'?`<button class="sub creer" data-a="${k}">${ico('ajouter')}<span>${n}</span></button>`:`<button class="sub${CREER.includes(k)?' creer':''}" data-p="${k}" ${page===k?'aria-current="page"':''}>${ico(CREER.includes(k)?'ajouter':k)}<span>${n}</span></button>`;
   const y=$('nav').scrollTop,seuls=S.L.map((l,i)=>[l,i]).filter(([l])=>!l.k&&!estCoffre(l));
   $('nav').innerHTML=`<button class="cher" data-p="cherche" ${page==='cherche'?'aria-current="page"':''}>${ico('loupe')}<span>${$t`Rechercher`}</span><kbd>${$t`Ctrl K`}</kbd></button>`
     +seuls.map(([l,i])=>boutonLieu(l,i,'')).join('')
     +GROUPES().map(g=>{const M=S.L.map((l,i)=>[l,i]).filter(([l])=>g.l(l)),sous=[...M.map(([l,i])=>boutonLieu(l,i)),...(g.plus||[]).map(x=>b(...x))];if(!sous.length)return'';
       const co=g.k==='coffres',o=!co&&grpOuv===g.k,actif=ici===g.k&&(co||!o);
-      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}><span>${g.n}</span>${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('');
+      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('');
   $('nav').scrollTop=y;
   dEntete();
 }
@@ -178,11 +178,12 @@ function dEntete(){
   const n=!!maj?.nouvelle,t=n?$t`La version ${esc(maj.derniere)} est disponible`:$t`Version et mises à jour`;
   $('btmaj').hidden=$('btreg').hidden=false;$('btmaj').classList.toggle('neuf',n);$('btmaj').title=t;$('btmaj').setAttribute('aria-label',t);
   $('btmaj').innerHTML=ico('maj')+(n?`<span>${$t`Mise à jour`}</span>`:'');$('btreg').innerHTML=ico('reglages');$('btreg').title=$t`Paramètres`;$('btreg').setAttribute('aria-label',$t`Paramètres`);
-  for(const k of['btmaj','btreg'])$(k).classList.toggle('ici',k==='btmaj'?page==='version':page==='copies'||page==='apropos');
+  for(const [k,p] of[['btmaj','version'],['btreg','apropos'],['btcop','copies']])$(k).classList.toggle('ici',page===p);
+  $('btcop').innerHTML=ico('copies');$('btcop').setAttribute('aria-label',$t`Copies de sécurité`);$('btcop').dataset.bulle=$t`Copies de sécurité`+'\n'+$t`Une copie est faite avant chaque enregistrement.`;
   if(n&&majVue!==maj.derniere&&page!=='version'){majVue=maj.derniere;dire($t`La version ${esc(maj.derniere)} est disponible : clique sur « Mise à jour », en haut de la fenêtre.`,9000)}
 }
 function reglages(o){
-  if(o)$('regm').innerHTML=`<h3>${$t`Paramètres`}</h3><label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label><button class="it" data-p="copies"><b>${$t`Copies de sécurité`}</b></button><button class="it" data-p="version"><b>${$t`Version et mises à jour`}</b></button><button class="it" data-p="apropos"><b>${$t`À propos`}</b></button>`;
+  if(o)$('regm').innerHTML=`<h3>${$t`Paramètres`}</h3><label class="lg">${ico('langue')}<span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label><button class="it" data-p="version">${ico('maj')}<b>${$t`Version et mises à jour`}</b></button><button class="it" data-p="apropos">${ico('infos')}<b>${$t`À propos`}</b></button>`;
   $('regm').hidden=!o;$('btreg').setAttribute('aria-expanded',o);
 }
 
@@ -203,7 +204,7 @@ const PAGES=()=>[
   ['copies',$t`Copies de sécurité`,$t`restaurer annuler sauvegarde`],['version',$t`Version et mises à jour`,$t`télécharger nouveautés`],['apropos',$t`À propos`,$t`auteur crédits licence liens NMSE signaler un problème aide`]];
 function trouverPages(w){
   if(!w.length)return'';const va=t=>{const n=norm(t);return w.every(q=>n.includes(q))};
-  const P=PAGES().filter(p=>va(p[1]+' '+p[2])).map(([k,n])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${n}</button>`),
+  const P=PAGES().filter(p=>va(p[1]+' '+p[2])).map(([k,n])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${ico({version:'maj',apropos:'infos'}[k]||(CREER.includes(k)?'ajouter':k))}${n}</button>`),
     Q=S.L.map((l,i)=>va(nomDe(l)+' '+(l.sous?$t(l.sous):l.sec))?`<button class="btn" data-l="${i}">${esc(nomDe(l))}${numero(l)}</button>`:'').filter(Boolean);
   return[...P,...Q].slice(0,16).join('');
 }
@@ -219,10 +220,10 @@ function finSurvol(){clearTimeout(minuteur);survol='';if(S)dMenu()}
 /* ---- Un lieu : technologies, soute, caractéristiques ---- */
 function dLieu(){
   const l=L(),stats=l.k&&Object.keys(l.st).length?1:0,corv=l.corv?.length?1:0;if(onglet>=l.inv.length+stats+corv)onglet=0;
-  $('titre').innerHTML=(edite===vu?champNom(l,vu):`<h1>${esc(nomDe(l))}${numero(l)}</h1>`+(l.k?`<button class="btn" data-re="${vu}">${$t`Renommer`}</button>${l.k==='veh'?'':boutonNom('nomhasard',vu,true)}`:''))+(l.sous&&!nomDe(l).startsWith($t(l.sous))?`<p>${$t(l.sous)}</p>`:'')+classes(l,vu)+actuel(l,vu)+(corv?`<button class="btn" data-a="atelier">${$t`Modifier les pièces`}</button>`:'')+(formable(l)?`<button class="btn" data-a="modifier">${$t`Modifier l’apparence`}</button>`:'');dHero(l);
+  $('titre').innerHTML=(edite===vu?champNom(l,vu):`<h1>${esc(nomDe(l))}${numero(l)}</h1>`+(l.k?`<button class="btn" data-re="${vu}">${ico('crayon')}${$t`Renommer`}</button>${l.k==='veh'?'':boutonNom('nomhasard',vu,true)}`:''))+(l.sous&&!nomDe(l).startsWith($t(l.sous))?`<p>${$t(l.sous)}</p>`:'')+classes(l,vu)+actuel(l,vu)+(corv?`<button class="btn" data-a="atelier">${$t`Modifier les pièces`}</button>`:'')+(formable(l)?`<button class="btn" data-a="modifier">${$t`Modifier l’apparence`}</button>`:'');dHero(l);
   dCoffres(l);
-  const O=l.inv.map(v=>[v.nom,$t`${v.a.filter(Boolean).length} sur ${v.on.filter(Boolean).length}`]);if(stats)O.push([$t`Caractéristiques`,'']);if(corv)O.push([$t`Pièces`,l.corv.length]);
-  $('tabs').innerHTML=O.map(([n,c],i)=>`<button role="tab" data-o="${i}" aria-selected="${i===onglet}">${n} <small>${c}</small></button>`).join('');
+  const O=l.inv.map(v=>[v.nom,$t`${v.a.filter(Boolean).length} sur ${v.on.filter(Boolean).length}`,v.t?'puce':'coffres']);if(stats)O.push([$t`Caractéristiques`,'','stats']);if(corv)O.push([$t`Pièces`,l.corv.length,'cube']);
+  $('tabs').innerHTML=O.map(([n,c,ic],i)=>`<button role="tab" data-o="${i}" aria-selected="${i===onglet}">${ico(ic)}${n} <small>${c}</small></button>`).join('');
   const pi=corv&&onglet===l.inv.length+stats,st=!pi&&onglet>=l.inv.length;$('inv').hidden=st||pi;$('stats').hidden=!st;$('corv').hidden=!pi;if(st||pi)$('alerte').innerHTML='';if(pi)dCorvette(l);else if(st)dStats();else dGrille();viser();
 }
 /* Pièces d'une corvette, en lecture seule : le jeu en déduit une partie de ses technologies. */
@@ -250,9 +251,9 @@ function dGrille(){
     :deux?`<div class="alert"><p><b>${$t`Ce vaisseau risque de ne plus décoller.`}</b> ${$t`Deux systèmes de décollage sont installés en même temps.`}</p><button class="btn" data-a="decol">${$t`Retirer le système avancé`}</button></div>`
     :nx.size?`<div class="alert"><p><b>${$t`Plus de trois modules d’une même famille.`}</b> ${$t`Le jeu les bloque alors tous : retires-en pour revenir à trois.`}</p></div>`:'';
   const kit=l.k==='tool'||l.k==='ship'&&!['Vaisseau vivant','Intercepteur sentinelle','Corvette','Modèle inconnu'].includes(l.sous),ro=v.fige;
-  $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${$t`Tout ranger`}</button>`:`${boutonTri()}<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
+  $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${ico('mieux')}${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${ico('cle')}${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${ico('feu')}${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${ico('ordre')}${$t`Tout ranger`}</button>`:`${boutonTri()}<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
   const on=v.on.filter(Boolean).length,su=v.sup.filter((x,i)=>x&&v.on[i]).length,G=grand(v);
-  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
+  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${ico('debloquer')}${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${ico('eclair')}${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
   $('grid').style.setProperty('--w',v.w);bulle();
   $('grid').innerHTML=a.map((s,i)=>{const x=s&&obj(s.id),c=s&&T&&couleur(s.id),g=s&&famille(s.id),lk=c&&NB[i].some(j=>a[j]&&famille(a[j].id)===g),t=s?esc(x[0])+(rangVu(x)?' '+rangVu(x):'')+(s.q!=null?', '+nb(s.q):''):v.on[i]?$t`Case vide`:$t`Case désactivée`,sp=v.sup[i]&&(v.on[i]||s);
     return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${sp?' sup':''}${lk?' link':''}${i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" ${s?`data-obj="${esc(s.id)}" data-n="${s.num||''}"`:''}>${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
@@ -437,7 +438,7 @@ function dBuildO(){
   $('knote').textContent=(l?$t`Son nom, ses technologies et ses cases sont gardés. Ses caractéristiques s’adaptent au modèle et à la classe choisis.`:$t`Tes autres outils ne changent pas. Le nouveau reçoit les caractéristiques maximales de sa classe, 60 cases ouvertes et cinq technologies de départ.`)
     +(VARIE.includes(K.m)?` ${$t`Pour ce modèle, le jeu calcule la forme et les couleurs à partir du numéro d’apparence. L’aperçu montre donc un exemple : le résultat en jeu sera différent.`}`:` ${$t`Les teintes en jeu peuvent différer de l’aperçu.`}`);
   const y=[...$('partso').querySelectorAll('.pick')].map(e=>e.scrollTop);
-  $('partso').innerHTML=`<div><h2>${$t`Modèle`}</h2><div class="pick vig">${Object.entries(MODELES).map(([k,[,n]])=>`<button data-km="${k}" aria-pressed="${k===K.m}"><img src="vig-${k}.webp" alt="">${$t(n)}</button>`).join('')}</div></div>`
+  $('partso').innerHTML=`<div><h2>${$t`Modèle`}</h2><div class="pick modeles">${Object.entries(MODELES).map(([k,[,n]])=>`<button data-km="${k}" aria-pressed="${k===K.m}"><img src="vig-${k}.webp" alt="">${$t(n)}</button>`).join('')}</div></div>`
     +(baton?BATON.map(([n,,P],i)=>`<div><h2>${$t(n)}</h2><div class="pick">${Object.keys(P).map(x=>`<button data-kp="${i}" data-j="${x}" aria-pressed="${K.p[i]===x}">${icone(obj(x)[1])}${esc(obj(x)[0])}</button>`).join('')}</div></div>`).join(''):'')
     +(K.m==='classic'?`<div><h2>${$t`Type`}</h2><select id="kfam" aria-label="${$t`Type d’outil`}">${Object.entries(FAMT).map(([k,n])=>`<option value="${k}" ${K.fam===k?'selected':''}>${$t(n)}</option>`).join('')}</select><p class="hint">${$t`Il fixe les limites des caractéristiques.`}</p></div>`:'')
     +(VARIE.includes(K.m)?`<div><h2><label for="kgr">${$t`Numéro d’apparence`}</label></h2><input id="kgr" value="${K.g.slice(2)}" maxlength="18" autocomplete="off" spellcheck="false"><p class="hint">${$t`Tu peux coller ici le numéro d’un outil qui te plaît, trouvé sur un site de partage.`}</p></div>`:'')
@@ -475,11 +476,12 @@ function dEscadron(){
 }
 
 /* ---- Monnaies et réputation ---- */
+const embleme=k=>{const c=CAT[(k==='PIRATE_STAND'?'PIR_STAND':k)+'_UP'];return c?`<span class="emb">${icone(c[1])}</span>`:''};
 function dAvoir(){
   const ids=Object.keys(S.R),plein=ids.every(k=>S.R[k]>=paliers(k).at(-1));
-  $('av_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Monnaies`}</h2></div>${Object.entries(MONNAIES).map(([k,id])=>`<div class="mon"><label for="m_${k}">${esc(obj(id)[0])}</label><input type="number" id="m_${k}" data-mo="${k}" min="0" max="${MONNAIE_MAX}" step="1" value="${S.M[k]}"><button class="btn" data-a="mplein" data-n="${k}" aria-label="${$t`Mettre au max`} : ${esc(obj(id)[0])}" ${S.M[k]>=MONNAIE_MAX?'disabled':''}>${$t`Mettre au max`}</button></div>`).join('')}<p class="hint">${$t`Le jeu ne peut pas compter au-delà de ${nb(MONNAIE_MAX)}.`}</p></div>
+  $('av_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Monnaies`}</h2></div>${Object.entries(MONNAIES).map(([k,id])=>`<div class="mon"><label for="m_${k}">${icone(CAT[id][1])}${esc(obj(id)[0])}</label><input type="number" id="m_${k}" data-mo="${k}" min="0" max="${MONNAIE_MAX}" step="1" value="${S.M[k]}"><button class="btn" data-a="mplein" data-n="${k}" aria-label="${$t`Mettre au max`} : ${esc(obj(id)[0])}" ${S.M[k]>=MONNAIE_MAX?'disabled':''}>${$t`Mettre au max`}</button></div>`).join('')}<p class="hint">${$t`Le jeu ne peut pas compter au-delà de ${nb(MONNAIE_MAX)}.`}</p></div>
     <div class="sbox"><div class="sh"><h2>${$t`Réputation`}</h2>${ids.length?`<button class="btn go" data-a="rmax" ${plein?'disabled':''}>${$t`Mettre au max`}</button>`:''}</div>
-    ${ids.map(k=>{const v=S.R[k],p=paliers(k),suite=p.find(x=>x>v),n=$t(FACTIONS[k]);return`<div class="st"><label for="r_${k}">${n}</label><input type="range" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="r_${k}" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}"></span><small>${suite==null?$t`Dernier palier atteint`:$t`Prochain palier à ${suite}`}</small></div>`}).join('')||`<p>${$t`Cette partie n’a pas encore de réputation enregistrée.`}</p>`}
+    ${ids.map(k=>{const v=S.R[k],p=paliers(k),suite=p.find(x=>x>v),n=$t(FACTIONS[k]);return`<div class="st"><label for="r_${k}">${embleme(k)}${n}</label><input type="range" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="r_${k}" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}"></span><small>${suite==null?$t`Dernier palier atteint`:$t`Prochain palier à ${suite}`}</small></div>`}).join('')||`<p>${$t`Cette partie n’a pas encore de réputation enregistrée.`}</p>`}
     <p class="hint">${$t`C’est ta réputation générale. En dessous de 0, une faction se méfie de toi.`}</p></div>`+dLocale();
 }
 /* La réputation d'un seul système : le système actuel est choisi d'office. */
@@ -490,7 +492,7 @@ function dLocale(){
   return`<div class="sbox loc"><div class="sh"><h2>${$t`Réputation locale`}</h2><button class="btn go" data-a="ydirecteur" ${pretY(y)?'disabled':''}>${$t`Atteindre le niveau de directeur`}</button></div>
     <p class="hint">${$t`Chaque système visité a sa propre réputation. C’est elle qui compte pour devenir directeur de sa station.`}</p>
     <div class="line"><label for="ysys">${$t`Système`}</label><select id="ysys">${S.Y.map((x,n)=>`<option value="${n}" ${n===sy?'selected':''}>${esc(nomY(x))}${x.ici?` (${$t`système actuel`})`:''}</option>`).join('')}</select>${glyphes(y.ad)}</div>
-    ${Object.keys(y.v).map(k=>{const v=y.v[k],[a,b]=paliersL(k),n=nomL(k);return`<div class="st"><label for="y_${k}">${n}</label><input type="range" data-ye="${k}" min="${a}" max="${b}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="y_${k}" data-ye="${k}" min="${a}" max="${b}" step="1" value="${v}"></span><small>${v>=LOCALES[k]?$t`Suffisant d’ordinaire pour diriger la station`:$t`D’ordinaire, la station demande ${LOCALES[k]}`}</small></div>`}).join('')}
+    ${Object.keys(y.v).map(k=>{const v=y.v[k],[a,b]=paliersL(k),n=nomL(k);return`<div class="st"><label for="y_${k}">${embleme(k)}${n}</label><input type="range" data-ye="${k}" min="${a}" max="${b}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="y_${k}" data-ye="${k}" min="${a}" max="${b}" step="1" value="${v}"></span><small>${v>=LOCALES[k]?$t`Suffisant d’ordinaire pour diriger la station`:$t`D’ordinaire, la station demande ${LOCALES[k]}`}</small></div>`}).join('')}
     <p class="hint">${$t`Seuls comptent le peuple qui vit dans ce système et la guilde présente dans sa station. Le noyau de la station affiche les conditions exactes et le prix en unités, 1 milliard d’ordinaire. Une station qui a déjà un directeur ne peut pas être prise.`}</p></div>`;
 }
 
@@ -671,7 +673,7 @@ function dVersion(){
 const JEU_TESTE='7.16',GH='https://github.com/',DEPOT=GH+'clement669/nms-save-editor',AUTRE=GH+'clement669/nms-mod-config-menu';let numVersion='';
 async function dApropos(){
   if(!numVersion){try{numVersion=(await api('ici')).actuelle}catch(e){return dire(e.message)}if(page!=='apropos')return}
-  const lien=(u,n,d)=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a>${d?`<span>${d}</span>`:''}`,lisez=LG==='fr'?'README.fr.md':'README.md';
+  const lien=(u,n,d)=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${n}${ico('lien')}</a>${d?`<span>${d}</span>`:''}`,lisez=LG==='fr'?'README.fr.md':'README.md';
   $('apr_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Éditeur de sauvegarde`} ${esc(numVersion)}</h2><button class="btn" data-a="copierVersion">${$t`Copier la version`}</button></div>
      <p>${$t`Créé par ${'Clément Gagnot (clement669)'}, avec le moteur open source de NMSE, de vectorcmdr.`}</p>
      <p>${$t`Testé avec la version ${JEU_TESTE} de No Man’s Sky. Code relu et retesté conjointement par le développeur lui-même ainsi que par l’IA Claude (Opus 5.6) en complément.`}</p>
@@ -681,7 +683,7 @@ async function dApropos(){
     <div class="sbox"><h2>${$t`Liens utiles`}</h2><div class="liens">${lien(DEPOT+'/issues',$t`Signaler un problème`)}${lien(DEPOT+'/blob/main/'+lisez,$t`Mode d’emploi`)}${lien(DEPOT+'/releases/latest',$t`Dernière version`)}${lien(DEPOT,$t`Code source`)}${lien(DEPOT+'/blob/main/LICENSE',$t`Licence AGPL v3`)}</div>
      <h3>${$t`Mon autre outil`}</h3><div class="liens">${lien(AUTRE+'/releases/latest','NMS Mod Config Menu',$t`Un menu de réglages pour tes mods.`)}</div></div>
     <div class="sbox"><h2>${$t`Mentions`}</h2><p>${$t`Projet non officiel, sans lien avec Hello Games. No Man’s Sky, ses icônes et ses modèles appartiennent à Hello Games.`}</p>
-     <p>${$t`© 2026 Clément Gagnot. L’éditeur est sous licence AGPL v3, comme NMSE.`}</p><p>${$t`Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.`}</p></div>`;
+     <p>${$t`© 2026 Clément Gagnot. L’éditeur est sous licence AGPL v3, comme NMSE.`}</p><p>${$t`Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.`} ${$t`Icônes : Tabler Icons, sous licence MIT.`}</p></div>`;
 }
 async function copierVersion(){const t=`NMS Save Editor ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
 
@@ -698,7 +700,7 @@ async function installerMaj(){
 let lc=null;
 async function dCopies(){
   $('oucop').textContent=`${$t`Elles sont rangées dans`} `+copies+'.';
-  const d=()=>$('l_cop').innerHTML=!lc?'':lc.map(c=>{const p=parties.find(x=>x.fichier===c.fichier),[,j,h]=c.nom.match(/^(\S+) (\S+)/)||[];return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(p?titrePartie(p):c.fichier)}</h2><p>${$t`Copie du ${quand(j+'T'+h.replaceAll('-',':'))}`}</p></div><button class="btn" data-cop="${esc(c.nom)}">${$t`Restaurer`}</button></div>`}).join('')||`<p>${$t`Aucune copie pour l’instant.`}</p>`;
+  const d=()=>$('l_cop').innerHTML=!lc?'':lc.map(c=>{const p=parties.find(x=>x.fichier===c.fichier),[,j,h]=c.nom.match(/^(\S+) (\S+)/)||[];return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(p?titrePartie(p):c.fichier)}</h2><p>${$t`Copie du ${quand(j+'T'+h.replaceAll('-',':'))}`}</p></div><button class="btn" data-cop="${esc(c.nom)}">${ico('restaurer')}${$t`Restaurer`}</button></div>`}).join('')||`<p>${$t`Aucune copie pour l’instant.`}</p>`;
   d();try{lc=await api('copies');if(page==='copies')d()}catch(e){dire(e.message)}
 }
 
@@ -746,8 +748,10 @@ const IC={ajouter:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 6 6 6-6 6"
   suppr:'<path d="M3 6h11.5l6.5 6-6.5 6H3zM7 9.5l5 5M12 9.5l-5 5"/>',
   oeil:'<path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/><path d="M8.5 20v-5.5h4V20M15 13h1.5"/>',haut:'<path d="m6 14.5 6-6 6 6"/>',bas:'<path d="m6 9.5 6 6 6-6"/>',
   sgauche:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v7M6.5 10h11"/><path d="M7.3 9.3V8.5A4.7 4.7 0 0 1 11.2 4v5.3z" fill="currentColor"/>',sdroite:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v7M6.5 10h11"/><path d="M16.7 9.3V8.5A4.7 4.7 0 0 0 12.8 4v5.3z" fill="currentColor"/>',molette:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 6.5v4" stroke-width="3"/>'};
+Object.assign(IC,ICONES);
 IC.de='<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1" stroke-width="2.4"/>';
 const ico=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+for(const [a,n] of[['annuler','annuler'],['revoir','disquette']])$('foot').querySelector(`[data-a=${a}]`).insertAdjacentHTML('afterbegin',ico(n));
 let plein=false;
 /* Plein écran : la fenêtre de l'éditeur s'en charge. Dans Edge, c'est le navigateur, à qui l'on demande de nous laisser Échap. */
 function pleinEcran(oui){if(oui===plein)return;plein=oui;document.body.classList.toggle('plein',oui);
@@ -1053,6 +1057,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#pj')&&!$('pjm').hidden)pastille(false);
   if(!e.target.closest('#tri')&&triOuv)menuTri(false);
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='btcop')menu(false);
   if(d.a)act[d.a](b);
   else if(b.id==='svb')menu($('svm').hidden);else if(b.id==='re')demarrer();
   else if(b.id==='btreg')reglages($('regm').hidden);

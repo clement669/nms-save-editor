@@ -18,7 +18,7 @@ const un=async l=>{const p=await page(l),clic=async q=>{const e=p.locator(q).fir
  await p.click('#nav [data-groupe=vaisseaux]');await p.locator('#l_ship [data-l]').first().click();const h=await p.innerText('#titre h1');await p.click('#titre .nomh');await p.waitForFunction(h=>document.getElementById('nam')?.value&&document.getElementById('nam').value!==h,h);ok(l+' : nom proposé',(await p.inputValue('#nam')).length>2,await p.inputValue('#nam'));await p.keyboard.press('Escape');
  for(const q of['vaisseaux','outils'])await clic(`#nav [data-groupe=${q}]`);
  for(const q of['cherche','build','buildo','fregates','escadron','avoir'])await clic(`#nav [data-p=${q}]`);
- for(const q of['copies','version','apropos']){await clic('#btreg');await clic(`#regm [data-p=${q}]`)}await p.locator('#nav [data-p=cherche]').click();await p.fill('#qo','a');await clic('#btreg');await p.keyboard.press('Escape');
+ for(const q of['copies','version','apropos']){if(q==='copies')await clic('#btcop');else{await clic('#btreg');await clic(`#regm [data-p=${q}]`)}}await p.locator('#nav [data-p=cherche]').click();await p.fill('#qo','a');await clic('#btreg');await p.keyboard.press('Escape');
  await clic('#nav [data-p=build]');for(const k of['Dropship','Scientific','Sail','Fighter'])await clic(`[data-ty=${k}]`);
  await clic('#nav [data-p=buildo]');const M=await p.locator('[data-km]').count();for(let i=0;i<M;i++)await p.locator('[data-km]').nth(i).click();await clic('[data-a=forger]');
  await clic('#nav [data-p=savoirs]');await p.waitForSelector('.sav button');for(const k of['p','r','m']){await clic(`[data-sk=${k}]`);await p.selectOption('#svf',{index:1});await clic('.sav button')}await clic('[data-sk=g]');await clic('[data-gl]');await clic('[data-sk=t]');await clic('.sav button');

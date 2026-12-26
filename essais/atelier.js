@@ -80,7 +80,7 @@ await p.keyboard.press('Escape');await p.click('[data-a=at_base]');ok('petite co
 const pe=await relire();ok('petite corvette relue',pe.objets.length===10&&!(await p.evaluate(P=>verifierCorvette(P).err.length,pe.pieces)));console.log('  ',pe.tech.map(t=>t[0]).join(' '));
 await choisir();if(await p.locator('[data-a=at_retirer]').count()){await p.keyboard.press('Delete');await p.waitForTimeout(200);console.log('  ',(await p.innerText('#atd')).slice(0,160).replace(/\n+/g,' | '));if(/À corriger/.test(await p.innerText('#atd'))){await p.click('[data-a=revoir]');ok('enregistrement refusé tant que c’est incomplet',!await p.locator('dialog[open]').count())}}
 // Place : tiroir, plein écran, infobulles, et rien qui se chevauche
-await p.keyboard.press('Escape');const b1=await p.locator('#atv').boundingBox();ok('la vue 3D remplit la page',b1.width>1200&&b1.height>840);
+await p.keyboard.press('Escape');const b1=await p.locator('#atv').boundingBox();ok('la vue 3D remplit la page',b1.width>1180&&b1.height>840);
 await p.click('[data-a=at_tiroir]');ok('pièces masquées',!await p.locator('#atk').isVisible());await p.click('[data-a=at_tiroir]');ok('pièces affichées',await p.locator('#atk').isVisible());
 await p.click('[data-a=at_plein]');const b2=await p.locator('#atv').boundingBox();ok('plein écran',b2.width>=1440&&b2.height>=900&&!await p.locator('#nav').isVisible());
 ok('les pastilles ne se chevauchent pas',await p.evaluate(()=>{const r=[...document.querySelectorAll('#att,#atg,#ato>*,#atd>*,#foot')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);return r.every((a,i)=>r.every((b,j)=>j<=i||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1))}));

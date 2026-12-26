@@ -33,7 +33,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il propose des noms** pour tes vaisseaux, multi-outils, frégates et ton cargo, avec les mots du jeu.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
 - **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.
-- **Il permet de revenir en arrière.** Chaque enregistrement est précédé d'une copie, que tu peux restaurer depuis la page Copies de sécurité.
+- **Il permet de revenir en arrière.** Chaque enregistrement est précédé d'une copie, que tu peux restaurer depuis la page Copies de sécurité : le bouton rond avec un bouclier, en haut, à côté du choix de la sauvegarde.
 - **Il propose ses mises à jour**, et ne les installe qu'avec ton accord.
 
 ![Les technologies d'un vaisseau après Overdrive](docs/equipement.png)
@@ -86,4 +86,4 @@ Cet éditeur s'appuie sur le moteur open source de **[NMSE (No Man's Save Editor
 
 ---
 
-Projet non officiel, sans lien avec Hello Games. No Man's Sky, ses icônes et ses modèles appartiennent à Hello Games. Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.
+Projet non officiel, sans lien avec Hello Games. No Man's Sky, ses icônes et ses modèles appartiennent à Hello Games. Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT. Icônes : Tabler Icons, sous licence MIT.
