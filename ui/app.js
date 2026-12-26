@@ -815,7 +815,7 @@ function garderR(N){
 function epingle(){
   $('epb')?.remove();$('p_'+page).querySelector('.head>.wik')?.remove();const lieu=page==='lieu',h=$('p_'+page).querySelector('.head');if(!h||!lieu&&!pagesR().some(x=>x[0]===page))return;
   const o=rangR(lieu?{l:L()}:{p:page})>=0,t=o?$t`Retirer de l’accueil`:$t`Épingler à l’accueil`;
-  const w=wikiDe();if(w)h.insertAdjacentHTML('beforeend',boutonWiki(w,$t(lieu?L().sous||L().sans:'')||pagesR().find(x=>x[0]===page)[1]));
+  const w=wikiDe();if(w)h.insertAdjacentHTML('beforeend',boutonWiki(w,lieu&&$t(L().sous||L().sans||'')||h.querySelector('h1').textContent));
   h.insertAdjacentHTML('beforeend',`<button class="btn epb" id="epb" data-a="racBasc" data-v="${lieu?'l'+vu:'p'+page}" aria-pressed="${o}" aria-label="${$t`Épingler à l’accueil`}" title="${t}">${ico('epingle')}</button>`)}
 const deplacerR=(de,vers,apres)=>{if(de===vers)return;const N=[...RAC],[x]=N.splice(de,1);N.splice(vers-(de<vers)+(apres?1:0),0,x);garderR(N);const i=RAC.indexOf(x);$('ac_r').querySelector(`[data-rac="${i}"] [data-plus]`)?.focus({preventScroll:true})};
 const voisinR=(b,d)=>{const V=visiblesR(),k=V.findIndex(x=>x.i===+b.dataset.n);if(V[k+d])deplacerR(V[k].i,V[k+d].i,d>0)};
