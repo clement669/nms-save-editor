@@ -17,6 +17,7 @@ En français :
 - Ships and multi-tools that share the same name are now numbered, so you can tell them apart. Corvettes also show their number of parts.
 - Units, nanites and quicksilver at the top of the window: click an amount to change it.
 - When the game is open and you have allowed saving, the banner shrinks to a small "Game open" badge. Click it to read the warning again or to turn saving off.
+- Keyboard shortcuts, such as F11, now always work as soon as the window opens.
 
 En français :
 
@@ -25,6 +26,7 @@ En français :
 - Les vaisseaux et les multi-outils qui portent le même nom sont maintenant numérotés, pour les distinguer. Les corvettes affichent aussi leur nombre de pièces.
 - Unités, nanites et vif-argent en haut de la fenêtre : clique sur un montant pour le modifier.
 - Quand le jeu est ouvert et que tu as autorisé l'enregistrement, le bandeau se réduit à une petite pastille « Jeu ouvert ». Clique dessus pour relire l'avertissement ou retirer l'autorisation.
+- Les raccourcis clavier, comme F11, marchent maintenant toujours dès l'ouverture de la fenêtre.
 
 ## 0.11.0
 
