@@ -7,7 +7,7 @@ using NMSE.Data;
 using NMSE.IO;
 using NMSE.Models;
 
-MiseAJour.Reprendre();
+MiseAJour.Reprendre(); Liaison.Noter();
 
 // --- Préparation -------------------------------------------------------------
 string? Option(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
@@ -155,6 +155,27 @@ app.MapPost("/api/theme", async (HttpRequest r) =>
     if (t is not ("auto" or "clair" or "sombre")) throw new Refus("Thème inconnu.");
     Directory.CreateDirectory(Path.GetDirectoryName(theme)!); File.WriteAllText(theme, t); return Json("{}");
 });
+// Ce que la page retient d'une fois sur l'autre : raccourcis de l'accueil, objets favoris, conseils masqués, bilan. Un petit fichier chacun, à côté des autres réglages, jamais dans la sauvegarde.
+string Memoire(string nom) => nom is "raccourcis" or "favoris" or "conseils" or "bilan" ? Path.Combine(Path.GetDirectoryName(vues)!, nom + ".json") : throw new Refus("Réglage inconnu.");
+app.MapGet("/api/memoire/{nom}", (string nom) =>
+{
+    string f = Memoire(nom), v = "null";
+    try { if (File.Exists(f)) using (var q = JsonDocument.Parse(File.ReadAllText(f))) v = q.RootElement.GetRawText(); } catch (Exception e) when (e is System.Text.Json.JsonException or IOException) { }
+    return Json("{\"valeur\":" + v + "}");
+});
+app.MapPost("/api/memoire/{nom}", async (string nom, HttpRequest r) =>
+{
+    string f = Memoire(nom); using var q = await JsonDocument.ParseAsync(r.Body); string v = q.RootElement.GetProperty("valeur").GetRawText();
+    if (v.Length > 1 << 16) throw new Refus("Ce réglage est trop long pour être gardé.");
+    lock (verrou) { Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, v); }
+    return Json("{}");
+});
+app.MapPost("/api/ouvrir", async (HttpRequest r) =>
+{
+    using var q = await JsonDocument.ParseAsync(r.Body); var j = q.RootElement;
+    return Json("{\"adresse\":" + Texte(Ouvrir.Lien(j.GetProperty("lien").GetString() ?? "", j.TryGetProperty("page", out var p) ? p.GetString() ?? "" : "")) + "}");
+});
+app.MapPost("/api/jouer", () => JeuOuvert() ? throw new Refus("No Man's Sky est déjà ouvert.") : Json("{\"adresse\":" + Texte(Ouvrir.Partir()) + "}"));
 app.MapPost("/api/jeu-ouvert", async (HttpRequest r) =>
 {
     using var q = await JsonDocument.ParseAsync(r.Body);
@@ -166,6 +187,7 @@ app.MapGet("/api/version", async () =>
     var m = await MiseAJour.Chercher();
     return Json($"{{\"actuelle\":\"{MiseAJour.Version}\",\"derniere\":\"{m.Version}\",\"nouvelle\":{(m.Nouvelle ? "true" : "false")},\"taille\":{m.Taille},\"notes\":{Texte(m.Notes)}}}");
 });
+app.MapPost("/api/outil-mods", () => { lock (verrou) return Json("{\"etat\":\"" + Liaison.Ouvrir() + "\"}"); });
 app.MapGet("/api/ici", () => Json($"{{\"actuelle\":\"{MiseAJour.Version}\"}}"));
 app.MapPost("/api/version", async (HttpContext x) =>
 {

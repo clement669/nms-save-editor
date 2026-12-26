@@ -7,7 +7,7 @@ const rk=r=>r?`<span class="rk" style="--c:var(--${r==='?'?'Q':r})">${r}</span>`
   rangVu=x=>x[2]||x[3]==='T'&&x[8]||'';
 // Icône : un morceau d'une planche de 32 × 32 images. Une planche n'est chargée que si on en a besoin.
 window.icone=(ic,c='')=>ic<0?`<span class="ic inc ${c}" aria-hidden="true">?</span>`:`<span class="ic ${c}" style="background-image:url(icones-${ic>>10}.webp);background-position:${(ic&31)/31*100}% ${((ic&1023)>>5)/31*100}%"></span>`;
-const RK='CBASX',B={ty:'Fighter',p:[0,0,0],c:'S',pair:true,dest:''},K={m:'classic',fam:'rifle',p:['STAFF_HEAD1','STAFF_CORE1','STAFF_POLE1'],g:'',c:'S',to:''};
+const RK='CBASX',B={ty:'Fighter',p:[0,0,0],c:'S',pair:true,dest:'',v:'',g:''},K={m:'classic',fam:'rifle',p:['STAFF_HEAD1','STAFF_CORE1','STAFF_POLE1'],g:'',c:'S',to:''};
 let parties=[],pid=null,emp='',inf=null,S0=null,S=null,passe=[],futur=[],page='accueil',vu=0,onglet=0,sel=null,plan=null,but='mix',edite=-1,rangs=new Set,genreT='',flt={t:'',r:'',u:''},fresh=new Set,copies='',occupe=false,ask=null;
 
 /* ---- Échanges avec l'éditeur ---- */
@@ -26,6 +26,7 @@ const alerteJeu=()=>`<b>${$t`No Man’s Sky est ouvert.`}</b> ${libre?$t`Enregis
 const interrupteur=id=>`<label class="chk"><input type="checkbox" role="switch" id="${id}" data-libre ${libre?'checked':''}>${$t`Autoriser quand le jeu est ouvert`}</label>`;
 /* Le bandeau complet tant que l'enregistrement n'est pas autorisé ; ensuite, une pastille de verre dans l'en-tête, qui garde l'explication et l'interrupteur. */
 function bandeau(){
+  $('btjeu').hidden=jeu||!S;$('btjeu').title=$t`Lancer No Man’s Sky`;$('btjeu').setAttribute('aria-label',$t`Lancer No Man’s Sky`);$('btjeu').innerHTML=`${ico('jouer')}<span>${$t`Jouer`}</span>`;
   const long=jeu&&!libre,court=jeu&&libre;if(!court)pastille(false);$('jeu').hidden=!long;$('pj').hidden=!court;
   $('jeu').innerHTML=long?`<span role="status">${alerteJeu()}</span>${interrupteur('jlibre')}`:'';
   if(court){$('pjb').innerHTML=`${ico('alerte')}<span>${$t`Jeu ouvert`}</span>`;$('pjb').title=$t`No Man’s Sky est ouvert. Clique pour lire l’explication.`;$('pjm').innerHTML=`<p>${alerteJeu()}</p>${interrupteur('jlibre')}`;verre($('pjb'))}else $('pjm').innerHTML='';
@@ -39,13 +40,13 @@ async function ouvrir(id,garder){
   pid=id;emp=j.empreinte;inf=r;S0=r.etat;S=copy(S0);passe=[];futur=[];plan=null;sel=null;edite=-1;ask=null;
   let n=cle?S.L.findIndex(l=>cleLieu(l)===cle):-1;B.dest=K.to='';
   if(n<0){n=Math.max(0,S.L.findIndex(l=>l.k==='ship'&&l.i===S.cur));onglet=0;if(!garder)page='accueil'}
-  vu=n;document.body.classList.add('ouvert');$('sv').hidden=false;dessiner();
+  vu=n;document.body.classList.add('ouvert');$('sv').hidden=false;bandeau();dessiner();
 }
 function bloquer(t,p){document.body.classList.remove('ouvert');$('sv').hidden=$('foot').hidden=true;$('at').textContent=t;$('ap').textContent=p;$('re').hidden=false}
 async function demarrer(){
   $('re').hidden=true;api('theme').then(j=>vetirPage(j.theme),()=>{});
   try{
-    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));HORS=new Set(DON.hors);VUES=await api('apercus').catch(()=>({}));await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
+    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));HORS=new Set(DON.hors);VUES=await api('apercus').catch(()=>({}));await lireMemoires();await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
     $('at').textContent=$t`Ouverture de ta partie`;$('ap').textContent='';
     const j=await lister();
     if(!j.dossiers)return bloquer($t`Aucune sauvegarde trouvée`,$t`Le dossier des sauvegardes de No Man’s Sky (version Steam) n’existe pas sur ce PC.`);
@@ -88,7 +89,7 @@ function dessiner(){
   const m=modifs(),n=m.ordres.length;touches=lieuxTouches(m.ordres);dMenu();
   $('foot').hidden=!passe.length&&!futur.length;$('cnt').textContent=n?$p(Math.max(1,m.texte.reduce((s,x)=>s+x[1].length,0)),$q`changement non enregistré`,$q`changements non enregistrés`):$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
   $('foot').querySelector('[data-a=annuler]').disabled=!passe.length;$('foot').querySelector('[data-a=retablir]').disabled=!futur.length;
-  ({accueil:dAccueil,lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();
+  ({accueil:dAccueil,lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();epingle();
 }
 /* Ce qui a changé depuis l'ouverture, d'après la liste des changements à enregistrer : des pages, et des lieux. */
 let touches=new Set;
@@ -101,7 +102,7 @@ function lieuxTouches(ordres){
 const point=o=>o?`<em class="pt" role="img" aria-label="${$t`Modifié`}" title="${$t`Modifié, pas encore enregistré`}"></em>`:'';
 const aller=(p,n)=>{page=p;triOuv=false;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
-const compter=ids=>[...ids.reduce((m,i)=>m.set(i,(m.get(i)||0)+1),new Map)].map(([i,n])=>obj(i)[0]+(obj(i)[2]?' '+obj(i)[2]:'')+(n>1?` ${$t`(${n} fois)`}`:'')).join(', '),retires=r=>r.length?`${$t`Seront retirés :`} `+compter(r.map(s=>s.id))+'.':$t`Rien n’est retiré.`;
+const compter=ids=>[...ids.reduce((m,i)=>m.set(i,(m.get(i)||0)+1),new Map)].map(([i,n])=>obj(i)[0]+(obj(i)[2]?' '+obj(i)[2]:'')+(n>1?` ${$t`(${n} fois)`}`:'')).join(', '),retires=(r,fait)=>r.length?`${fait?$t`Retirés :`:$t`Seront retirés :`} `+compter(r.map(s=>s.id))+'.':$t`Rien n’est retiré.`;
 const classes=(l,n)=>l.k&&l.c?`<div class="seg cls" role="group" aria-label="${$t`Classe`}">${[...RANGS].map(r=>`<button data-cl="${r}" data-w="${n}" style="--c:var(--${r})" aria-pressed="${r===l.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div>`:rk(l.c);
 const actuel=(l,n)=>l.k!=='ship'&&l.k!=='tool'?'':(l.k==='ship'?l.i===S.cur:l.i===S.tcur)?`<span class="now">${l.k==='ship'?$t`Vaisseau actuel`:$t`Outil actuel`}</span>`:`<button class="btn" data-cu="${n}">${l.k==='ship'?$t`Utiliser ce vaisseau`:$t`Utiliser cet outil`}</button>`;
 const champNom=(l,n)=>`<form data-ren="${n}" style="display:flex;gap:8px;flex-wrap:wrap"><input id="nam" maxlength="40" value="${esc(l.nom)}" placeholder="${esc(l.sans)}" aria-label="${$t`Nom`}" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn go">${$t`Valider`}</button>${l.k==='veh'?'':boutonNom('nomhasard',n)}<button class="btn" type="button" data-a="sansnom">${$t`Annuler`}</button></form>`;
@@ -119,6 +120,7 @@ const exemple=ty=>DON.pieces[ty].map(l=>l.find(x=>!x.endsWith('EMP')));
 function vueDe(l){
   if(l.k==='tool'){const m=l.look.modele;return m?{ty:m,ids:{pick:choixPieces(l.look),graine:l.look.graine},ex:VARIE.includes(m)||m==='staff'&&!l.look.pieces.length}:null}
   if(l.sous==='Corvette')return l.corv?.length?{ty:'Corvette',ids:l.corv}:null;
+  if(SANS[l.sous])return{ty:l.spectre?'Spectre':SANS[l.sous],ids:choixForme(l.sous,CALMARS.some(x=>x[0]===l.mod.graine)?'calmar':'',l.mod.graine),teintes:teinteCalmar(l.mod.graine),ex:!l.spectre};
   const ty=COQUES[l.sous];if(!ty)return null;
   const r=lirePieces(ty,connues(l));return{ty,ids:r?r.map((j,k)=>DON.pieces[ty][k][j]):exemple(ty),teintes:l.look.teintes,ex:!r}}
 const apercuListe=(v,t=[240,150])=>{if(!v)return`<span class="vig" aria-hidden="true">${ico('cube')}</span>`;
@@ -129,14 +131,14 @@ async function dessinerVignettes(){
   if(vigEnCours)return;vigEnCours=true;let vue=null;
   try{for(;;){
     // seulement ce qui est à l'écran : changer de page arrête la suite
-    const e=[...document.querySelectorAll('main .vig[data-vig]:empty,main .vig[data-vig]>small:only-child')].map(x=>x.closest('.vig')).find(x=>x.offsetParent);if(!e)break;
+    const e=[...document.querySelectorAll(':is(main,dialog) .vig[data-vig]:empty,:is(main,dialog) .vig[data-vig]>small:only-child')].map(x=>x.closest('.vig')).find(x=>x.offsetParent);if(!e)break;
     const g=VIG.get(e.dataset.vig),{ty,ids,teintes}=g.v;await new Promise(r=>setTimeout(r));
     try{vue??=creerVue();g.url=await vue.vignette(ty,ids,teintes,...g.t)}catch{g.non=true}
     document.querySelectorAll('.vig[data-vig]').forEach(x=>{if(x.dataset.vig===e.dataset.vig&&!x.querySelector('img,svg'))x.insertAdjacentHTML('afterbegin',dansVig(g))});
   }}finally{vigEnCours=false;vue?.fermer()}
 }
 /* Les actions plus rares d'une ligne, rangées derrière un bouton « … ». */
-const menuLigne=(l,n)=>`<div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${esc(nomDe(l))}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden><button class="it" data-re="${n}">${ico('crayon')}${$t`Renommer`}</button>${supprimable(l)?`<button class="it" data-a="supprimer" data-n="${n}">${ico('supprimer')}${$t`Supprimer`}</button>`:''}</div></div>`;
+const menuLigne=(l,n)=>`<div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${esc(nomDe(l))}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden><button class="it" data-re="${n}">${ico('crayon')}${$t`Renommer`}</button><button class="it" data-a="racBasc" data-v="l${n}">${ico('epingle')}${rangR({l})<0?$t`Épingler à l’accueil`:$t`Retirer de l’accueil`}</button>${supprimable(l)?`<button class="it" data-a="supprimer" data-n="${n}">${ico('supprimer')}${$t`Supprimer`}</button>`:''}</div></div>`;
 function menusLigne(sauf){document.querySelectorAll('.pm').forEach(m=>{const b=m.previousElementSibling,o=b===sauf&&m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',o)})}
 function dListe(k){
   $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${ico('ajouter')}${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${ico('ajouter')}${$t`Créer une corvette`}</button><button class="btn" data-p="build">${ico('ajouter')}${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp${edite===n?'':' lig'}">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2><button class="nl" data-l="${n}">${esc(nomDe(l))}${numero(l)}</button></h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div>`}${classes(l,n)}${actuel(l,n)}${edite===n?'':menuLigne(l,n)}</div>`).join('');viser();dessinerVignettes();
@@ -168,7 +170,8 @@ function dMenu(){
     +GROUPES().map(g=>{const M=S.L.map((l,i)=>[l,i]).filter(([l])=>g.l(l)),sous=[...M.map(([l,i])=>boutonLieu(l,i)),...(g.plus||[]).map(x=>b(...x))];if(!sous.length)return'';
       const co=g.k==='coffres',o=!co&&grpOuv===g.k,actif=ici===g.k&&(co||!o),
         pt=g.p.some(p=>touches.has(p))||!o&&(M.some(([l])=>touches.has(cleLieu(l)))||(g.plus||[]).some(x=>touches.has(x[0])));
-      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${point(pt)}${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('');
+      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${point(pt)}${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('')
+    +`<button class="outm" data-a="outilMods" title="${$t`Ouvre Startuner, l’outil de réglage des mods, ou le ramène devant s’il est déjà ouvert.`}">${ico('lien')}<span>Startuner<small>${$t`Réglages des mods`}</small></span></button>`+liensBas();
   $('nav').scrollTop=y;
   dEntete();
 }
@@ -219,7 +222,7 @@ const PAGES=()=>[
   ['compagnons',$t`Compagnons`,$t`animaux créatures œufs`],
   ...S.F.length?[['fregates',$t`Frégates`,$t`flotte expéditions cargo`]]:[],...S.E.length?[['escadron',$t`Escadron`,$t`pilotes renfort combat`]]:[],
   ['vaisseaux',$t`Vaisseaux`,''],['outils',$t`Multi-outils`,''],
-  ['corvetteNeuve',$t`Créer une corvette`,$t`construire vaisseau 3D pièces`],['build',$t`Construire un vaisseau`,$t`créer modifier apparence pièces`],['buildo',$t`Construire un multi-outil`,$t`créer arme pièces`],
+  ['corvetteNeuve',$t`Créer une corvette`,$t`construire vaisseau 3D pièces`],['build',$t`Construire un vaisseau`,$t`créer modifier apparence pièces exotique calmar vaisseau vivant`],['buildo',$t`Construire un multi-outil`,$t`créer arme pièces`],
   ['copies',$t`Copies de sécurité`,$t`restaurer annuler sauvegarde`],['version',$t`Version et mises à jour`,$t`télécharger nouveautés`],['apropos',$t`À propos`,$t`auteur crédits licence liens NMSE signaler un problème aide`]];
 function trouverPages(w){
   if(!w.length)return'';const va=t=>{const n=norm(t);return w.every(q=>n.includes(q))};
@@ -255,12 +258,14 @@ function dCorvette(l){
 const formable=l=>l.k==='ship'?!!COQUES[l.sous]:l.k==='tool'&&!!l.look.modele;
 function dHero(l){
   const ty=l.k==='ship'?COQUES[l.sous]:'',r=ty&&connues(l).length?lirePieces(ty,connues(l)):null,ids=r&&r.map((j,k)=>DON.pieces[ty][k][j]),dit=ids&&!l.look.pieces.length,outil=l.k==='tool'&&l.look.modele&&!VARIE.includes(l.look.modele)&&(l.look.modele!=='staff'||l.look.pieces.length);
-  $('hship').hidden=!ids&&!outil&&!l.corv?.length;$('hship').classList.toggle('haut',!!l.corv);if($('hship').hidden)return;
+  $('hship').hidden=!ids&&!outil&&!l.corv?.length&&!l.spectre;$('hship').classList.toggle('haut',!!l.corv);if($('hship').hidden)return;
   if(l.corv){$('hnom').innerHTML=`<p>${$t`Couleurs approchées. Fais glisser pour tourner autour.`}</p>`;view3d($('hero3d'),'Corvette',l.corv);return}
+  if(l.spectre){$('hnom').innerHTML=`<p>${$t`Spectre. Les teintes en jeu peuvent différer de l’aperçu.`}</p>`;view3d($('hero3d'),'Spectre',{});return}
   $('hnom').innerHTML=`<p>${esc(ids?ids.map(x=>obj(x)[0]).join(', ')+(dit?`. ${$t`Pièces indiquées par toi, couleurs supposées.`}`:''):l.look.modele==='staff'?piecesBaton(l.look).map(x=>obj(x)[0]).join(', '):$t(l.sous))}</p>`;
   if(ids)view3d($('hero3d'),ty,ids,l.look.teintes);else view3d($('hero3d'),l.look.modele,{pick:choixPieces(l.look),graine:l.look.graine});
 }
 function dGrille(){
+  if(!multi.has(sel)||multi.ou!==I().ou)multi.clear();
   const l=L(),v=plan?.v||I(),a=listeA(),T=v.t,n=a.length,NB=voisins(v.w,n);
   const deux=l.k==='ship'&&T&&!plan&&DECOL.every(k=>a.some(s=>s?.id===k)),nx=new Set;
   // Soute, vol, navigation et défense d'une corvette ne comptent pas parmi les trois modules d'une famille.
@@ -270,14 +275,15 @@ function dGrille(){
     :deux?`<div class="alert"><p><b>${$t`Ce vaisseau risque de ne plus décoller.`}</b> ${$t`Deux systèmes de décollage sont installés en même temps.`}</p><button class="btn" data-a="decol">${$t`Retirer le système avancé`}</button></div>`
     :nx.size?`<div class="alert"><p><b>${$t`Plus de trois modules d’une même famille.`}</b> ${$t`Le jeu les bloque alors tous : retires-en pour revenir à trois.`}</p></div>`:'';
   const kit=l.k==='tool'||l.k==='ship'&&!['Vaisseau vivant','Intercepteur sentinelle','Corvette','Modèle inconnu'].includes(l.sous),ro=v.fige;
-  $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${ico('mieux')}${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${ico('cle')}${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${ico('feu')}${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${ico('ordre')}${$t`Tout ranger`}</button>`:`${boutonTri()}<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
+  $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${ico('mieux')}${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${ico('cle')}${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${ico('feu')}${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${ico('ordre')}${$t`Tout ranger`}</button>${sourcesC().length?`<button class="btn" data-a="copierDepuis" title="${$t`Reprend ici les technologies et les modules d’un autre, avec un aperçu avant de valider`}">${ico('copier')}${$t`Copier depuis…`}</button>`:''}${boutonWiki('Technology',$t`Technologies`)}`:`${boutonTri()}<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
   const on=v.on.filter(Boolean).length,su=v.sup.filter((x,i)=>x&&v.on[i]).length,G=grand(v);
-  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${ico('debloquer')}${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${ico('eclair')}${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
+  $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${ico('debloquer')}${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${ico('eclair')}${$t`Surcharger tous les emplacements`}</button>`+(a.some(casse)?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
   $('grid').style.setProperty('--w',v.w);bulle();
   $('grid').innerHTML=a.map((s,i)=>{const x=s&&obj(s.id),c=s&&T&&couleur(s.id),g=s&&famille(s.id),lk=c&&NB[i].some(j=>a[j]&&famille(a[j].id)===g),t=s?esc(x[0])+(rangVu(x)?' '+rangVu(x):'')+(s.q!=null?', '+nb(s.q):''):v.on[i]?$t`Case vide`:$t`Case désactivée`,sp=v.sup[i]&&(v.on[i]||s);
-    return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${sp?' sup':''}${lk?' link':''}${i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" ${s?`data-obj="${esc(s.id)}" data-n="${s.num||''}"`:''}>${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
+    return `<button class="slot${s?'':' vide'}${v.on[i]||s?'':' off'}${sp?' sup':''}${lk?' link':''}${multi.has(i)?' choi':i===sel?' sel':''}${fresh.has(i)?' new':''}${s?.abime||nx.has(i)||deux&&s&&DECOL.includes(s.id)?' bad':''}" data-i="${i}" ${s&&!ro&&!plan?'draggable="true"':''} ${lk?`style="--l:${c}"`:''} aria-label="${t}${sp?$t`, surchargée`:''}" ${multi.has(i)?'aria-pressed="true"':''} ${s?`data-obj="${esc(s.id)}" data-n="${s.num||''}"`:''}>${s?icone(x[1])+rk(rangVu(x))+(s.q!=null?`<em>${nb(s.q)}</em>`:''):''}</button>`}).join('');
   fresh=new Set;
   $('hint').textContent=ro?'':T?$t`Glisse une case pour la déplacer, ou dépose-la sur un lieu du menu pour l’y envoyer. Les cases dorées sont surchargées. Un contour coloré relie les modules voisins d’une même famille.`:$t`Glisse une pile pour la déplacer, ou dépose-la sur un lieu du menu pour l’y envoyer.`;
+  if(!ro)$('hint').textContent+=' '+$t`Clic droit : toutes les actions. Pour choisir plusieurs cases : Ctrl + clic, Maj + clic, ou trace un cadre autour d’elles.`;
   const c={};if(T)a.forEach(s=>{if(s&&couleur(s.id)){const g=famille(s.id);(c[g]??=[couleur(s.id),DON.familles[g]?.n||obj(s.id)[0],0])[2]++}});
   $('sum').innerHTML=Object.values(c).sort((x,y)=>y[2]-x[2]).map(([k,x,q])=>`<div style="--l:${k}"><i></i>${esc(x)}<b>${q}</b></div>`).join('');
   dDetail();dAjout();
@@ -299,30 +305,101 @@ async function trierPar(k){
 }
 // Un inventaire ne peut que grandir, jusqu'à la taille normale du jeu.
 function grand(v){if(v.fige||/_Cargo$/.test(v.ou)||!/^(Inventory|ShipOwnership|Multitools)/.test(v.ou))return null;const W=10,H=/(^|\.)Inventory$/.test(v.ou)?12:6;return v.w<W||v.h<H?[Math.max(v.w,W),Math.max(v.h,H)]:null}
+const rangsDe=s=>`<div class="ranks" role="group" aria-label="${$t`Changer le rang`}">${[...RK].map(r=>[r,modele(moduleDe(s.id),r)]).filter(q=>q[1]).map(([r,id])=>`<button data-rg="${id}" style="--c:var(--${r})" aria-pressed="${r===obj(s.id)[2]}" aria-label="${$t`Rang ${r}`}">${r}</button>`).join('')}</div>`;
 function dDetail(){
+  if(multi.size)return dDetailLot();
   const v=I(),s=sel!=null&&listeA()[sel],x=s&&obj(s.id),non=plan||v.fige,fam=x&&x[2]&&s.id.slice(0,-1);
   const c=sel==null||non?'':v.on[sel]?(v.t?`<button class="btn" data-a="sur">${v.sup[sel]?$t`Ne plus surcharger`:$t`Surcharger`}</button>`:'')+(s?'':`<button class="btn" data-a="case">${$t`Désactiver`}</button>`):`<button class="btn" data-a="case">${$t`Activer la case`}</button>`;
-  $('det').innerHTML=s?`${icone(x[1],'g')}<div><h2>${esc(x[0])} ${rk(rangVu(x))}</h2><p>${s.abime?`${$t`À réparer.`} `:''}${s.q!=null?nb(s.q)+' sur '+nb(Math.max(s.max,s.q)):s.de==null?$t`Sera ajouté à l’enregistrement.`:$t`Technologie installée.`}</p></div>${non?'':`<div class="acts">${fam?`<div class="ranks" role="group" aria-label="${$t`Changer le rang`}">${[...RK].map(r=>[r,modele(fam,r)]).filter(q=>q[1]).map(([r,id])=>`<button data-rg="${id}" style="--c:var(--${r})" aria-pressed="${r===x[2]}" aria-label="${$t`Rang ${r}`}">${r}</button>`).join('')}</div>`:''}${s.q!=null&&Math.max(s.max,s.q)>1?`<input type="number" id="qty" min="1" max="${Math.max(s.max,s.q)}" value="${s.q}" aria-label="${$t`Quantité`}" style="width:120px">`:''}<button class="btn" data-a="retirer">${$t`Retirer`}</button>${c}${envoi(s,v)}</div>`}`
+  $('det').innerHTML=s?`${icone(x[1],'g')}<div><h2>${esc(x[0])} ${rk(rangVu(x))}</h2><p>${s.abime?`${$t`À réparer.`} `:''}${s.q!=null?nb(s.q)+' sur '+nb(Math.max(s.max,s.q)):s.de==null?$t`Sera ajouté à l’enregistrement.`:$t`Technologie installée.`}</p></div>${non?'':`<div class="acts">${fam?rangsDe(s):''}${s.q!=null&&Math.max(s.max,s.q)>1?`<input type="number" id="qty" min="1" max="${Math.max(s.max,s.q)}" value="${s.q}" aria-label="${$t`Quantité`}" style="width:120px">`:''}<button class="btn" data-a="retirer">${$t`Retirer`}</button>${CAT[s.id]?etoileF(s.id):''}${c}${envoi([s],v)}</div>`}`
     :`<div class="ic g"></div><div><h2>${sel==null?$t`Aucune case choisie`:v.on[sel]?$t`Case vide`:$t`Case désactivée`}</h2><p>${sel==null?$t`Clique sur une case, ou ajoute directement : une place est trouvée pour toi.`:v.sup[sel]?$t`Surchargée : idéale pour un module puissant.`:v.on[sel]?$t`Choisis ce que tu veux y mettre.`:''}</p></div>${c?`<div class="acts">${c}</div>`:''}`;
 }
-/* Envoyer un objet ailleurs : seulement vers un inventaire qui l'accepte et qui a une case libre. */
-const cibles=(s,v)=>s.abime&&!v.t||s.q==null&&!v.t?[]:S.L.flatMap((l,i)=>l.inv.flatMap((w,o)=>w.ou===v.ou||w.fige||w.t!==v.t||(v.t?!w.cats.includes(obj(s.id)[6]):!CAT[s.id])||!w.on.some(Boolean)?[]:[{k:i+'.'+o,l,v:w,n:nomLong(l,w,S.L),libre:w.a.filter((x,j)=>!x&&w.on[j]).length}]));
-const envoi=(s,v)=>{const l=cibles(s,v);return l.length?`<select id="vers" aria-label="${$t`Envoyer vers un autre inventaire`}"><option value="">${$t`Envoyer vers…`}</option>${l.map(x=>`<option value="${x.k}" ${x.libre?'':'disabled'}>${esc(x.n)} (${x.libre?$p(x.libre,$q`case libre`,$q`cases libres`):$t`plein`})</option>`).join('')}</select>`:''};
-function envoyerVers(i,k){
-  const v=I(),s=v.a[i],c=cibles(s,v).find(x=>x.k===k);if(!c)return;const w=c.v,id=s.id,x=obj(id);
-  if(v.t){const m=x[2]&&id.slice(0,-1);
-    if(m?w.a.filter(y=>y&&obj(y.id)[2]&&y.id.slice(0,-1)===m).length>=3:w.a.some(y=>y?.id===id))return dire(m?$t`Trois modules de cette famille y sont déjà : un quatrième les bloquerait tous.`:x[0]+` ${$t`y est déjà installé.`}`);
-    if(DECOL.includes(id)&&w.a.some(y=>DECOL.includes(y?.id)))return dire($t`Un système de décollage y est déjà installé : un second clouerait le vaisseau au sol.`)}
-  const max=v.t?0:pileFixe(id)?s.max:maxi(id,w.g),pile=v.t?-1:w.a.findIndex(y=>y&&y.id===id&&y.num===s.num&&!y.abime&&y.q+s.q<=Math.max(y.max,y.q)),libre=v.t?groupe(w,[s])?.[0]:w.a.findIndex((y,j)=>!y&&w.on[j]);
-  if(pile<0&&(libre==null||libre<0))return dire($t`Aucune case active n’est libre là-bas.`);
-  const reste=!v.t&&pile<0&&s.q>max?s.q-max:0;if(reste&&s.num)return dire($t`Cette pile est trop grande pour cet inventaire.`);
-  change(()=>{const a=inv().a,[li,o]=k.split('.').map(Number),W=S.L[li].inv[o],y=a[i];
-    if(pile>=0){W.a[pile].q+=y.q;a[i]=null}
-    else if(reste){W.a[libre]={id,q:max,max};y.q=reste}
-    else{a[i]=null;W.a[libre]=y;if(y.de!=null){y.dou??=v.ou;if(y.dou===W.ou)delete y.dou}if(!v.t)y.max=max}
-    sel=null});
-  dire(`${$t`${x[0]}${x[2]?' '+x[2]:''} envoyé vers ${c.n}.${reste?` ${$t`Il en reste ${nb(reste)} ici : une pile ne dépasse pas ${nb(max)} là-bas.`}`:''}`}`);
+/* Envoyer des objets ailleurs : seulement vers un inventaire qui en accepte au moins un et qui a une case libre. Le calcul est dans selection.js. */
+const cibles=(ss,v)=>S.L.flatMap((l,i)=>l.inv.flatMap((w,o)=>w.ou===v.ou||w.fige||!ss.some(s=>accepte(s,v,w))||!w.on.some(Boolean)?[]:[{k:i+'.'+o,l,v:w,n:nomLong(l,w,S.L),libre:w.a.filter((x,j)=>!x&&w.on[j]).length}]));
+const placesDe=x=>x.libre?$p(x.libre,$q`case libre`,$q`cases libres`):$t`plein`;
+const envoi=(ss,v)=>{const l=cibles(ss,v);return l.length?`<select id="vers" aria-label="${$t`Envoyer vers un autre inventaire`}"><option value="">${$t`Envoyer vers…`}</option>${l.map(x=>`<option value="${x.k}" ${x.libre?'':'disabled'}>${esc(x.n)} (${placesDe(x)})</option>`).join('')}</select>`:''};
+function envoyerVers(l,k){
+  const v=I(),c=cibles(l.map(i=>v.a[i]),v).find(x=>x.k===k);if(!c)return;
+  const x=obj(v.a[l[0]].id),nom=x[0]+(x[2]?' '+x[2]:''),un=l.length===1,q=v.a[l[0]].q,essai=copy(v),r=transferer(essai,copy(c.v),l),n=r.partis.length,p=r.restes[0]?.[1];
+  if(!n&&!r.coupes.length)return dire(un||r.restes.every(y=>y[1]===p)&&p==='place'?{trois:$t`Trois modules de cette famille y sont déjà : un quatrième les bloquerait tous.`,deja:x[0]+` ${$t`y est déjà installé.`}`,
+    decol:$t`Un système de décollage y est déjà installé : un second clouerait le vaisseau au sol.`,place:$t`Aucune case active n’est libre là-bas.`,grande:$t`Cette pile est trop grande pour cet inventaire.`}[p]:$t`Aucun de ces objets ne peut aller là-bas.`);
+  change(()=>{const [li,o]=k.split('.').map(Number);transferer(inv(),S.L[li].inv[o],l);sel=null;if(!un)retenir(r.restes.map(y=>y[0]))});
+  if(un)return dire($t`${nom} envoyé vers ${c.n}.${n?'':` ${$t`Il en reste ${nb(essai.a[l[0]].q)} ici, faute de place là-bas.`}`}`);
+  const place=r.restes.filter(y=>y[1]==='place').length,autres=r.restes.length-place;
+  dire([$t`${$p(n,$q`objet envoyé`,$q`objets envoyés`)} vers ${c.n}.`,place&&$t`Faute de place, ${$p(place,$q`élément reste`,$q`éléments restent`)} de côté.`,autres&&$p(autres,$q`objet ne peut pas y aller`,$q`objets ne peuvent pas y aller`)+'.'].filter(Boolean).join(' '),r.restes.length?8000:5000);
 }
+
+/* ---- Choisir plusieurs cases, et le menu du clic droit ----
+   sel est la case active ; multi, s'il n'est pas vide, contient toutes les cases choisies, sel comprise. dGrille le vide dès que sel ou l'inventaire change. */
+let multi=new Set,ancre=null;
+const choisies=()=>multi.has(sel)?[...multi].sort((a,b)=>a-b):sel==null?[]:[sel],pleines=()=>choisies().filter(i=>I().a[i]);
+const retenir=(l,i)=>{multi=new Set(l.length>1?l:[]);multi.ou=I().ou;sel=l.includes(i)?i:l[0]??null},viserCase=()=>$('grid').children[sel]?.focus({preventScroll:true});
+const marquer=(l,i)=>{retenir(l,i);dGrille();viserCase()};
+/* Ctrl ajoute ou retire une case. Maj prend tout, dans l'ordre de lecture, depuis la dernière case cliquée sans Maj. */
+function cliquerCase(i,e){
+  const l=plan?[]:choisies();
+  if(e.shiftKey&&l.length){const a=l.includes(ancre)?ancre:sel,[x,y]=a<i?[a,i]:[i,a];ancre=a;return marquer([...new Set([...e.ctrlKey?l:[],...Array.from({length:y-x+1},(_,k)=>x+k)])],i)}
+  ancre=i;marquer(e.ctrlKey||e.metaKey?l.includes(i)?l.filter(x=>x!==i):[...l,i]:[i],i);
+}
+const reparerCases=l=>{const a=inv().a;l.forEach(i=>{const s=a[i];if(!casse(s))return;if(/SLOT_DMG/.test(s.id))a[i]=null;else{s.abime=false;s.repare=true}})};
+/* Ce qu'on peut faire des cases choisies : [action, icône, texte, touche]. */
+function actionsCases(){
+  const v=I(),l=choisies(),p=pleines(),un=l.length===1,on=l.filter(i=>v.on[i]),A=[];
+  if(un&&!p.length&&on.length)A.push(['ici','ajouter',$t`Ajouter un objet ici`]);
+  if(p.some(i=>v.a[i].q!=null&&v.a[i].q<v.a[i].max))A.push(['remplir','coffres',p.length>1?$t`Remplir les piles`:$t`Remplir la pile`]);
+  if(p.some(i=>casse(v.a[i])))A.push(['repcases','cle',$t`Réparer`]);
+  if(v.t&&on.length)A.push(['sur','eclair',on.every(i=>v.sup[i])?$t`Ne plus surcharger`:$t`Surcharger`]);
+  if(on.length<l.length)A.push(['case','debloquer',un?$t`Activer la case`:$t`Activer les cases`]);else if(p.length<l.length)A.push(['case','interdire',un?$t`Désactiver`:$t`Désactiver les cases vides`]);
+  if(p.length)A.push(['retirer','supprimer',$t`Retirer`,$t`Suppr`]);
+  return A;
+}
+function dDetailLot(){
+  const v=I(),p=pleines(),n=multi.size,ss=p.map(i=>v.a[i]);
+  $('det').innerHTML=`<div class="ic g nbc">${n}</div><div><h2>${$p(n,$q`case choisie`,$q`cases choisies`)}</h2><p class="lot">${p.length?esc(compter(ss.map(s=>s.id))):$t`Aucun objet dans ces cases.`}</p></div><div class="acts">${p.length?envoi(ss,v):''}${actionsCases().map(([a,,t])=>`<button class="btn" data-a="${a}">${t}</button>`).join('')}<button class="btn" data-a="personne">${$t`Ne plus rien choisir`}</button></div>`;
+}
+let ctxXY=[0,0],ctxY=0;
+function fermerCtx(retour){if($('ctx').hidden)return;$('ctx').hidden=true;if(retour)viserCase()}
+function menuCases(vers){
+  const v=I(),l=choisies(),p=pleines(),ss=p.map(i=>v.a[i]),s=l.length===1&&ss[0],x=s&&obj(s.id),e=$('ctx'),it=(a,ic,t,k='',m='')=>`<button class="it" role="menuitem" data-a="${a}">${ico(ic)}<span>${t}</span>${k?`<kbd>${k}</kbd>`:''}${m?ico(m):''}</button>`;
+  if(vers){const G=new Map;cibles(ss,v).forEach(c=>G.has(c.l.sec)?G.get(c.l.sec).push(c):G.set(c.l.sec,[c]));
+    e.innerHTML=it('ctxRetour','retour',$t`Envoyer vers…`)+[...G].map(([n,c])=>`<h3>${n}</h3>`+c.map(c=>`<button class="it" role="menuitem" data-vers="${c.k}" ${c.libre?'':'disabled'}><span>${esc(c.n)}</span><small>${placesDe(c)}</small></button>`).join('')).join('')}
+  else{
+    const tete=s?`${esc(x[0])} ${rk(rangVu(x))}`:l.length>1?$p(l.length,$q`case choisie`,$q`cases choisies`):v.on[sel]?$t`Case vide`:$t`Case désactivée`,A=actionsCases(),bout=A.at(-1)?.[0]==='retirer'?A.pop():null;
+    e.innerHTML=`<p class="ct">${tete}</p>${s&&moduleDe(s.id)?rangsDe(s):''}`+(ss.length&&cibles(ss,v).length?it('ctxVers','envoyer',$t`Envoyer vers…`,'','chevron'):'')+A.map(a=>it(...a)).join('')+(s&&CAT[s.id]?`<button class="it" role="menuitem" data-a="favori" data-v="${s.id}">${ico('etoile')}<span>${estFavori(s.id)?$t`Retirer des favoris`:$t`Mettre en favori`}</span></button>`:'')+(bout?it(...bout):'')
+      +(v.a.some(Boolean)?`<hr>${s&&v.a.filter(y=>y?.id===s.id).length>1?it('memes','coffres',$t`Choisir les mêmes objets`):''}${it('tout','selection',$t`Tout choisir`,'Ctrl+A')}`:'')}
+  e.hidden=false;e.scrollTop=0;ctxY=$('main').scrollTop;bulle();
+  // Près du pointeur, sans sortir de la fenêtre.
+  const [X,Y]=ctxXY,r=e.getBoundingClientRect();e.style.left=Math.max(8,Math.min(X,innerWidth-r.width-8))+'px';e.style.top=Math.max(8,Math.min(Y,innerHeight-r.height-8))+'px';
+  e.querySelector('.it:not(:disabled)')?.focus({preventScroll:true});
+}
+const actCases={
+  ctxVers(){menuCases(true)},ctxRetour(){menuCases()},personne(){marquer([])},ici(){$('q').focus()},
+  tout(){const l=I().a.flatMap((s,i)=>s?[i]:[]);if(l.length)marquer(l,sel)},memes(){const id=I().a[sel].id;marquer(I().a.flatMap((s,i)=>s?.id===id?[i]:[]),sel)},
+  remplir(){change(()=>pleines().forEach(i=>{const s=inv().a[i];if(s.q!=null)s.q=Math.max(s.q,s.max)}))},
+  repcases(){change(()=>reparerCases(choisies()));dire($t`Technologies réparées. Il reste à enregistrer.`)},
+  case(){change(()=>{const v=inv(),l=choisies(),off=l.filter(i=>!v.on[i]),o=off.length>0;(o?off:l.filter(i=>!v.a[i])).forEach(i=>{v.on[i]=o;if(!o)v.sup[i]=false})})},
+  sur(){change(()=>{const v=inv(),l=choisies().filter(i=>v.on[i]),o=!l.every(i=>v.sup[i]);l.forEach(i=>v.sup[i]=o)})},
+  retirer(){const l=pleines();change(()=>l.forEach(i=>inv().a[i]=null));if(l.length>1)dire(`${$p(l.length,$q`objet retiré`,$q`objets retirés`)}. ${$t`« Annuler » remet tout comme avant.`}`)}
+};
+$('grid').addEventListener('contextmenu',e=>{const b=e.target.closest('.slot');e.preventDefault();if(!b||plan||I().fige)return;
+  const i=+b.dataset.i,r=b.getBoundingClientRect();if(!choisies().includes(i)){ancre=i;marquer([i])}ctxXY=e.clientX||e.clientY?[e.clientX,e.clientY]:[r.left+r.width/2,r.top+r.height/2];menuCases()});
+$('ctx').addEventListener('contextmenu',e=>e.preventDefault());
+$('ctx').addEventListener('keydown',e=>{const l=[...$('ctx').querySelectorAll('button:not(:disabled)')],i=l.indexOf(document.activeElement),n={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:l.length-1}[e.key];
+  if(n!=null){e.preventDefault();l.at(n%l.length).focus()}else if(e.key==='ArrowRight'&&document.activeElement.dataset.a==='ctxVers'){e.preventDefault();menuCases(true)}else if(e.key==='ArrowLeft'&&$('ctx').querySelector('[data-a=ctxRetour]')){e.preventDefault();menuCases()}else if(e.key==='Tab'){e.preventDefault();fermerCtx(true)}});
+addEventListener('blur',()=>fermerCtx());addEventListener('resize',()=>fermerCtx());$('main').addEventListener('scroll',()=>{if(Math.abs($('main').scrollTop-ctxY)>2)fermerCtx()});
+/* Le cadre : il part d'une case vide ou du bord de la grille, car une case pleine se glisse. Avec Ctrl ou Maj, il s'ajoute à ce qui est choisi. */
+$('grid').parentNode.addEventListener('pointerdown',e=>{
+  const g=e.currentTarget;if(e.button||e.pointerType==='touch'||plan||I().fige||e.target.closest('[draggable=true]')||e.clientY>g.getBoundingClientRect().top+g.clientHeight)return;
+  const x0=e.clientX,y0=e.clientY,avant=e.ctrlKey||e.shiftKey?choisies():[],C=[...$('grid').children];let cadre=null,l=[];
+  const bouger=e=>{
+    if(!cadre){if(Math.hypot(e.clientX-x0,e.clientY-y0)<6)return;cadre=document.createElement('div');cadre.id='cadre';document.body.append(cadre);bulle()}
+    const [a,b,c,d]=[Math.min(x0,e.clientX),Math.min(y0,e.clientY),Math.max(x0,e.clientX),Math.max(y0,e.clientY)];Object.assign(cadre.style,{left:a+'px',top:b+'px',width:c-a+'px',height:d-b+'px'});
+    l=C.flatMap((s,i)=>{const r=s.getBoundingClientRect(),o=avant.includes(i)||r.left<c&&r.right>a&&r.top<d&&r.bottom>b;s.classList.toggle('choi',o);s.classList.remove('sel');return o?[i]:[]})};
+  const fin=e=>{removeEventListener('pointermove',bouger);removeEventListener('pointerup',fin);removeEventListener('pointercancel',fin);if(!cadre)return;cadre.remove();
+    // Le clic qui suit le relâchement ne doit pas défaire le choix.
+    const avaler=e=>e.stopPropagation();addEventListener('click',avaler,true);setTimeout(()=>removeEventListener('click',avaler,true));
+    if(e.type==='pointercancel'||page!=='lieu')return dGrille();ancre=l[0]??null;marquer(l)};
+  addEventListener('pointermove',bouger);addEventListener('pointerup',fin);addEventListener('pointercancel',fin);
+});
 const modele=(fam,r)=>[fam+(RANGS.indexOf(r)+1),fam+r].find(i=>CAT[i]&&CAT[i][2]===r);
 const TYP=['Composant','Consommable','Marchandise','Curiosité','Matière première','Pièce de vaisseau','Technologie à installer','Autre'],RAR=['Commun','Peu commun','Rare'],USA=['Fabrication','Recharge','Raffinage'];
 /* Entrées du jeu qui ne se rangent dans aucun inventaire (gains, réputation, titres…), ou qui ont besoin d'un numéro : jamais proposées. */
@@ -341,9 +418,9 @@ function dAjout(){
   for(const id in CAT){const x=CAT[id];if(HORS.has(id)||(T?x[3]!=='T'||!v.cats.includes(x[6])||x[5]&&!x[2]||genreT&&(genreT==='m')!==!!x[2]:x[3]==='T'||!passeFiltre(x)))continue;
     const g=famille(id),cherche=norm(x[0]+' '+(DON.familles[g]?.n||'')+' '+id);if(T?!W.every(k=>cherche.includes(k)):!trouve(W,x,id))continue;
     const k=x[2]?id.slice(0,-1):id;if(!M.has(k))M.set(k,{id,x,r:[],g});if(x[2])M.get(k).r.push([x[2],id])}
-  const mod=m=>m.x[2]?1:0,l=[...M.values()].filter(m=>!m.x[2]||!R.size||m.r.some(q=>R.has(q[0]))).sort((a,b)=>T&&(mod(a)-mod(b)||(DON.familles[a.g]?0:1)-(DON.familles[b.g]?0:1))||a.x[0].localeCompare(b.x[0],LG));
-  const titre=(m,i)=>T&&!genreT&&(!i||mod(l[i-1])!==mod(m))?`<h3>${mod(m)?$t`Modules`:$t`Technologies`}</h3>`:'';
-  $('res').innerHTML=l.slice(0,120).map((m,i)=>`${titre(m,i)}<div class="row" data-obj="${m.id}">${icone(m.x[1])}<div><b>${esc(m.x[0])}${T&&!m.r.length?' '+rk(rangVu(m.x)):''}</b><small>${T?m.r.length?$t`Module à rang`:$t`Technologie`:sorte(m.x)}</small></div>${m.r.length?`<div class="ranks">${m.r.filter(q=>!R.size||R.has(q[0])).sort((a,b)=>RK.indexOf(a[0])-RK.indexOf(b[0])).map(([r,id])=>`<button data-add="${id}" data-obj="${id}" style="--c:var(--${r})" aria-label="${$t`Ajouter ${esc(m.x[0])} de rang ${r}`}">${r}</button>`).join('')}</div>`:`<button class="btn" data-add="${m.id}">${$t`Ajouter`}</button>`}</div>`).join('')+(l.length>120?`<p class="hint">${$t`Et ${l.length-120} autres. Précise ta recherche.`}</p>`:'')||`<p class="hint">${$t`Rien ne correspond. Essaie un mot plus court ou retire un filtre.`}</p>`;
+  const mod=m=>m.x[2]?1:0,l=[...M.values()].filter(m=>!m.x[2]||!R.size||m.r.some(q=>R.has(q[0]))).sort((a,b)=>estFavori(b.id)-estFavori(a.id)||T&&(mod(a)-mod(b)||(DON.familles[a.g]?0:1)-(DON.familles[b.g]?0:1))||a.x[0].localeCompare(b.x[0],LG));
+  const unF=l.some(m=>estFavori(m.id)),part=m=>estFavori(m.id)?$t`Favoris`:T&&!genreT?mod(m)?$t`Modules`:$t`Technologies`:unF?$t`Tout le reste`:'',titre=(m,i)=>{const p=part(m);return p&&(!i||part(l[i-1])!==p)?`<h3>${p}</h3>`:''};
+  $('res').innerHTML=l.slice(0,120).map((m,i)=>`${titre(m,i)}<div class="row" data-obj="${m.id}">${icone(m.x[1])}<div><b>${esc(m.x[0])}${T&&!m.r.length?' '+rk(rangVu(m.x)):''}</b><small>${T?m.r.length?$t`Module à rang`:$t`Technologie`:sorte(m.x)}</small></div>${m.r.length?`<div class="ranks">${m.r.filter(q=>!R.size||R.has(q[0])).sort((a,b)=>RK.indexOf(a[0])-RK.indexOf(b[0])).map(([r,id])=>`<button data-add="${id}" data-obj="${id}" style="--c:var(--${r})" aria-label="${$t`Ajouter ${esc(m.x[0])} de rang ${r}`}">${r}</button>`).join('')}</div>`:`<button class="btn" data-add="${m.id}">${$t`Ajouter`}</button>`}${etoileF(m.id)}</div>`).join('')+(l.length>120?`<p class="hint">${$t`Et ${l.length-120} autres. Précise ta recherche.`}</p>`:'')||`<p class="hint">${$t`Rien ne correspond. Essaie un mot plus court ou retire un filtre.`}</p>`;
 }
 function ajouter(id){
   const l=L(),v=I(),x=obj(id),ou=()=>S.L[vu].inv[onglet];
@@ -363,7 +440,7 @@ function ajouter(id){
 // Les textes, un demi-mégaoctet par langue, ne sont lus qu'au premier besoin.
 let TXTO=null,txtLu=null,bulleB=null,bulleT=0;
 const lireTextes=()=>txtLu??=Promise.all(['objets.json','langues/objets-'+LG+'.json'].map(f=>fetch(f).then(r=>r.json()))).then(([n,t])=>{const m={};Object.keys(CAT).forEach((id,i)=>{if(t[n[i]])m[id]=t[n[i]]});TXTO=m}).catch(()=>{txtLu=null});
-function bulle(b){clearTimeout(bulleT);bulleB=b||null;if(!b){$('obinfo').hidden=true;return}lireTextes().then(()=>{if(bulleB===b)bulleT=setTimeout(()=>dBulle(b),$('obinfo').hidden?180:0)})}
+function bulle(b){clearTimeout(bulleT);bulleB=b||null;if(!b||!$('ctx').hidden){$('obinfo').hidden=true;return}lireTextes().then(()=>{if(bulleB===b)bulleT=setTimeout(()=>dBulle(b),$('obinfo').hidden?180:0)})}
 function dBulle(b){
   const e=$('obinfo');if(!b.isConnected){e.hidden=true;return}
   const id=b.dataset.obj,num=b.dataset.n,x=obj(id),d=TXTO?.[id]||'',connu=!!CAT[id];
@@ -382,7 +459,7 @@ function dModele(l){
     ${libre?`<div class="line"><label for="mtype">${$t`Type`}</label><select id="mtype">${cargo?(l.mod.type?'':`<option value="" selected>${$t`Modèle inconnu`}</option>`)+opts(Object.entries(TYPESC),l.mod.type):opts(TYPES_LIBRES.map(x=>[x,x]),l.sous)}</select></div>`:''}
     ${cargo&&l.mod.race?`<div class="line"><label for="mrace">${$t`Capitaine`}</label><select id="mrace">${opts(Object.entries(RACEF),l.mod.race)}</select></div>`:''}
     <div class="line"><label for="mgr">${$t`Numéro d’apparence`}</label><input id="mgr" value="${esc(l.mod.graine)}" autocomplete="off" spellcheck="false"><button class="btn" data-a="mhasard">${$t`Au hasard`}</button></div>
-    <p class="hint">${cargo?$t`Le jeu tire la forme du cargo de son type et de ce numéro. Ta base à bord n’est pas modifiée.`:l.look?.pieces.length?$t`Ce vaisseau est assemblé pièce par pièce : c’est « Modifier l’apparence » qui change sa forme. Changer de type efface ses pièces.`:$t`Le jeu tire la forme et les couleurs du vaisseau de ce numéro. Tu peux coller celui d’un vaisseau qui te plaît, du même type.`}</p></section>`;
+    <p class="hint">${cargo?$t`Le jeu tire la forme du cargo de son type et de ce numéro. Ta base à bord n’est pas modifiée.`:l.look?.pieces.length?$t`Ce vaisseau est assemblé pièce par pièce : c’est « Modifier l’apparence » qui change sa forme. Changer de type efface ses pièces.`:l.spectre?$t`Ce vaisseau vivant a toujours la même forme, quel que soit son numéro.`:$t`Le jeu tire la forme et les couleurs du vaisseau de ce numéro. Tu peux coller celui d’un vaisseau qui te plaît, du même type.`}</p></section>`;
 }
 const changerGraine=g=>change(()=>{const l=S.L[vu];l.mod.graine=g;if(l.look)l.look={...l.look,graine:g}});
 
@@ -409,27 +486,54 @@ function dCherche(){
 }
 
 /* ---- Constructeur de vaisseau ---- */
-const TY={Fighter:['Chasseur',['Fuselage','Propulseur','Ailes']],Dropship:['Transporteur',['Cockpit','Propulseur','Ailes']],Scientific:['Explorateur',['Coque','Aile gauche','Aile droite']],Sail:['Solaire',['Fuselage','Voile','Ailes']]};
+const TY={Fighter:['Chasseur',['Fuselage','Propulseur','Ailes']],Dropship:['Transporteur',['Cockpit','Propulseur','Ailes']],Scientific:['Explorateur',['Coque','Aile gauche','Aile droite']],Sail:['Solaire',['Fuselage','Voile','Ailes']],Royal:['Exotique'],Alien:['Vaisseau vivant']};
+/* Vaisseaux sans pièces détachées : le jeu tire leur forme de leur numéro d'apparence. Nom du modèle 3D de chacun. */
+const SANS={'Exotique':'Exotique','Vaisseau vivant':'Vivant'},DEPART_V=['SHIPJUMP1','LAUNCHER','HYPERDRIVE','SHIPSHIELD','SHIPGUN1'],DEPART_A=['SHIPJUMP_ALIEN','LAUNCHER_ALIEN','WARP_ALIEN','SHIELD_ALIEN','SHIPGUN_ALIEN','SHIPLAS_ALIEN'];
+/* Numéros de calmars partagés par des joueurs (nmseeds.club, forum Steam) : la règle du jeu qui donne un calmar n'est pas connue. Les couleurs sont celles qu'ils décrivent. */
+const CALMARS=[['0xDA3074098E00F8B0','Rouge','#b3261e'],['0x29543CE926BB00D6','Orange','#d9701e'],['0xC17136C3592BCEB5','Jaune','#e0b32a'],['0x89CA4E880170B6BD','Vert clair','#8ecb7a'],['0x7BE30332B0F24AB2','Vert foncé','#2f5d3a'],['0x7FFCD688A74DBA3D','Turquoise','#3fb8b0'],['0xDA41E8FEF4EC8FA1','Bleu','#2f62b5'],['0x682846EF55AB253B','Violet','#6b3fa0'],['0xDA3B84F0FB0D3458','Beige','#cbb48c'],['0x7855F72BBDEC03B7','Blanc','#e9e9e6']];
+const teinteCalmar=g=>{const c=CALMARS.find(x=>x[0]===g);return c&&{x_squidsclass_trim:c[2]}};
+const choixForme=(sous,v,graine)=>({pick:sous==='Exotique'?{_SCLASSSHIP_:v==='calmar'?'_SCLASSSHIP_SQUIDXRARE':'_SCLASSSHIP_ROYAL'}:{},graine});
 window.DATA={get ships(){return DON.pieces}};
 const pieces=()=>DON.pieces[B.ty].map((l,i)=>l[B.p[i]]),court=n=>n.replace(/^(Fuselage|Cockpit|Coque|Ailes?|Voile solaire|Moteurs?)\s+(de |en (?=[a-z]{2}))?/,'').replace(/\ben ([a-z])\b/i,(_,c)=>'en '+c.toUpperCase()).replace(/^./,c=>c.toUpperCase());
 const coques=()=>S.L.filter(l=>l.k==='ship'&&COQUES[l.sous]),coqueVisee=()=>B.dest[0]==='s'?coques().find(l=>'s'+l.i===B.dest):null;
 /* Aile de chasseur, avec ou sans l'aileron central quand le jeu a les deux. */
 const ailette=oui=>{const F=DON.pieces.Fighter[2],n=F[B.p[2]].replace(/_FI$/,'');B.p[2]=Math.max(F.indexOf(n),oui?F.indexOf(n+'_FI'):-1)};
 const soutes=()=>S.L.flatMap((l,i)=>l.inv.flatMap((v,o)=>v.t||v.fige?[]:[{k:i+'.'+o,l,v,n:nomDe(l)+rang(l,S.L)+(l.inv.length>2||v.nom===$t`Cargaison`?', '+bas(v.nom):''),libre:v.a.filter((s,j)=>!s&&v.on[j]).length}])).filter(x=>x.v.on.some(Boolean));
+const dTypes=()=>{$('types').innerHTML=Object.entries(TY).map(([k,[n]])=>`<button data-ty="${k}" aria-pressed="${k===B.ty}">${$t(n)}</button>`).join('')+`<button data-a="corvetteNeuve">${$t`Corvette`}</button>`};
+/* Ce que devient le vaisseau : un nouveau dans la collection, des pièces détachées, ou la forme d'un vaisseau déjà là. */
+const choixDevenir=(m,V,D)=>{const place=S.libresV.length>0;
+  $('bmode').innerHTML=[['neuf',$t`Ajouter à ma collection`,place],['pieces',$t`Recevoir les pièces`,D],['modif',$t`Modifier un vaisseau`,V]].map(([k,n,ok])=>`<button data-bm="${k}" aria-pressed="${k===m}" ${ok||k===m?'':'disabled'}>${n}</button>`).join('');
+  $('bdest').hidden=m==='neuf';$('bnom').hidden=m!=='neuf'};
+const placesV=()=>{const n=S.L.filter(l=>l.k==='ship').length;return S.libresV.length?$t`Tu as ${n} vaisseaux sur ${n+S.libresV.length}.`:$t`Les 12 places de vaisseau sont prises. Supprime un vaisseau pour en libérer une.`};
+const classesV=()=>`<div><h2>${$t`Classe`}</h2><div class="seg cls" role="group" aria-label="${$t`Classe`}" style="margin-top:8px">${[...RANGS].map(r=>`<button data-co="${r}" style="--c:var(--${r})" aria-pressed="${r===B.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div></div>`;
+/* Exotiques et vaisseaux vivants : un modèle, un numéro, et la collection pour seule destination. */
+function dBuildS(){
+  const ex=B.ty==='Royal',V=ex?[['royal',$t`Royal`],['calmar',$t`Calmar`]]:[['vivant',$t`Vaisseau vivant`],['spectre',$t`Spectre`]];if(!V.some(x=>x[0]===B.v)){B.v=V[0][0];B.g=''}
+  B.dest='neuf';B.g||=B.v==='calmar'?CALMARS[0][0]:graineSort();const fixe=B.v==='spectre',calmar=B.v==='calmar',sous=TY[B.ty][0];
+  view3d($('stage'),fixe?'Spectre':SANS[sous],fixe?{}:choixForme(sous,B.v,B.g),calmar?teinteCalmar(B.g):undefined);dTypes();choixDevenir('neuf',false,false);
+  $('names').innerHTML=`<h2 style="font-size:20px">${$t`${V.find(x=>x[0]===B.v)[1]}, classe ${'S'}`}</h2>`;$('btitre').textContent=$t`Construire un vaisseau`;
+  $('bgo').textContent=$t`Ajouter à ma collection`;$('bgo').dataset.a='creerVaisseau';$('bgo').disabled=!S.libresV.length;$('borig').hidden=$('bvue').hidden=true;$('bhas').hidden=fixe;
+  $('bnote').textContent=placesV()+` ${$t`Le jeu ne vend pas ces vaisseaux en pièces détachées : ils rejoignent directement ta collection, avec leurs caractéristiques maximales, toutes leurs cases ouvertes et leurs technologies de départ.`} `
+    +(fixe?$t`Les teintes en jeu peuvent différer de l’aperçu.`:calmar?$t`L’aperçu montre la forme d’un calmar, avec une couleur approchée. En jeu, les couleurs viennent du numéro.`:$t`Pour ce modèle, le jeu calcule la forme et les couleurs à partir du numéro d’apparence. L’aperçu montre donc un exemple : le résultat en jeu sera différent.`);
+  $('parts').innerHTML=`<div><h2>${$t`Modèle`}</h2><div class="pick formes">${V.map(([k,n])=>`<button data-bv="${k}" aria-pressed="${k===B.v}">${n}</button>`).join('')}</div>${ex?'':`<p class="hint">${$t`Le Spectre est le vaisseau vivant offert par une expédition. Il a toujours la même forme.`}</p>`}</div>`
+    +(calmar?`<div><h2>${$t`Couleur`}</h2><div class="pick teintes">${CALMARS.map(([g,n,c])=>`<button data-bg="${g}" aria-pressed="${g===B.g}"><i style="background:${c}"></i>${$t(n)}</button>`).join('')}</div><p class="hint">${$t`Ces numéros sont partagés par des joueurs, qui décrivent ainsi leur couleur. L’éditeur ne peut pas les vérifier.`}</p></div>`:'')
+    +(fixe?'':`<div><h2><label for="bgr">${$t`Numéro d’apparence`}</label></h2><input id="bgr" value="${B.g.slice(2)}" maxlength="18" autocomplete="off" spellcheck="false"><p class="hint">${$t`Tu peux coller ici le numéro d’un vaisseau du même type qui te plaît, trouvé sur un site de partage.`}</p></div>`)
+    +`<div><h2>${$t`Classe`}</h2><p class="hint">${$t`Toujours S pour ces vaisseaux.`}</p></div>`;
+}
 function dBuild(){
+  if(!DON.pieces[B.ty])return dBuildS();
   const cv=coqueVisee();if(cv&&COQUES[cv.sous]!==B.ty)B.dest='';const cible=coqueVisee(),sci=B.ty==='Scientific',p=pieces().map(obj),memes=sci&&B.p[1]===B.p[2],D=soutes();
   view3d($('stage'),B.ty,pieces(),coqueVisee()?.look.teintes);
-  $('types').innerHTML=Object.entries(TY).map(([k,[n]])=>`<button data-ty="${k}" aria-pressed="${k===B.ty}">${$t(n)}</button>`).join('')+`<button data-a="corvetteNeuve">${$t`Corvette`}</button>`;
-  $('names').innerHTML=`<h2 style="font-size:20px">${esc((memes?[p[0][0],p[1][0]+` ${$t`des deux côtés`}`]:p.map(x=>x[0])).join(', '))}${cible?'':`${$t`, réacteur`} `+B.c}</h2>`;
-  if(!cible&&!D.some(x=>x.k===B.dest&&x.libre>=4))B.dest=(D.find(x=>x.libre>=4&&x.l.k==='ship'&&x.l.i===S.cur)||D.find(x=>x.libre>=4))?.k||'';
-  $('btitre').textContent=cible?`${$t`Modifier`} `+nomDe(cible):$t`Construire un vaisseau`;$('bgo').textContent=cible?$t`Appliquer à ce vaisseau`:$t`Ajouter les 4 pièces`;$('bgo').dataset.a=cible?'reformer':'envoyer';$('borig').hidden=!cible?.look.pieces.length;$('bvue').hidden=!cible||!!cible.look.pieces.length;
-  $('bnote').textContent=cible?(cible.look.pieces.length?'':`${$t`La sauvegarde ne dit pas quelles pièces ce vaisseau porte aujourd’hui. Pour le voir sur sa page, choisis les mêmes pièces qu’en jeu, puis « Aperçu seulement » : ta sauvegarde ne change pas. « Appliquer à ce vaisseau » change au contraire sa forme en jeu.`} `)+$t`Son nom, sa classe, son équipement et sa soute sont gardés. « Forme du numéro », disponible ensuite, efface les pièces : le jeu calcule alors la forme à partir du numéro du vaisseau. À éviter pour un vaisseau assemblé par toi, qui perdrait ses pièces. Les teintes en jeu peuvent différer de l’aperçu.`:$t`Les 4 pièces sont le fuselage, ses éléments et le réacteur de la classe choisie. Tu assembles ensuite le vaisseau en jeu, au fabricateur d’une station spatiale. Les détails de l’aperçu viennent du jeu, mais les teintes peuvent différer.`;
-  const V=coques().filter(l=>COQUES[l.sous]===B.ty);
-  $('dest').innerHTML=(V.length?`<optgroup label="${$t`Changer la forme d’un vaisseau`}">${V.map(l=>`<option value="s${l.i}">${esc(nomDe(l)+rang(l,S.L))}</option>`).join('')}</optgroup>`:'')+`<optgroup label="${$t`Envoyer les pièces vers`}">`+D.map(x=>`<option value="${x.k}" ${x.libre<4?'disabled':''}>${esc(x.n)} (${$p(x.libre,$q`case libre`,$q`cases libres`)})</option>`).join('')+'</optgroup>';$('dest').value=B.dest;$('bgo').disabled=!B.dest;
+  if(!cible&&!(B.dest==='neuf'&&S.libresV.length)&&!D.some(x=>x.k===B.dest&&x.libre>=4))B.dest=S.libresV.length?'neuf':(D.find(x=>x.libre>=4&&x.l.k==='ship'&&x.l.i===S.cur)||D.find(x=>x.libre>=4))?.k||'';
+  const V=coques().filter(l=>COQUES[l.sous]===B.ty),neuf=B.dest==='neuf';dTypes();choixDevenir(neuf?'neuf':cible?'modif':'pieces',V.length>0,D.some(x=>x.libre>=4));$('bhas').hidden=false;
+  $('names').innerHTML=`<h2 style="font-size:20px">${esc((memes?[p[0][0],p[1][0]+` ${$t`des deux côtés`}`]:p.map(x=>x[0])).join(', '))}${cible?'':neuf?$t`, classe ${B.c}`:`${$t`, réacteur`} `+B.c}</h2>`;
+  $('btitre').textContent=cible?`${$t`Modifier`} `+nomDe(cible):$t`Construire un vaisseau`;$('bgo').textContent=cible?$t`Appliquer à ce vaisseau`:neuf?$t`Ajouter à ma collection`:$t`Ajouter les 4 pièces`;$('bgo').dataset.a=cible?'reformer':neuf?'creerVaisseau':'envoyer';$('borig').hidden=!cible?.look.pieces.length;$('bvue').hidden=!cible||!!cible.look.pieces.length;
+  $('bnote').textContent=cible?(cible.look.pieces.length?'':`${$t`La sauvegarde ne dit pas quelles pièces ce vaisseau porte aujourd’hui. Pour le voir sur sa page, choisis les mêmes pièces qu’en jeu, puis « Aperçu seulement » : ta sauvegarde ne change pas. « Appliquer à ce vaisseau » change au contraire sa forme en jeu.`} `)+$t`Son nom, sa classe, son équipement et sa soute sont gardés. « Forme du numéro », disponible ensuite, efface les pièces : le jeu calcule alors la forme à partir du numéro du vaisseau. À éviter pour un vaisseau assemblé par toi, qui perdrait ses pièces. Les teintes en jeu peuvent différer de l’aperçu.`:neuf?placesV()+` ${$t`Le vaisseau est prêt à voler, sans rien assembler en jeu. Il reçoit les caractéristiques maximales de sa classe, toutes ses cases ouvertes et cinq technologies de départ.`} ${$t`Les teintes en jeu peuvent différer de l’aperçu.`}`:$t`Les 4 pièces sont le fuselage, ses éléments et le réacteur de la classe choisie. Tu assembles ensuite le vaisseau en jeu, au fabricateur d’une station spatiale. Les détails de l’aperçu viennent du jeu, mais les teintes peuvent différer.`;
+  $('dest').innerHTML=(cible?V.map(l=>`<option value="s${l.i}">${esc(nomDe(l)+rang(l,S.L))}</option>`):D.map(x=>`<option value="${x.k}" ${x.libre<4?'disabled':''}>${esc(x.n)} (${$p(x.libre,$q`case libre`,$q`cases libres`)})</option>`)).join('');$('dest').value=B.dest;$('bgo').disabled=!B.dest;
   const y=[...$('parts').querySelectorAll('.pick')].map(e=>e.scrollTop),ordre=B.ty==='Sail'?[0,1,2]:sci?(B.pair?[0,1]:[0,1,2]):[0,2,1];
   const FI=B.ty==='Fighter'&&DON.pieces.Fighter[2],aile=FI&&FI[B.p[2]].replace(/_FI$/,'');
   $('parts').innerHTML=ordre.map(i=>`<div><h2>${sci&&B.pair&&i?$t`Ailes`:$t(TY[B.ty][1][i])}</h2>${sci&&i===1?`<label class="chk"><input type="checkbox" id="pair" ${B.pair?'checked':''}><span>${$t`La même aile des deux côtés`}</span></label>`:''}${FI&&i===2?`<label class="chk"><input type="checkbox" id="fin" ${FI[B.p[2]].endsWith('_FI')?'checked':''} ${FI.includes(aile+'_FI')?'':'disabled'}><span>${$t`Avec un aileron central`}</span></label>`:''}<div class="pick">${DON.pieces[B.ty][i].map((x,j)=>FI&&x.endsWith('_FI')?'':`<button data-pi="${i}" data-j="${j}" aria-pressed="${FI&&i===2?x===aile:B.p[i]===j}" title="${esc(obj(x)[0])}">${icone(obj(x)[1])}${esc(court(obj(x)[0]))}</button>`).join('')}</div></div>`).join('')
-    +(cible?'':`<div><h2>${$t`Réacteur`}</h2><div class="cores">${[...RANGS].map(r=>`<button data-co="${r}" aria-pressed="${B.c===r}" aria-label="${$t`Classe ${r}`}">${icone(obj('SHIP_CORE_'+r)[1])}</button>`).join('')}</div><p class="hint">${$t`Classe ${B.c}. Il fixe la classe du vaisseau.`}</p></div>`);
+    +(cible?'':neuf?classesV():`<div><h2>${$t`Réacteur`}</h2><div class="cores">${[...RANGS].map(r=>`<button data-co="${r}" aria-pressed="${B.c===r}" aria-label="${$t`Classe ${r}`}">${icone(obj('SHIP_CORE_'+r)[1])}</button>`).join('')}</div><p class="hint">${$t`Classe ${B.c}. Il fixe la classe du vaisseau.`}</p></div>`);
   $('parts').querySelectorAll('.pick').forEach((e,k)=>e.scrollTop=y[k]||0);
 }
 
@@ -488,7 +592,7 @@ function dFregates(){
 /* ---- Escadron ---- */
 const piloteNeuf=()=>({la:true,race:auSort(Object.keys(RACEF)),type:auSort(TYPES_LIBRES),graineP:graineSort(),graineV:graineSort(),c:'S',traits:1+Math.floor(Math.random()*9e15)});
 function dEscadron(){
-  $('l_es').innerHTML=S.E.map((e,n)=>`<div class="shp">${e.la?apercuListe(COQUES[e.type]?{ty:COQUES[e.type],ids:exemple(COQUES[e.type]),ex:true}:null):''}<div class="nom" style="padding-left:8px"><h2>${e.la?rk(e.c)+' ':''}${$t`Pilote ${n+1}`}</h2><p>${!e.ouvert?$t`Emplacement verrouillé`:e.la?$t`${$t(RACEF[e.race]||'Modèle inconnu')}, ${bas($t(e.type))}`:$t`Place libre`}</p></div>
+  $('l_es').innerHTML=S.E.map((e,n)=>`<div class="shp">${e.la?apercuListe(COQUES[e.type]?{ty:COQUES[e.type],ids:exemple(COQUES[e.type]),ex:true}:SANS[e.type]?{ty:SANS[e.type],ids:choixForme(e.type,'',e.graineV),ex:true}:null):''}<div class="nom" style="padding-left:8px"><h2>${e.la?rk(e.c)+' ':''}${$t`Pilote ${n+1}`}</h2><p>${!e.ouvert?$t`Emplacement verrouillé`:e.la?$t`${$t(RACEF[e.race]||'Modèle inconnu')}, ${bas($t(e.type))}`:$t`Place libre`}</p></div>
     ${!e.ouvert?`<button class="btn" data-a="eouvrir" data-n="${n}">${$t`Débloquer`}</button>`:!e.la?`<button class="btn go" data-a="erecruter" data-n="${n}">${$t`Recruter un pilote`}</button>`:`<div class="seg cls" role="group" aria-label="${$t`Classe`}">${[...RANGS].map(r=>`<button data-ec="${r}" data-n="${n}" style="--c:var(--${r})" aria-pressed="${r===e.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div>
     <select data-en="${n}" data-ek="race" aria-label="${$t`Pilote ${n+1}`}">${opts([...(RACEF[e.race]?[]:[['','Modèle inconnu']]),...Object.entries(RACEF)],e.race)}</select><select data-en="${n}" data-ek="type" aria-label="${$t`Type de vaisseau`}">${opts([...(TYPES_LIBRES.includes(e.type)?[]:[[e.type,e.type]]),...TYPES_LIBRES.map(x=>[x,x])],e.type)}</select>
     <button class="btn" data-a="eallure" data-n="${n}">${$t`Autre apparence`}</button><button class="btn" data-a="erenvoyer" data-n="${n}">${$t`Renvoyer`}</button>`}</div>`).join('');dessinerVignettes();
@@ -693,18 +797,25 @@ const JEU_TESTE='7.16',GH='https://github.com/',DEPOT=GH+'clement669/nms-save-ed
 async function dApropos(){
   if(!numVersion){try{numVersion=(await api('ici')).actuelle}catch(e){return dire(e.message)}if(page!=='apropos')return}
   const lien=(u,n,d)=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${n}${ico('lien')}</a>${d?`<span>${d}</span>`:''}`,lisez=LG==='fr'?'README.fr.md':'README.md';
-  $('apr_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Éditeur de sauvegarde`} ${esc(numVersion)}</h2><button class="btn" data-a="copierVersion">${$t`Copier la version`}</button></div>
+  $('apr_c').innerHTML=`<div class="sbox"><div class="sh"><h2>Starwright ${esc(numVersion)}</h2><button class="btn" data-a="copierVersion">${$t`Copier la version`}</button></div>
+     <p>${$t`Éditeur de sauvegarde`} · No Man’s Sky</p>
      <p>${$t`Créé par ${'Clément Gagnot (clement669)'}, avec le moteur open source de NMSE, de vectorcmdr.`}</p>
      <p>${$t`Testé avec la version ${JEU_TESTE} de No Man’s Sky. Code relu et retesté conjointement par le développeur lui-même ainsi que par l’IA Claude (Opus 5.6) en complément.`}</p>
      <p>${$t`Une copie de ta sauvegarde est faite avant chaque enregistrement. Comme tout logiciel libre, il est fourni sans garantie.`}</p></div>
     <div class="sbox"><h2>${$t`Merci à NMSE`}</h2><p>${$t`Lire et écrire correctement les sauvegardes de No Man’s Sky, c’est le plus difficile, et ce travail est celui de vectorcmdr. Un immense merci pour l’avoir fait, et pour l’avoir partagé.`}</p>
      <div class="liens">${lien(GH+'vectorcmdr/NMSE','NMSE (No Man’s Save Editor)')}${lien(GH+'vectorcmdr',$t`Profil GitHub de vectorcmdr`)}</div></div>
     <div class="sbox"><h2>${$t`Liens utiles`}</h2><div class="liens">${lien(DEPOT+'/issues',$t`Signaler un problème`)}${lien(DEPOT+'/blob/main/'+lisez,$t`Mode d’emploi`)}${lien(DEPOT+'/releases/latest',$t`Dernière version`)}${lien(DEPOT,$t`Code source`)}${lien(DEPOT+'/blob/main/LICENSE',$t`Licence AGPL v3`)}</div>
-     <h3>${$t`Mon autre outil`}</h3><div class="liens">${lien(AUTRE+'/releases/latest','NMS Mod Config Menu',$t`Un menu de réglages pour tes mods.`)}</div></div>
+     <h3>${$t`Mon autre outil`}</h3><div class="liens">${lien(AUTRE+'/releases/latest','Startuner',$t`Un menu de réglages pour tes mods.`)}</div></div>
     <div class="sbox"><h2>${$t`Mentions`}</h2><p>${$t`Projet non officiel, sans lien avec Hello Games. No Man’s Sky, ses icônes et ses modèles appartiennent à Hello Games.`}</p>
      <p>${$t`© 2026 Clément Gagnot. L’éditeur est sous licence AGPL v3, comme NMSE.`}</p><p>${$t`Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.`} ${$t`Icônes : Tabler Icons, sous licence MIT.`}</p></div>`;
 }
-async function copierVersion(){const t=`NMS Save Editor ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
+/* L'outil de réglage des mods : ouvert ou ramené devant. S'il est introuvable, on propose sa page. */
+async function outilMods(){
+  let e;try{e=(await api('outil-mods',{})).etat}catch(x){return dire(x.message)}
+  if(e==='lance')dire($t`Startuner s’ouvre.`);
+  if(e==='absent')dialogue($t`Régler tes mods`,`<p>${$t`Startuner change les réglages de tes mods sans que tu aies à ouvrir leurs fichiers. Il est gratuit, mais introuvable sur ce PC.`}</p><p>${$t`Tu l’as déjà ? Mets-le à jour et ouvre-le une fois : ce bouton l’ouvrira ensuite directement.`}</p>`,`<button class="btn" data-a="fermer">${$t`Fermer`}</button><a class="btn go" href="${AUTRE}/releases/latest" target="_blank" rel="noopener">${$t`Télécharger`}</a>`);
+}
+async function copierVersion(){const t=`Starwright ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
 
 async function installerMaj(){
   if(modifs().ordres.length)return dire($t`Enregistre ou annule d’abord tes changements : le redémarrage les ferait perdre.`,7000);
@@ -758,14 +869,216 @@ function dAccueil(){
   if(V){$('ac_vl').innerHTML=leg(V,v,$t`Vaisseau actuel`);$('ac_ex').hidden=!vv?.ex;if(vv)view3d($('ac_v3'),vv.ty,vv.ids,vv.teintes);else $('ac_v3').innerHTML=`<span class="sil fixe">${ico('vaisseaux')}</span>`}
   if(O){$('ac_ol').innerHTML=leg(O,o,$t`Outil actuel`);const h=apercuListe(vueDe(O),[640,400]);if(dAccueil.o!==h||!$('ac_o3').firstChild){$('ac_o3').innerHTML=h;dAccueil.o=h}}
   $('ac_pl').innerHTML=`<div class="nom"><small>${$t`Personnage`}</small><h2><button class="nl" data-p="apparence">${$t`Apparence`}</button></h2></div>${ico('chevron')}`;
-  $('ac_r').innerHTML=[['cherche',$t`Rechercher un objet`,'loupe'],...S.libresV.length?[['corvetteNeuve',$t`Créer une corvette`,'ajouter']]:[],['savoirs',$t`Connaissances`],['missions',$t`Missions`],['voyages',$t`Bases et voyages`],['copies',$t`Copies de sécurité`]].map(([k,n,i])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${ico(i||k)}${n}</button>`).join('');
+  dRaccourcis();dConseils();dDepuis(true);dBilan();
   // le vaisseau d'abord ; le personnage et l'outil se dessinent ensuite, sans retarder l'affichage
-  clearTimeout(dAccueil.t);dAccueil.t=setTimeout(async()=>{if(page!=='accueil')return;await apercuAccueil();if(page==='accueil')dessinerVignettes()},60);
+  clearTimeout(dAccueil.t);dAccueil.t=setTimeout(async()=>{if(page!=='accueil')return;await apercuAccueil();if(page!=='accueil')return;dessinerVignettes();dDepuis()},60);
 }
 async function apercuAccueil(){
   const b=$('ac_p3'),non=()=>b.innerHTML=`<span class="sil fixe">${ico('personnage')}</span>`;if(!b.firstChild)b.innerHTML=silhouette('personnage');
   try{await chargerParcours();const a=S.A,r=a&&peuple(a);if(!r)return non();await(vueP??=creerVue()).personnage(b,a,r)}catch(e){console.warn(e);non()}
 }
+
+/* ---- Raccourcis épinglés sur l'accueil ----
+   Un raccourci : p = une page, a = une action, ou l = un lieu (vaisseau, outil, coffre…) ; nom, ic et co = nom, icône et couleur choisis par le joueur.
+   Un vaisseau ou un outil n'existe que dans une partie : m = son emplacement de sauvegarde, g = son numéro d'apparence, s = son type, pour le retrouver. */
+let RAC=[],RE=null,qr='';
+const RAC_DEPART=['cherche','corvetteNeuve','savoirs','missions','voyages','copies'].map(p=>({p}));
+const RAC_ICONES=['etoile','coeur','drapeau','couronne','diamant','trophee','epees','cible','crane','feuille','fantome','nuit','alien','feu','eclair','mieux','cle','vaisseaux','outils','escadron','fregates','cargo','vehicules','coffres','exo','personnage','monde','voyages','colonies','compagnons','avoir','savoirs','missions','recompenses','loupe','ajouter'];
+const RAC_COULEURS={mer:'#1d7f78',bleu:'#2a6fb8',violet:'#7d49ad',rose:'#b03f78',rouge:'#b53a36',orange:'#b85a14',or:'#94690f',vert:'#35804f',gris:'#53676c'};
+const pagesR=()=>[['cherche',$t`Rechercher un objet`],...PAGES().filter(x=>x[0]!=='accueil')],iconeP=p=>({cherche:'loupe',version:'maj',apropos:'infos'})[p]||(CREER.includes(p)?'ajouter':p);
+const couleurP=p=>({cherche:'bleu',corvetteNeuve:'vert',build:'vert',buildo:'vert',vaisseaux:'bleu',outils:'violet',avoir:'or',recompenses:'or',missions:'orange',savoirs:'violet',voyages:'rouge',copies:'mer'})[p]||'gris';
+const propre=l=>l.k==='ship'||l.k==='tool',graineDe=l=>l.look?.graine||l.mod?.graine||'',emplacement=()=>{const p=parties.find(x=>x.id===pid);return p?place(p)+'':''};
+const nouveauR=({p,a,l})=>p?{p}:a?{a}:{l:cleLieu(l),...propre(l)?{m:emplacement(),g:graineDe(l),s:l.sous||''}:{}};
+/* Ce que vise un raccourci dans la partie ouverte. Un vaisseau peut avoir changé de place, ou d'apparence, mais pas les deux. */
+function viseR(r){
+  if(r.a){const x=GESTES()[r.a];return x?{a:r.a,n:x[0]}:null}
+  if(r.p){const x=pagesR().find(x=>x[0]===r.p);return x?{p:r.p,n:x[1]}:null}
+  if(r.m&&r.m!==emplacement())return null;
+  const la=S.L.find(l=>cleLieu(l)===r.l),l=!r.m?la:la&&r.g&&graineDe(la)===r.g?la:r.g&&S.L.find(l=>r.l.startsWith(l.k||'?')&&graineDe(l)===r.g)||(la?.sous===r.s?la:null);
+  return l?{l}:null}
+const rangR=c=>RAC.findIndex(r=>{const v=viseR(r);return!!v&&(c.p?v.p===c.p:c.a?v.a===c.a:v.l===c.l)}),cibleR=k=>k[0]==='p'?{p:k.slice(1)}:k[0]==='a'?{a:k.slice(1)}:{l:S.L[+k.slice(1)]};
+const iconeL=l=>({ship:'vaisseaux',tool:'outils',veh:'vehicules',cargo:'cargo'})[l.k]||(estCoffre(l)?'coffres':'exo'),couleurL=l=>({ship:'bleu',tool:'violet',veh:'orange',cargo:'rouge'})[l.k]||'mer';
+const imageR=v=>v.l&&propre(v.l)?vueDe(v.l):null,iconeR=v=>v.a?GESTES()[v.a][1]:v.p?iconeP(v.p):iconeL(v.l),couleurR=(r,v)=>RAC_COULEURS[r.co]?r.co:v.a?GESTES()[v.a][2]:v.p?couleurP(v.p):couleurL(v.l);
+const nomR=v=>v.l?esc(nomDe(v.l))+numero(v.l):v.n;
+const vignetteR=(r,v)=>{const w=!RAC_ICONES.includes(r.ic)&&imageR(v);return`<span class="rci" style="--rc:${RAC_COULEURS[couleurR(r,v)]}">${w?apercuListe(w):ico(RAC_ICONES.includes(r.ic)?r.ic:iconeR(v))}</span>`};
+const sousR=(r,v)=>{const t=[v.a&&!r.nom&&$t`Action`,r.nom&&nomR(v),v.l&&v.l.sous&&!estCoffre(v.l)&&!nomDe(v.l).startsWith($t(v.l.sous))&&$t(v.l.sous)].filter(Boolean).join(', '),c=v.l?.k&&v.l.c?rk(v.l.c):'';return t||c?`<p>${c}${t}</p>`:''};
+const visiblesR=()=>RAC.map((r,i)=>({r,i,v:viseR(r)})).filter(x=>x.v||x.r.m&&x.r.m===emplacement());
+function dRaccourcis(){
+  const V=visiblesR(),it=(a,i,ic,t)=>`<button class="it" data-a="${a}" data-n="${i}">${ico(ic)}${t}</button>`;
+  $('ac_r').innerHTML=V.map(({r,i,v},k)=>{const n=v?r.nom?esc(r.nom):nomR(v):esc(r.nom||$t`Introuvable`),b=!v?n:`<button class="nl" ${v.p==='corvetteNeuve'?'data-a="corvetteNeuve"':v.a?`data-a="geste" data-v="${v.a}"`:v.p?`data-p="${v.p}"`:`data-l="${S.L.indexOf(v.l)}"`}>${n}</button>`;
+    return`<div class="rac lig${v?'':' perdu'}" role="listitem" data-rac="${i}" draggable="true">${v?vignetteR(r,v):`<span class="rci" style="--rc:${RAC_COULEURS.gris}">${ico('alerte')}</span>`}<div class="nom"><h3>${b}</h3>${v?sousR(r,v):`<p>${$t`N’est plus dans cette partie.`}</p>`}</div><div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${n.replace(/<[^>]*>/g,'')}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden>${v?it('racPerso',i,'palette',$t`Personnaliser`):''}${k?it('racAvant',i,'avant',$t`Déplacer avant`):''}${k<V.length-1?it('racApres',i,'apres',$t`Déplacer après`):''}${it('racRetirer',i,'supprimer',$t`Retirer de l’accueil`)}</div></div></div>`}).join('')
+    +`<div role="listitem" style="display:grid"><button class="rac neuf" data-a="racAjouter">${ico('epingle')}<span>${$t`Épingler un raccourci`}</span></button></div>`;
+}
+/* Les raccourcis sont gardés à côté de l'éditeur, tout de suite, sans toucher à la sauvegarde. */
+function garderR(N){
+  const av=RAC;RAC=N;if(['accueil','vaisseaux','outils'].includes(page))dessiner();else epingle();
+  return garderM('raccourcis',N).catch(e=>{if(RAC===N){RAC=av;dessiner()}dire(e.message)})}
+/* Le bouton en forme de punaise, à droite du titre de chaque page. */
+function epingle(){
+  $('epb')?.remove();$('p_'+page).querySelector('.head>.wik')?.remove();const lieu=page==='lieu',h=$('p_'+page).querySelector('.head');if(!h||!lieu&&!pagesR().some(x=>x[0]===page))return;
+  const o=rangR(lieu?{l:L()}:{p:page})>=0,t=o?$t`Retirer de l’accueil`:$t`Épingler à l’accueil`;
+  const w=wikiDe();if(w)h.insertAdjacentHTML('beforeend',boutonWiki(w,lieu&&$t(L().sous||L().sans||'')||h.querySelector('h1').textContent));
+  h.insertAdjacentHTML('beforeend',`<button class="btn epb" id="epb" data-a="racBasc" data-v="${lieu?'l'+vu:'p'+page}" aria-pressed="${o}" aria-label="${$t`Épingler à l’accueil`}" title="${t}">${ico('epingle')}</button>`)}
+const deplacerR=(de,vers,apres)=>{if(de===vers)return;const N=[...RAC],[x]=N.splice(de,1);N.splice(vers-(de<vers)+(apres?1:0),0,x);garderR(N);const i=RAC.indexOf(x);$('ac_r').querySelector(`[data-rac="${i}"] [data-plus]`)?.focus({preventScroll:true})};
+const voisinR=(b,d)=>{const V=visiblesR(),k=V.findIndex(x=>x.i===+b.dataset.n);if(V[k+d])deplacerR(V[k].i,V[k+d].i,d>0)};
+function listeR(){
+  const w=mots(qr),va=t=>{const n=norm(t);return w.every(q=>n.includes(q))},ligne=(v,cle)=>{const o=rangR(v)>=0;return`<button class="it" data-a="racBasc" data-v="${cle}" aria-pressed="${o}">${vignetteR({},v)}<b>${nomR(v)}</b>${v.l?.k&&v.l.c?rk(v.l.c):''}${ico('epingle')}</button>`};
+  const lieux=f=>S.L.map((l,i)=>f(l)&&va(nomDe(l)+' '+(l.sous?$t(l.sous):''))?ligne({l},'l'+i):'').join('');
+  const G=[[$t`Actions en un clic`,Object.entries(GESTES()).filter(x=>va(x[1][0])).map(([a,x])=>ligne({a,n:x[0]},'a'+a)).join('')],[$t`Pages`,pagesR().filter(x=>va(x[1]+' '+(x[2]||''))).map(x=>ligne({p:x[0],n:x[1]},'p'+x[0])).join('')],[$t`Vaisseaux`,lieux(l=>l.k==='ship')],[$t`Multi-outils`,lieux(l=>l.k==='tool')],[$t`Autres inventaires`,lieux(l=>!propre(l))]].filter(g=>g[1]);
+  const e=$('rl'),y=e.scrollTop;e.innerHTML=G.map(([n,h])=>`<h3>${n}</h3>${h}`).join('')||`<p class="hint">${$t`Rien ne porte ce nom.`}</p>`;e.scrollTop=y;dessinerVignettes();
+}
+/* La fenêtre où l'on choisit le nom, l'icône et la couleur. */
+function dPersoR(){
+  const v=viseR(RE),img=imageR(v),ic=RAC_ICONES.includes(RE.ic)?RE.ic:'',def=iconeR(v),co=couleurR(RE,v),I=RAC_ICONES.includes(def)?RAC_ICONES:[def,...RAC_ICONES];
+  $('rx').innerHTML=vignetteR(RE,v)+`<div class="nom"><h3>${RE.nom?esc(RE.nom):nomR(v)}</h3>${sousR(RE,v)}</div>`;
+  $('ri').innerHTML=(img?`<button type="button" data-a="racIcone" data-v="" aria-pressed="${!ic}" aria-label="${$t`Image`}" title="${$t`Image`}">${vignetteR({co:RE.co},v)}</button>`:'')+I.map((k,i)=>`<button type="button" data-a="racIcone" data-v="${k}" aria-pressed="${ic?ic===k:!img&&k===def}" aria-label="${$t`Icône ${i+1}`}">${ico(k)}</button>`).join('');
+  $('rt').innerHTML=Object.entries(RAC_COULEURS).map(([k,c],i)=>`<button type="button" data-a="racTeinte" data-v="${k}" aria-pressed="${k===co}" aria-label="${$t`Teinte ${i+1}`}"><i style="--rc:${c}"></i></button>`).join('');dessinerVignettes();
+}
+const refocus=(a,v)=>$('dlg').querySelector(`[data-a="${a}"][data-v="${v}"]`)?.focus({preventScroll:true});
+const actRaccourcis={
+  racAjouter(){qr='';redessiner=null;dialogue($t`Épingler un raccourci`,`<p>${$t`Clique sur une ligne pour l’épingler à l’accueil, ou l’en retirer.`}</p><input type="search" id="rq" placeholder="${$t`Chercher`}" aria-label="${$t`Chercher`}" autocomplete="off"><div id="rl"></div>`,`<button class="btn go" data-a="fermer">${$t`Terminé`}</button>`);
+    $('rq').oninput=e=>{qr=e.target.value;listeR();$('rl').scrollTop=0};listeR();$('rq').focus()},
+  racBasc(b){const v=b.dataset.v,c=cibleR(v),i=rangR(c),dlg=$('dlg').open,tete=b.id==='epb';
+    garderR(i<0?[...RAC,nouveauR(c)]:RAC.filter((_,j)=>j!==i));if(dlg){listeR();refocus('racBasc',v)}else{dire(i<0?$t`Épinglé à l’accueil.`:$t`Retiré de l’accueil.`);if(tete)$('epb')?.focus()}},
+  racRetirer(b){garderR(RAC.filter((_,j)=>j!==+b.dataset.n));dire($t`Retiré de l’accueil.`)},
+  racAvant(b){voisinR(b,-1)},racApres(b){voisinR(b,1)},
+  racPerso(b){const r=RAC[+b.dataset.n],v=viseR(r);if(!v)return;RE={...r};RE.de=r;redessiner=null;
+    dialogue($t`Personnaliser ce raccourci`,`<form id="rf"><div class="rac essai" id="rx"></div><h3><label for="rn">${$t`Nom`}</label></h3><input type="text" id="rn" maxlength="40" autocomplete="off" value="${esc(r.nom||'')}" placeholder="${v.l?esc(nomDe(v.l)):v.n}"><h3>${$t`Icône`}</h3><div class="rcg" id="ri" role="group" aria-label="${$t`Icône`}"></div><h3>${$t`Couleur`}</h3><div class="rcg tns" id="rt" role="group" aria-label="${$t`Couleur`}"></div></form>`,`<button class="btn go" data-a="racOk">${$t`Valider`}</button><button class="btn" data-a="fermer">${$t`Annuler`}</button>`);
+    $('rn').oninput=e=>{RE.nom=e.target.value.trim();$('rx').querySelector('.nom').innerHTML=`<h3>${RE.nom?esc(RE.nom):nomR(v)}</h3>${sousR(RE,v)}`};dPersoR()},
+  racIcone(b){RE.ic=b.dataset.v;dPersoR();refocus('racIcone',RE.ic)},racTeinte(b){RE.co=b.dataset.v;dPersoR();refocus('racTeinte',RE.co)},
+  racOk(){const{de,...r}=RE;for(const k of['nom','ic','co'])if(!r[k])delete r[k];fermer();garderR(RAC.map(x=>x===de?r:x))}
+};
+/* Glisser un raccourci pour le changer de place. */
+{ let tire=null;const z=$('ac_r'),net=()=>z.querySelectorAll('.ins-av,.ins-ap').forEach(x=>x.classList.remove('ins-av','ins-ap')),sur=e=>{const t=e.target.closest('[data-rac]');if(!t)return null;const r=t.getBoundingClientRect();return{t,i:+t.dataset.rac,ap:e.clientX>r.left+r.width/2}};
+  z.addEventListener('dragstart',e=>{const t=e.target.closest?.('[data-rac]');if(!t)return;tire=+t.dataset.rac;menusLigne();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text','x');t.classList.add('tire')});
+  z.addEventListener('dragover',e=>{if(tire==null)return;e.preventDefault();net();const s=sur(e);if(s&&s.i!==tire)s.t.classList.add(s.ap?'ins-ap':'ins-av')});
+  z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))net()});
+  z.addEventListener('drop',e=>{if(tire==null)return;e.preventDefault();const s=sur(e),d=tire;tire=null;net();if(s)deplacerR(d,s.i,s.ap)});
+  z.addEventListener('dragend',()=>{tire=null;net();z.querySelector('.tire')?.classList.remove('tire')}) }
+
+/* ---- Ce que l'éditeur retient sur ce PC : raccourcis, favoris, conseils masqués, bilan ---- */
+let FAV=new Set,MASQ=new Set,BIL=null,fileM=Promise.resolve();
+const garderM=(nom,valeur)=>{const p=fileM.then(()=>api('memoire/'+nom,{valeur}));fileM=p.catch(()=>{});return p};
+async function lireMemoires(){
+  const lu=n=>api('memoire/'+n).then(j=>j.valeur,()=>null),[r,f,c,b]=await Promise.all(['raccourcis','favoris','conseils','bilan'].map(lu)),textes=l=>Array.isArray(l)?l.filter(x=>typeof x==='string'):[];
+  RAC=Array.isArray(r)?r.filter(x=>x&&typeof x==='object'&&(x.p||x.a||x.l)&&Object.values(x).every(y=>typeof y==='string')):RAC_DEPART;FAV=new Set(textes(f));MASQ=new Set(textes(c));
+  BIL=b&&Number.isFinite(Date.parse(b.depuis))&&b.n&&typeof b.n==='object'?b:{depuis:new Date().toISOString(),n:{}};
+}
+
+/* ---- Objets favoris : en tête de la liste « Ajouter ». Un module y est avec tous ses rangs. ---- */
+const cleFav=id=>obj(id)[2]?id.slice(0,-1):id,estFavori=id=>FAV.has(cleFav(id));
+const etoileF=id=>{const o=estFavori(id),n=o?$t`Retirer des favoris`:$t`Mettre en favori`;return`<button class="fav" data-a="favori" data-v="${id}" aria-pressed="${o}" aria-label="${$t`Favori`} : ${esc(obj(id)[0])}" title="${n}">${ico('etoile')}</button>`};
+function basculerFavori(id){
+  const k=cleFav(id);FAV.has(k)?FAV.delete(k):FAV.add(k);garderM('favoris',[...FAV]).catch(e=>dire(e.message));
+  if(page==='lieu'&&!$('inv').hidden){const y=$('res').scrollTop;dDetail();dAjout();$('res').scrollTop=y}}
+
+/* ---- Copier l'équipement d'un autre ---- */
+/* Un module copié garde son numéro, donc ses bonus. Les pièces d'une corvette apportent leurs propres modules (CV_) : ils ne se copient pas. */
+const copiables=(l,v)=>(l.inv.find(w=>w.t)?.a||[]).filter(s=>s&&!s.abime&&CAT[s.id]?.[3]==='T'&&CAT[s.id][4]>=0&&!s.id.startsWith('CV_')&&v.cats.includes(CAT[s.id][6]));
+const sourcesC=()=>{const l=L(),v=I();return!l.k||!v.t||v.fige?[]:S.L.map((x,n)=>({x,n,q:x.k===l.k&&x!==l?copiables(x,v).length:0})).filter(x=>x.q)};
+function copierDe(n){
+  const l=L(),v=I(),x=S.L[n],reste=v.a.filter(Boolean),garde=reste.filter(s=>s.id.startsWith('CV_')||!CAT[s.id]||/SLOT_DMG/.test(s.id)),libre=reste.filter(s=>!garde.includes(s));
+  const pris=copiables(x,v).map(s=>{const k=libre.findIndex(y=>y.id===s.id&&!y.abime&&(y.num||'')===(s.num||''));return k<0?{...neuf(s.id),...(s.num?{num:s.num}:{})}:libre.splice(k,1)[0]}),tout=[...garde,...pris];
+  fermer();if(tout.length>ouvertes(v))return dire($t`Il faut ${tout.length} cases actives, il y en a ${ouvertes(v)}.`);
+  plan={a:ranger(v,tout,poids(l,tout)),note:$t`Équipement copié de ${nomDe(x)}.`+' '+retires(libre)};apercu();
+}
+
+/* ---- Actions en un clic : elles changent la partie ouverte, et rien n'est écrit avant d'enregistrer ---- */
+const ANN=()=>$t`« Annuler » remet tout comme avant.`,moiL=()=>S.L.find(l=>!l.k&&!estCoffre(l)),vaisseauL=()=>S.L.find(l=>l.k==='ship'&&l.i===S.cur),outilL=()=>S.L.find(l=>l.k==='tool'&&l.i===S.tcur),portes=()=>[moiL(),vaisseauL(),outilL()].filter(Boolean);
+const GESTES=()=>({unites:[$t`Unités au maximum`,'avoir','or',()=>gMonnaie('unites')],nanites:[$t`Nanites au maximum`,'avoir','violet',()=>gMonnaie('nanites')],mercure:[$t`Vif-argent au maximum`,'avoir','bleu',()=>gMonnaie('mercure')],
+  optiV:[$t`Optimiser mon vaisseau actuel`,'cle','bleu',()=>gOptimiser(vaisseauL())],optiO:[$t`Optimiser mon multi-outil actuel`,'cle','violet',()=>gOptimiser(outilL())],optiE:[$t`Optimiser mon exocombinaison`,'cle','mer',()=>gOptimiser(moiL())],
+  piles:[$t`Remplir les piles de mon exocombinaison`,'coffres','vert',gPiles],reparer:[$t`Réparer tout ce que je porte`,'mieux','orange',gReparer],cases:[$t`Ouvrir tous mes emplacements`,'debloquer','rouge',gCases],jeu:[$t`Lancer No Man’s Sky`,'jouer','mer',()=>act.jouer()]});
+const gMonnaie=k=>{if(S.M[k]>=MONNAIE_MAX)return dire($t`C’est déjà au maximum.`);change(()=>S.M[k]=MONNAIE_MAX);dire(`${nomMonnaie(k)} : ${nb(MONNAIE_MAX)}. ${ANN()}`)};
+/* Applique f à chaque inventaire voulu ; f rend le nombre de choses changées. */
+function gPartout(lieux,f,rien,un,des){
+  const essai=copy(S);let n=0;const av=S;S=essai;lieux().forEach(l=>l.inv.forEach(v=>{if(!v.fige)n+=f(v)}));S=av;if(!n)return dire(rien);
+  change(()=>lieux().forEach(l=>l.inv.forEach(v=>{if(!v.fige)f(v)})));dire(`${$p(n,un,des)}. ${ANN()}`)}
+function gOptimiser(l){
+  const v=l?.inv.find(v=>v.t&&!v.fige);if(!v)return dire($t`Rien à optimiser ici.`);const r=optimiser(l,v);if(r.manque)return dire($t`Il y a plus d’objets que de cases actives.`);
+  if(!r.mieux&&!r.retire.length)return dire(`${nomDe(l)} : ${$t`Tes modules sont déjà au meilleur rang.`}`);
+  const k=S.L.indexOf(l),o=l.inv.indexOf(v);change(()=>S.L[k].inv[o].a=r.a);dire(`${nomDe(l)} : ${$t`${$p(r.mieux,$q`module passe`,$q`modules passent`)} au meilleur rang.`} ${r.retire.length?retires(r.retire,true)+' ':''}${ANN()}`,8000)}
+function gPiles(){gPartout(()=>[moiL()],v=>v.t?0:v.a.reduce((n,s)=>s&&s.q!=null&&s.q<s.max?(s.q=s.max,n+1):n,0),$t`Tes piles sont déjà pleines.`,$q`pile remplie`,$q`piles remplies`)}
+const casse=s=>s&&(/SLOT_DMG/.test(s.id)||s.abime&&s.q==null&&s.de!=null);
+function gReparer(){gPartout(portes,v=>v.t?v.a.reduce((n,s,i)=>{if(!casse(s))return n;if(/SLOT_DMG/.test(s.id))v.a[i]=null;else{s.abime=false;s.repare=true}return n+1},0):0,$t`Rien n’est abîmé.`,$q`technologie réparée`,$q`technologies réparées`)}
+function gCases(){gPartout(portes,v=>{const n=v.on.filter(x=>!x).length;v.on.fill(true);return n},$t`Tous tes emplacements sont déjà ouverts.`,$q`emplacement ouvert`,$q`emplacements ouverts`)}
+
+/* ---- À voir : quelques conseils tirés de la partie, chacun menant au bon endroit ---- */
+/* Les familles qui ont plus de trois modules : le jeu les bloque. */
+const enTrop=v=>{const c={};for(const s of v.a)if(s&&obj(s.id)[2]&&obj(s.id)[6]!=='Corvette'&&famille(s.id))c[famille(s.id)]=(c[famille(s.id)]||0)+1;return Object.values(c).some(n=>n>3)};
+let AVIS=[],toutVoir=false;
+function conseilsA(){
+  const R=[],dit=(c,ic,co,t,x,ou)=>R.push({c:emplacement()+':'+c,ic,co,t,x,ou});
+  for(const l of portes()){const n=S.L.indexOf(l),o=l.inv.findIndex(v=>v.t),v=l.inv[o],k=l.k?l.k+(graineDe(l)||l.i):'exo',nom=esc(nomDe(l));if(!v||v.fige)continue;
+    if(l.k==='ship'&&DECOL.every(i=>v.a.some(s=>s?.id===i)))dit(k+'decol','alerte','rouge',$t`Ce vaisseau risque de ne plus décoller.`,nom,[n,o]);
+    if(enTrop(v))dit(k+'trop','alerte','rouge',$t`Plus de trois modules d’une même famille : le jeu les bloque.`,nom,[n,o]);
+    const a=v.a.filter(casse).length;if(a)dit(k+'abime','cle','orange',$p(a,$q`technologie à réparer`,$q`technologies à réparer`),nom,[n,o]);
+    const m=ameliorer(v.a.filter(Boolean)).mieux;if(m)dit(k+'rang','mieux','bleu',$t`${$p(m,$q`module peut passer`,$q`modules peuvent passer`)} au meilleur rang`,nom,[n,o]);
+    l.inv.forEach((w,i)=>{const f=w.on.filter(x=>!x).length;if(f&&!w.fige)dit(k+'cases'+i,'debloquer','gris',$p(f,$q`emplacement encore fermé`,$q`emplacements encore fermés`),nom+(l.inv.length>1?', '+bas(w.nom):''),[n,i])})}
+  const moi=moiL(),so=moi?.inv.filter(v=>!v.t)||[];if(so.length&&so.every(v=>v.on.every((x,i)=>!x||v.a[i])))dit('pleine','coffres','orange',$t`Ta soute est pleine`,esc(nomDe(moi)),[S.L.indexOf(moi),moi.inv.indexOf(so[0])]);
+  const fa=S.F.filter(f=>f.abime).length;if(fa)dit('fregates','fregates','orange',$p(fa,$q`frégate à réparer`,$q`frégates à réparer`),'','fregates');
+  if(MIS&&inf.missions.version===MIS.version){const M=inf.missions.l.filter(m=>(S.Q[m.i]??m.p)===m.p&&etapeM(m.id,m.p)?.saut);
+    if(M.length)dit('missions'+M.map(m=>m.id+m.p).sort().join(),'missions','violet',$p(M.length,$q`mission a une étape qui peut être passée`,$q`missions ont une étape qui peut être passée`),esc(M.slice(0,2).map(m=>titreM(m.id)).join(', '))+(M.length>2?'…':''),'missions')}
+  const ordre=['rouge','orange','violet','bleu','gris'];return R.sort((a,b)=>ordre.indexOf(a.co)-ordre.indexOf(b.co));
+}
+function dConseils(){
+  if(!MIS)chargerMissions().then(()=>page==='accueil'&&dConseils(),()=>{});
+  const T=conseilsA(),caches=T.filter(x=>MASQ.has(x.c)).length;AVIS=T.filter(x=>!MASQ.has(x.c));const V=toutVoir?AVIS:AVIS.slice(0,4),reste=AVIS.length-V.length;
+  $('ac_c').innerHTML=`<h2>${$t`À voir dans ta partie`}</h2>`+(V.length?`<ul class="avis">${V.map((x,i)=>`<li><span class="rci" style="--rc:${RAC_COULEURS[x.co]}">${ico(x.ic)}</span><div><button class="nl" data-a="voirAvis" data-n="${i}">${x.t}</button>${x.x?`<p>${x.x}</p>`:''}</div><button class="cache" data-a="masquerAvis" data-n="${i}" aria-label="${$t`Ne plus montrer ce conseil`}" title="${$t`Ne plus montrer ce conseil`}">${ico('non')}</button></li>`).join('')}</ul>`:`<p>${$t`Rien à signaler sur ce que tu portes en ce moment.`}</p>`)
+    +(reste?`<button class="txt" data-a="toutAvis">${$p(reste,$q`autre conseil`,$q`autres conseils`)}</button>`:'')+(caches?`<button class="txt" data-a="remontrerAvis">${$t`Revoir les conseils masqués (${caches})`}</button>`:'');
+}
+
+/* ---- Depuis la dernière copie de sécurité ---- */
+let depuisN=0;
+async function dDepuis(vite){
+  const e=$('ac_d'),n=++depuisN,poser=h=>{if(n===depuisN&&page==='accueil')e.innerHTML=`<h2>${$t`Depuis ta dernière copie`}</h2>`+h};
+  const p=parties.find(x=>x.id===pid),num=f=>+(f.match(/\d+/)?.[0]||1);
+  if(!vite||lc)try{if(!vite)lc=await api('copies')}catch{return poser(`<p>${$t`Le contenu de cette copie n’a pas pu être lu.`}</p>`)}
+  const c=lc?.find(x=>place({numero:num(x.fichier)})===place(p));if(!lc||vite&&c&&!RESUMES.has(c.nom))return poser('<span class="sq" aria-hidden="true"></span>');
+  if(!c)return poser(`<p>${$t`Aucune copie pour l’instant.`} ${$t`Une copie est faite avant chaque enregistrement.`}</p>`);
+  if(!RESUMES.has(c.nom))try{RESUMES.set(c.nom,resumer(lire((await api('copies/'+encodeURIComponent(c.nom))).donnees)))}catch{RESUMES.set(c.nom,{erreur:true})}
+  const r=RESUMES.get(c.nom);if(r.erreur)return poser(`<p>${$t`Le contenu de cette copie n’a pas pu être lu.`}</p>`);
+  const a=resumer({heures:inf.heures,etat:S0}),[,j,h]=c.nom.match(/^(\S+) (\S+)/)||[],plus=(v,f)=>`<b>${v>0?'+':'−'}${f(Math.abs(v))}</b>`,puce=(i,t,x)=>`<li>${i}<span>${t}</span>${x}</li>`,manque=(x,y,k)=>x.L.filter(l=>l.k===k&&!y.L.some(z=>z.q===l.q)).map(l=>esc(l.n)).join(', ');
+  const E=[Math.abs(a.h-r.h)>=.05&&puce(ico('temps'),$t`Temps de jeu`,plus(a.h-r.h,heuresDe)),...Object.keys(MONNAIES).map(k=>a.M[k]!==r.M[k]&&puce(icone(CAT[MONNAIES[k]][1]),esc(nomMonnaie(k)),plus(a.M[k]-r.M[k],nb))),
+    ...[['ship','vaisseaux',$t`Nouveaux vaisseaux`,$t`Vaisseaux partis`],['tool','outils',$t`Nouveaux multi-outils`,$t`Multi-outils partis`]].flatMap(([k,i,x,y])=>[[manque(a,r,k),x],[manque(r,a,k),y]].map(([l,t])=>l&&puce(ico(i),t,`<b>${l}</b>`)))].filter(Boolean);
+  poser(`<p>${$t`Copie du ${quand(j+'T'+h.replaceAll('-',':'))}`}</p>`+(E.length?`<ul class="ecarts">${E.join('')}</ul>`:`<p>${$t`Mêmes monnaies, vaisseaux, multi-outils et temps de jeu que ta partie enregistrée.`}</p>`));
+}
+
+/* ---- Bilan : ce que l'éditeur a fait sur ce PC, toutes parties confondues. Compté à chaque enregistrement réussi. ---- */
+const BILAN=()=>[['modifs','crayon',$q`modification apportée`,$q`modifications apportées`],['savoirs','savoirs',$q`connaissance apprise`,$q`connaissances apprises`],['techs','cle',$q`technologie installée`,$q`technologies installées`],['corvettes','vaisseaux',$q`vaisseau créé`,$q`vaisseaux créés`],['outils','outils',$q`multi-outil créé`,$q`multi-outils créés`],['fregates','fregates',$q`frégate recrutée`,$q`frégates recrutées`],['recompenses','recompenses',$q`récompense débloquée`,$q`récompenses débloquées`],['etapes','missions',$q`étape de mission passée`,$q`étapes de mission passées`],['fois','disquette',$q`enregistrement`,$q`enregistrements`]];
+function compterBilan(){
+  const m=modifs(),neufs=k=>S.L.filter(l=>l.creation&&l.k===k).length;
+  return{fois:1,modifs:Math.max(1,m.texte.reduce((s,x)=>s+x[1].length,0)),savoirs:['t','p','r','m'].reduce((s,k)=>s+Object.values(S.K[k]||{}).filter(x=>x===true).length,0),techs:S.L.reduce((s,l)=>s+l.inv.reduce((s,v)=>s+(v.t?v.a.filter(x=>x&&x.de==null).length:0),0),0),
+    corvettes:neufs('ship'),outils:neufs('tool'),fregates:S.F.filter(f=>!S0.F.some(o=>o.i===f.i)).length,recompenses:Object.keys(S.G).length,etapes:Object.entries(S.Q).reduce((s,[i,p])=>s+Math.max(0,p-inf.missions.l.find(m=>m.i===+i).p),0)}}
+function noterBilan(f){for(const k in f)if(f[k])BIL.n[k]=(Number.isFinite(BIL.n[k])?BIL.n[k]:0)+f[k];garderM('bilan',BIL).catch(()=>{})}
+function dBilan(){
+  const l=BILAN().filter(([k])=>BIL.n[k]>0);
+  $('ac_b').innerHTML=`<h2>${$t`Ton bilan avec l’éditeur`}</h2>`+(l.length?`<p>${$t`Depuis le ${new Date(BIL.depuis).toLocaleDateString(LG,{day:'numeric',month:'long',year:'numeric'})}, toutes parties confondues.`}</p><ul class="ecarts">${l.map(([k,i,un,des])=>`<li>${ico(i)}<b>${$p(BIL.n[k],un,des)}</b></li>`).join('')}</ul>`:`<p>${$t`Tes chiffres apparaîtront ici après ton premier enregistrement. Ils restent sur ce PC.`}</p>`);
+}
+
+/* ---- Liens vers l'extérieur. L'éditeur connaît les adresses (Ouvrir.cs) : la page ne donne qu'un nom. ---- */
+const LIENS=()=>[['nexus','nexus','Nexus Mods',$t`Les mods de No Man’s Sky, à installer avec Vortex ou à la main.`],['wiki','wiki',$t`Wiki du jeu`,$t`L’encyclopédie écrite par les joueurs, en anglais.`],['steam','steam','Steam',$t`La page du jeu. Elle s’ouvre dans Steam s’il est installé.`],['nouveautes','nouveautes',$t`Mises à jour du jeu`,$t`Les notes de version officielles de Hello Games, en anglais.`],['coordonnees','reddit','NMS Coordinate Exchange',$t`Sur Reddit, les joueurs partagent l’adresse de leurs trouvailles : vaisseaux, multi-outils, planètes. En anglais.`],['assistant','assistant','NMS Assistant',$t`Une application web de joueurs : recettes, portails, guides.`]];
+const liensBas=()=>`<div class="liensx" role="group" aria-label="${$t`Liens utiles`}">${LIENS().map(([k,i,n])=>`<button data-a="lien" data-v="${k}" aria-label="${n}">${ico(i)}</button>`).join('')}</div>`;
+const infoLien=b=>{const e=$('atinfo'),x=b&&LIENS().find(x=>x[0]===b.dataset.v);if(!x||!b.isConnected){e.hidden=true;return}e.innerHTML=`<b>${x[2]}</b><p>${x[3]}</p>`;e.hidden=false;const r=b.getBoundingClientRect();e.style.left=Math.max(8,Math.min(r.left,innerWidth-e.offsetWidth-8))+'px';e.style.top=r.top-e.offsetHeight-10+'px'};
+for(const [z,f] of[['pointerover',e=>e.pointerType!=='touch'],['focusin',e=>e.target.matches(':focus-visible')]])$('nav').addEventListener(z,e=>{if(f(e))infoLien(e.target.closest('.liensx button'))});
+for(const z of['pointerleave','focusout'])$('nav').addEventListener(z,()=>infoLien());
+/* La page du wiki qui explique ce que l'on regarde. */
+const WIKI={vaisseaux:'Starship',build:'Starship',outils:'Multi-Tool',buildo:'Multi-Tool',fregates:'Frigate',avoir:'Currency',savoirs:'Blueprint',missions:'Missions',etapes:'Journey_Milestones',recompenses:'Expeditions',voyages:'Portal',colonies:'Planetary_Settlement',apparence:'Appearance_Modifier'};
+const wikiDe=()=>{if(page!=='lieu')return WIKI[page];const l=L();return l.sous==='Corvette'?'Corvette':({ship:'Starship',tool:'Multi-Tool',veh:'Exocraft',cargo:'Freighter'})[l.k]||(estCoffre(l)?'Storage_Container':'Exosuit')};
+const boutonWiki=(w,n)=>{const t=$t`Wiki du jeu, en anglais : ${n}`;return`<button class="wik" type="button" data-a="lien" data-v="wiki" data-w="${w}" aria-label="${esc(t)}" title="${esc(t)}">?</button>`};
+
+const actAccueil={
+  favori(b){const v=b.dataset.v,la=b.closest('#res')?'res':'det';basculerFavori(v);$(la)?.querySelector(`.fav[data-v="${v}"]`)?.focus({preventScroll:true})},
+  copierDepuis(){redessiner=null;dialogue($t`Copier l’équipement de…`,`<p>${$t`Ses technologies et ses modules, avec les mêmes bonus, remplacent ceux de ${esc(nomDe(L()))}. Tu verras le résultat avant de valider.`}</p><div class="src">${sourcesC().map(({x,n,q})=>`<button class="it" data-a="copierDe" data-n="${n}">${propre(x)?apercuListe(vueDe(x)):''}<div><b>${esc(nomDe(x))}${numero(x)}</b><small>${$t(x.sous)}, ${$p(q,$q`technologie`,$q`technologies`)}</small></div>${x.c?rk(x.c):''}</button>`).join('')}</div>`,`<button class="btn" data-a="fermer">${$t`Annuler`}</button>`);dessinerVignettes()},
+  copierDe(b){copierDe(+b.dataset.n)},
+  geste(b){const v=b.dataset.v;GESTES()[v]?.[3]();if(page==='accueil'&&!$('dlg').open)$('ac_r').querySelector(`[data-a=geste][data-v=${v}]`)?.focus({preventScroll:true})},
+  voirAvis(b){const o=AVIS[+b.dataset.n].ou;if(typeof o==='string')return aller(o);aller('lieu',o[0]);onglet=o[1];dessiner()},
+  masquerAvis(b){MASQ.add(AVIS[+b.dataset.n].c);garderM('conseils',[...MASQ].slice(-300)).catch(e=>dire(e.message));dConseils();($('ac_c').querySelectorAll('.cache')[+b.dataset.n]||$('ac_c').querySelector('.txt'))?.focus()},
+  toutAvis(){toutVoir=true;dConseils();$('ac_c').querySelectorAll('.nl')[4]?.focus()},
+  remontrerAvis(){for(const x of conseilsA())MASQ.delete(x.c);garderM('conseils',[...MASQ]).catch(e=>dire(e.message));dConseils();$('ac_c').querySelector('.nl')?.focus()},
+  async lien(b){infoLien();try{await api('ouvrir',{lien:b.dataset.v,page:b.dataset.w||''})}catch(e){dire(e.message)}},
+  jouer(){redessiner=null;if(!modifs().ordres.length)return act.jouerVite();dialogue($t`Lancer le jeu sans enregistrer ?`,`<p>${$t`Tes changements ne sont pas encore dans ta partie. Enregistre-les d’abord : une fois le jeu ouvert, ce sera plus délicat.`}</p>`,`<button class="btn go" data-a="revoir">${$t`Enregistrer`}</button><button class="btn" data-a="jouerVite">${$t`Lancer quand même`}</button><button class="btn" data-a="fermer">${$t`Revenir`}</button>`)},
+  async jouerVite(){if($('dlg').open)fermer();try{await api('jouer',{});dire($t`No Man’s Sky démarre avec Steam. Cela peut prendre un moment.`,8000)}catch(e){dire(e.message)}}
+};
 
 /* ---- Verre ----
    Chaque élément .gl est une lentille : plate au centre, bombée sur les bords. Une carte dit, pixel par pixel, de combien
@@ -1035,7 +1348,7 @@ async function restaurer(nom,relire=true){
 }
 async function ecrire(b){
   if(occupe)return;occupe=true;b.disabled=true;b.textContent=$t`Enregistrement…`;let ok=false;
-  try{await api('partie/'+pid,{empreinte:emp,changements:modifs().ordres,ecranTitre:jeu&&libre});ok=true;await lister();await ouvrir(pid,true);fermer();dire(jeu?$t`C’est enregistré. Charge maintenant cette partie depuis l’écran titre.`:$t`C’est enregistré, et une copie de l’ancienne partie est gardée.`,7000)}
+  const fait=compterBilan();try{await api('partie/'+pid,{empreinte:emp,changements:modifs().ordres,ecranTitre:jeu&&libre});ok=true;noterBilan(fait);await lister();await ouvrir(pid,true);fermer();dire(jeu?$t`C’est enregistré. Charge maintenant cette partie depuis l’écran titre.`:$t`C’est enregistré, et une copie de l’ancienne partie est gardée.`,7000)}
   catch(e){dialogue(ok?$t`Enregistré, mais la partie n’a pas pu être relue`:$t`Rien n’a été enregistré`,`<p>${esc(e.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}
   occupe=false;
 }
@@ -1047,7 +1360,7 @@ const act={
   annuler(){if(!passe.length)return;if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}if(plan){plan=null}else garderLieu(()=>{futur.push(S);S=passe.pop()});sel=null;edite=-1;dessiner()},
   retablir(){if(!futur.length)return;if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}plan=null;garderLieu(()=>{passe.push(S);S=futur.pop()});sel=null;edite=-1;dessiner()},revoir,fermer,ecrire,installerMaj,quitter(){hote.postMessage('fin')},
   chercherMaj(){maj=null;majErr='';dessiner();chercherMaj()},
-  copierVersion,
+  copierVersion,outilMods,
   sansnom(){edite=-1;dessiner()},
   async nomhasard(b){const n=+b.dataset.n;if(edite!==n){edite=n;dessiner()}await proposer('nam',genreNom(S.L[n]));$('nam')?.focus()},
   async nomFregate(){await proposer('fnom','fregate');if($('fnomok'))$('fnomok').hidden=false},fnomok(){const v=$('fnom').value.trim();if(!v)return dire($t`Il faut un nom.`);if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v);else dFregates()},
@@ -1066,11 +1379,10 @@ const act={
   piles(){change(()=>inv().a.forEach(s=>{if(s&&s.q!=null)s.q=Math.max(s.q,s.max)}))},
   agrandir(){const G=grand(I());change(()=>{elargir(inv(),G);sel=null})},
   ouvrir(){change(()=>inv().on.fill(true))},surtout(){change(()=>{inv().on.fill(true);inv().sup.fill(true)});dire($t`Tous les emplacements sont surchargés. Le jeu en donne 4 au maximum en temps normal.`)},
-  case(){change(()=>{const v=inv();v.on[sel]=!v.on[sel];if(!v.on[sel])v.sup[sel]=false})},sur(){change(()=>inv().sup[sel]=!inv().sup[sel])},
-  retirer(){change(()=>inv().a[sel]=null)},
   statsmax(){change(()=>statsAuMax(S.L[vu]))},
-  hasard(){B.p=DON.pieces[B.ty].map(l=>Math.random()*l.length|0);if(B.ty==='Scientific'&&B.pair)B.p[2]=B.p[1];dBuild()},
-  toutreparer(){change(()=>{const v=inv();v.a.forEach((s,i)=>{if(!s)return;if(/SLOT_DMG/.test(s.id))v.a[i]=null;else if(s.abime&&s.q==null&&s.de!=null){s.abime=false;s.repare=true}})});dire($t`Technologies réparées. Il reste à enregistrer.`)},
+  nomVaisseau(){return proposer('sname',genreNom({k:'ship',sous:TY[B.ty][0]}))},
+  hasard(){if(!DON.pieces[B.ty]){B.g=B.v==='calmar'?auSort(CALMARS.filter(x=>x[0]!==B.g))[0]:graineSort();return dBuildS()}B.p=DON.pieces[B.ty].map(l=>Math.random()*l.length|0);if(B.ty==='Scientific'&&B.pair)B.p[2]=B.p[1];dBuild()},
+  toutreparer(){change(()=>reparerCases(inv().a.map((_,i)=>i)));dire($t`Technologies réparées. Il reste à enregistrer.`)},
   supprimer(b){const l=S.L[+b.dataset.n],n=nomDe(l);if(!supprimable(l))return;
     change(()=>{S.L=S.L.filter(x=>x.k!==l.k||x.i!==l.i);if(l.creation)(l.k==='ship'?S.libresV:S.libres).push(l.i);const r=S.L.find(x=>x.k===l.k).i;if(l.k==='ship'){if(S.cur===l.i)S.cur=r}else if(S.tcur===l.i)S.tcur=r});
     vu=0;dire($t`${n} sera supprimé à l’enregistrement. « Annuler » le fait revenir.`,7000)},
@@ -1105,6 +1417,10 @@ const act={
     const nom=$('tname').value.trim(),i=S.libres[0];
     change(()=>garderLieu(()=>{const x=outilNeuf(i,nom,K.c,fam,look);DEPART.forEach((id,j)=>x.inv[0].a[j]=neuf(id));let n=S.L.findLastIndex(y=>y.k==='tool');if(n<0)n=0;S.L.splice(n+1,0,x);S.libres=S.libres.filter(y=>y!==i)}));
     $('tname').value='';K.g='';dBuildO();dire((nom||$t`Le nouvel outil`)+` ${$t`rejoint ta collection. Il reste à enregistrer.`}`)},
+  creerVaisseau(){const i=S.libresV[0];if(i==null)return dire($t`Les 12 places de vaisseau sont prises.`);
+    const nom=$('sname').value.trim(),sous=TY[B.ty][0],T=DON.pieces[B.ty],x=vaisseauNeuf(i,nom,T?B.c:'S',sous,T?graineSort():B.g,T?T.map((l,k)=>pieceSauvee(B.ty,k,l[B.p[k]])):[],B.v==='spectre'&&!T);
+    change(()=>garderLieu(()=>{(sous==='Vaisseau vivant'?DEPART_A:DEPART_V).forEach((id,j)=>x.inv[0].a[j]=neuf(id));const n=S.L.findLastIndex(y=>y.k==='ship');S.L.splice(n+1,0,x);S.libresV=S.libresV.filter(y=>y!==i)}));
+    $('sname').value='';B.g='';dBuild();dire((nom||$t`Le nouveau vaisseau`)+` ${$t`rejoint ta collection. Il reste à enregistrer.`}`)},
   modifier(){const l=L();if(l.k==='ship'){B.dest='s'+l.i;if(COQUES[l.sous]!==B.ty)B.p=[0,0,0];viserCoque();return aller('build')}
     const k=l.look;K.to=l.i+'';K.m=k.modele;K.g=k.graine;K.c=l.c||'S';if(k.modele==='classic'&&l.fam)K.fam=l.fam;if(k.modele==='staff')K.p=piecesBaton(k);aller('buildo')},
   reformer(){const l=coqueVisee(),n=DON.pieces[B.ty].map((x,k)=>pieceSauvee(B.ty,k,x[B.p[k]]));if(l.look.pieces+''===n+'')return dire($t`Ce vaisseau a déjà cette forme.`);change(()=>{const x=coqueVisee();x.look={...x.look,pieces:n}});dire(nomDe(l)+` ${$t`a une nouvelle forme. Il reste à enregistrer.`}`)},
@@ -1114,8 +1430,9 @@ const act={
   envoyer(){const [i,o]=B.dest.split('.').map(Number),ids=[...pieces(),'SHIP_CORE_'+B.c],n=soutes().find(x=>x.k===B.dest).n;
     change(()=>{const v=S.L[i].inv[o];ids.forEach(id=>{const j=v.a.findIndex((s,k)=>!s&&v.on[k]);v.a[j]={id,q:1,max:maxi(id,v.g)}})});dire(`${$t`4 pièces ajoutées :`} `+n+`. ${$t`Il reste à enregistrer.`}`)}
 };
-Object.assign(act,actAtelier);
+Object.assign(act,actAtelier,actRaccourcis,actAccueil,actCases);
 document.addEventListener('click',e=>{
+  if(!e.target.closest('#ctx [data-a^=ctx],#ctx .ct,#ctx h3'))fermerCtx();
   if(!e.target.closest('#sv')&&!$('svm').hidden)menu(false);
   if(!e.target.closest('#reg')&&!$('regm').hidden)reglages(false);
   if(!e.target.closest('#pj')&&!$('pjm').hidden)pastille(false);
@@ -1135,7 +1452,8 @@ document.addEventListener('click',e=>{
   else if(d.l){aller('lieu',+d.l);if(d.oo){onglet=+d.oo;sel=+d.k;dessiner();$('grid').children[sel].scrollIntoView({block:'center'})}}
   else if(d.o){onglet=+d.o;sel=null;plan=null;$('q').value='';dessiner()}
   else if(d.g){but=d.g;plan?act.equiper():dessiner()}
-  else if(d.i&&b.matches('.slot')){sel=+d.i;dGrille();$('grid').children[sel].focus()}
+  else if(d.i&&b.matches('.slot'))cliquerCase(+d.i,e);
+  else if(d.vers)envoyerVers(pleines(),d.vers)
   else if(d.add)ajouter(d.add);
   else if(d.rg){if(I().a[sel].id!==d.rg)change(()=>inv().a[sel]=neuf(d.rg))}
   else if(d.genre!=null){genreT=d.genre;dAjout();$('res').scrollTop=0}
@@ -1147,6 +1465,9 @@ document.addEventListener('click',e=>{
   else if(d.ty){B.ty=d.ty;B.p=[0,0,0];$('parts').innerHTML='';dBuild()}
   else if(d.pi){B.p[d.pi]=+d.j;if(B.ty==='Fighter'&&d.pi==='2')ailette(B.fin);if(B.ty==='Scientific'&&B.pair&&+d.pi)B.p[1]=B.p[2]=+d.j;dBuild()}
   else if(d.co){B.c=d.co;dBuild()}
+  else if(d.bv){if(d.bv!==B.v){B.v=d.bv;B.g=''}dBuild()}
+  else if(d.bg){B.g=d.bg;dBuild()}
+  else if(d.bm){B.dest=d.bm==='neuf'?'neuf':d.bm==='modif'?'s'+coques().find(l=>COQUES[l.sous]===B.ty).i:(D=>(D.find(x=>x.l.k==='ship'&&x.l.i===S.cur)||D[0])?.k||'')(soutes().filter(x=>x.libre>=4));viserCoque();dBuild()}
   else if(d.ec)change(()=>S.E[+d.n].c=d.ec);
   else if(d.fr){fr=fr===+d.fr?-1:+d.fr;dFregates()}
   else if(d.co2){co=co===d.co2?'':d.co2;dCompagnons()}
@@ -1174,7 +1495,7 @@ document.addEventListener('click',e=>{
   else if(d.cop)restaurer(d.cop);
   else if(d.ok){b.disabled=true;(async()=>{try{const r=await api('copies',{nom:d.ok,ecranTitre:jeu&&libre});await lister();await ouvrir(r.id);fermer();dire($t`Copie restaurée.`)}catch(x){dialogue($t`Rien n’a été restauré`,`<p>${esc(x.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}})()}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.ba)return document.activeElement.blur();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='rf')return actRaccourcis.racOk();if(e.target.dataset.ba)return document.activeElement.blur();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
 document.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)&&S&&!$('dlg').open){e.preventDefault();aller('cherche');$('qo').focus();return $('qo').select()}
   if(e.key==='F11'){e.preventDefault();return pleinEcran(!plein)}
@@ -1182,8 +1503,9 @@ document.addEventListener('keydown',e=>{
     if(AT.dedans&&(k==='pageup'||k==='pagedown')){e.preventDefault();return changerEtage(k==='pageup'?1:-1)}
     if(k==='r'&&AT.pose)return tournerPiece();if(k==='escape'&&$('svm').hidden){if(renoncer())return;if(plein)return pleinEcran(false)}
     if((k==='delete'||k==='backspace')&&AT.sel.length&&!AT.pose){e.preventDefault();return actAtelier.at_retirer()}}
-  if(e.key==='Escape'){const pl=document.querySelector('[data-plus][aria-expanded=true]');if(pl){menusLigne();pl.focus()}else if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
-  else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}
+  if(e.key==='Escape'){if(!$('ctx').hidden)return fermerCtx(true);const pl=document.querySelector('[data-plus][aria-expanded=true]');if(pl){menusLigne();pl.focus()}else if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}else if(multi.size&&page==='lieu'&&!$('dlg').open)marquer([])}
+  else if(e.key.toLowerCase()==='a'&&(e.ctrlKey||e.metaKey)&&page==='lieu'&&S&&!$('inv').hidden&&!plan&&!I().fige&&!$('dlg').open&&!e.target.matches?.('input,select')){e.preventDefault();fermerCtx();act.tout()}
+  else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){const i=+e.target.dataset.i;if(!choisies().includes(i))retenir([i]);act.retirer()}
   else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&!$('dlg').open){e.preventDefault();e.shiftKey?act.retablir():act.annuler()}
   else if(e.key.toLowerCase()==='y'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&S&&!$('dlg').open){e.preventDefault();act.retablir()}
 });
@@ -1230,29 +1552,34 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(t.id==='mgr'){const g=graineLue(t.value);if(!g){dire($t`Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.`);dStats()}else if(g!==S.L[vu].mod.graine)changerGraine(g)}
   else if(t.id==='mtype'){if(t.value)change(()=>{const l=S.L[vu];if(l.k==='cargo')return l.mod.type=t.value;classer(l,l.c,TYPES[t.value]);l.sous=t.value;l.sans=anonyme(t.value);if(COQUES[t.value])l.look={pieces:[],graine:l.mod.graine};else delete l.look})}
   else if(d.ft)change(()=>changerTrait(S.F[fr],+d.ft,t.value));
-  else if(t.id==='vers'){if(t.value)envoyerVers(sel,t.value)}
+  else if(t.id==='vers'){if(t.value)envoyerVers(pleines(),t.value)}
   else if(t.id==='qty'){const n=Math.min(+t.max,Math.max(1,t.value|0));change(()=>inv().a[sel].q=n)}
   else if(d.flt){flt[d.flt]=t.value;dAjout();$('res').scrollTop=0}
   else if(d.st){const v=Math.max(0,Math.min(999,+t.value||0));change(()=>S.L[vu].st[d.st]=v)}
   else if(t.id==='sfam'){const k=cleLieu(L());for(const X of [S,S0,...passe,...futur]){const l=X.L.find(l=>cleLieu(l)===k);if(l)l.fam=t.value}dStats()}
   else if(t.id==='kfam'){K.fam=t.value;dBuildO()}
+  else if(t.id==='bgr'){const g=graineLue(t.value);if(g)B.g=g;else dire($t`Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.`);dBuild()}
   else if(t.id==='kgr'){const g=graineLue(t.value);if(g)K.g=g;else dire($t`Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.`);dBuildO()}
   else if(t.id==='kto'){K.to=t.value;const l=outilVise();if(l){K.c=l.c||'S';if(K.m==='classic'&&l.look.modele==='classic')K.fam=l.fam}dBuildO()}
   else if(t.id==='fin'){B.fin=t.checked;ailette(B.fin);dBuild()}
   else if(t.id==='pair'){B.pair=t.checked;if(B.pair)B.p[2]=B.p[1];dBuild()}
 });
-let de=null;const G=$('grid');
-G.addEventListener('dragstart',e=>{const s=e.target.closest('.slot');if(plan||!s)return e.preventDefault();de=+s.dataset.i;e.dataTransfer.setData('text','x')});
-G.addEventListener('dragover',e=>{const s=e.target.closest('.slot');if(de!=null&&s){e.preventDefault();G.querySelector('.over')?.classList.remove('over');s.classList.add('over')}});
-G.addEventListener('dragend',()=>{de=null;$('coffres').querySelector('.over')?.classList.remove('over');finSurvol()});
-// Déposer une case sur un lieu du menu : l'objet part dans son premier inventaire qui l'accepte.
-const surLieu=e=>{const b=e.target.closest('[data-l]');return de!=null&&b&&I().a[de]?cibles(I().a[de],I()).find(x=>x.k.split('.')[0]===b.dataset.l&&x.libre):null};
+/* lot = les cases qui partent avec celle qu'on glisse : toutes celles qui sont choisies, si elle en fait partie. */
+let de=null,lot=[];const G=$('grid'),netG=()=>G.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+G.addEventListener('dragstart',e=>{const s=e.target.closest('.slot');if(plan||!s)return e.preventDefault();de=+s.dataset.i;lot=multi.has(de)?pleines():[de];e.dataTransfer.setData('text','x');
+  if(lot.length>1){const b=document.createElement('div');b.id='paquet';b.innerHTML=icone(obj(I().a[de].id)[1])+`<b>${lot.length}</b>`;document.body.append(b);e.dataTransfer.setDragImage(b,30,30);setTimeout(()=>b.remove())}});
+G.addEventListener('dragover',e=>{const s=e.target.closest('.slot');if(de!=null&&s){e.preventDefault();netG();const j=+s.dataset.i;(lot.length>1?decaler(I(),lot,de,j)||[]:[j]).forEach(k=>G.children[k].classList.add('over'))}});
+G.addEventListener('dragend',()=>{de=null;netG();$('coffres').querySelector('.over')?.classList.remove('over');finSurvol()});
+// Déposer une case, ou un groupe, sur un lieu du menu : les objets partent dans son premier inventaire qui les accepte.
+const surLieu=e=>{const b=e.target.closest('[data-l]');return de!=null&&b&&I().a[de]?cibles(lot.map(i=>I().a[i]),I()).find(x=>x.k.split('.')[0]===b.dataset.l&&x.libre):null};
 for(const z of[$('nav'),$('coffres')]){
   const net=()=>document.querySelectorAll('#nav .over,#coffres .over').forEach(x=>x.classList.remove('over'));
   z.addEventListener('dragover',e=>{net();if(de==null)return;if(z.id==='nav')survolerGroupe(e);if(surLieu(e)){e.preventDefault();e.target.closest('[data-l]').classList.add('over')}});
-  z.addEventListener('drop',e=>{e.preventDefault();clearTimeout(minuteur);survol='';const c=surLieu(e),i=de;de=null;if(c)envoyerVers(i,c.k);else dessiner()});
+  z.addEventListener('drop',e=>{e.preventDefault();clearTimeout(minuteur);survol='';const c=surLieu(e);de=null;if(c)envoyerVers(lot,c.k);else dessiner()});
 }
-G.addEventListener('drop',e=>{e.preventDefault();const s=e.target.closest('.slot'),i=de;de=null;if(!s||i==null)return;const j=+s.dataset.i;if(!I().on[j])return dire($t`Cette case est désactivée.`);if(!I().on[i]&&I().a[j])return dire($t`La case de départ est désactivée : choisis une case vide.`);if(i!==j)change(()=>{const a=inv().a;[a[i],a[j]]=[a[j],a[i]];sel=j})});
+G.addEventListener('drop',e=>{e.preventDefault();const s=e.target.closest('.slot'),i=de;de=null;if(!s||i==null)return;const j=+s.dataset.i;
+  if(lot.length>1){netG();if(i===j)return;if(!deplacerLot(copy(I()),lot,i,j))return dire($t`Le groupe ne tient pas à cet endroit : il sortirait de la grille ou tomberait sur une case désactivée.`);const l=lot;return change(()=>{const n=deplacerLot(inv(),l,i,j);retenir(n,j)})}
+  if(!I().on[j])return dire($t`Cette case est désactivée.`);if(!I().on[i]&&I().a[j])return dire($t`La case de départ est désactivée : choisis une case vide.`);if(i!==j)change(()=>{const a=inv().a;[a[i],a[j]]=[a[j],a[i]];sel=j})});
 // Dans sa propre fenêtre, l'éditeur remplace le bandeau de Windows par le sien.
 const hote=window.chrome?.webview;
 if(hote){

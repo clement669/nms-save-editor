@@ -1,4 +1,8 @@
-# NMS Save Editor
+<img src="icone/icone.svg" width="96" alt="">
+
+# Starwright
+
+**Éditeur de sauvegarde pour No Man's Sky**
 
 [English](README.md) | **Français**
 
@@ -10,13 +14,13 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 
 **Compatible avec la dernière version de No Man's Sky** (7.16, *Holiday Expeditions 2026*), sur Steam.
 
-*Version d'essai. Disponible en français, anglais, allemand, espagnol, portugais, italien, néerlandais, polonais, russe, japonais, coréen et chinois.*
+*Disponible en français, anglais, allemand, espagnol, portugais, italien, néerlandais, polonais, russe, japonais, coréen et chinois.*
 
 ## Ce qu'il fait
 
 - **Il équipe à ta place.** Un clic choisit les technologies, leurs meilleurs modules et une bonne disposition, pour un vaisseau ou un multi-outil.
 - **Il améliore ce que tu as.** « Optimiser » garde tes technologies, passe leurs modules au meilleur rang et les replace. « Overdrive » installe tout ce qui peut l'être et met les statistiques au maximum.
-- **Il construit des vaisseaux et des multi-outils**, pièce par pièce, avec un aperçu 3D.
+- **Il construit des vaisseaux et des multi-outils**, pièce par pièce, avec un aperçu 3D. Le nouveau vaisseau rejoint ta collection, ou tu reçois ses pièces. Exotiques et vaisseaux vivants compris.
 - **Il construit des corvettes en 3D.** Pose, déplace, tourne, peins et retire les pièces, sans rien acheter ni remplir ton inventaire. Pars de ta corvette ou d'une toute neuve : l'éditeur montre où chaque pièce s'accroche, et ses modules s'installent tout seuls. Des curseurs montrent en direct ce que chaque pièce apporte, et la vue passe en plein écran. L'intérieur s'aménage aussi : fenêtres, escaliers, meubles et porte-bagages, dans une vue sans plafond, étage par étage.
 - **Il change les noms, les classes et les statistiques** de tes vaisseaux, de tes multi-outils et de ton cargo.
 - **Il gère toute ta flotte.** Frégates (type, statistiques, traits, réparations, nouvelles, uniques), pilotes de l'escadron, modèle et capitaine du cargo. Supprime les vaisseaux et les multi-outils dont tu ne veux plus.
@@ -28,9 +32,11 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il débloque les missions coincées.** Si une mission attend quelque chose que tu ne peux plus faire, comme apprendre des mots alors que tu les connais tous, tu peux passer cette étape.
 - **Il débloque les récompenses manquées** : expéditions passées, diffusions Twitch, boutique vif-argent.
 - **Il habille ton personnage.** Peuple, tenues toutes prêtes, chaque pièce, motif et couleur, et aussi ton titre. Un aperçu 3D montre le résultat en direct.
-- **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
+- **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet, ou tout un groupe, de l'un à l'autre.
 - **Il range tes inventaires.** Les tris du jeu, et d'autres : rareté, quantité, utilité. Les piles d'un même objet sont réunies.
 - **Il propose des noms** pour tes vaisseaux, multi-outils, frégates et ton cargo, avec les mots du jeu.
+- **Il copie un équipement** d'un vaisseau ou d'un multi-outil à un autre, avec les mêmes bonus.
+- **Il t'offre un accueil à ton goût.** Épingle les pages, les vaisseaux et les actions dont tu te sers le plus, avec tes icônes et tes couleurs, et reçois quelques conseils sur ta partie.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
 - **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.
 - **Il permet de revenir en arrière.** Chaque enregistrement est précédé d'une copie, que tu peux restaurer depuis la page Copies de sécurité : le bouton rond avec un bouclier, en haut, à côté du choix de la sauvegarde.
@@ -40,7 +46,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 
 ## Pour commencer
 
-1. Télécharge `Editeur-de-sauvegarde-NMS.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest) et décompresse-le dans un dossier à toi, comme Documents.
+1. Télécharge `Starwright.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest) et décompresse-le dans un dossier à toi, comme Documents.
 2. Ferme le jeu, ou reviens à son écran titre, puis ouvre `EditeurSauvegardeNMS.exe`. Ta dernière sauvegarde s'ouvre.
 3. Change ce que tu veux, puis clique sur Enregistrer. Un résumé te montre tout avant l'écriture.
 4. Charge cette sauvegarde dans le jeu et profite !
@@ -72,7 +78,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 
 ## Tu aimeras peut-être aussi
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)**, mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue.
+**[Startuner](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)** (d'abord nommé NMS Mod Config Menu), mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue. Le bouton « Startuner », dans le menu de gauche, l'ouvre directement ; il a le même bouton pour revenir ici.
 
 ## Merci à NMSE
 

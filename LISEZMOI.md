@@ -1,4 +1,4 @@
-# Éditeur de sauvegarde pour No Man's Sky (essai 0.2.1)
+# Starwright, éditeur de sauvegarde pour No Man's Sky
 
 **English:** double-click `EditeurSauvegardeNMS.exe` to open your latest save. Keep the `donnees` folder next to it, and close the game before saving. A backup is made before every save. To change the language, use the list at the bottom of the menu. Full guide: https://github.com/clement669/nms-save-editor
 

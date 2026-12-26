@@ -3,6 +3,7 @@ name: Publier
 on:
   push:
     branches: [main, 'essai/**']
+  pull_request:
 permissions:
   contents: write
 jobs:
@@ -34,6 +35,6 @@ jobs:
         run: |
           v=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Editeur.csproj)
           if gh release view "v$v" >/dev/null 2>&1; then echo "Version $v déjà publiée"; exit 0; fi
-          mv pub.zip Editeur-de-sauvegarde-NMS.zip
+          mv pub.zip Starwright.zip
           awk -v h="## $v" '{sub(/\r$/,"")} $0==h{f=1;next} /^## /{f=0} f' NOUVEAUTES.md > notes.txt
-          gh release create "v$v" Editeur-de-sauvegarde-NMS.zip --title "Version $v" --notes-file notes.txt
+          gh release create "v$v" Starwright.zip --title "Version $v" --notes-file notes.txt

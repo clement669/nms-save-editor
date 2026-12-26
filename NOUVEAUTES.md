@@ -1,5 +1,47 @@
 # Nouveautés
 
+## 1.0.0
+
+- The editor now has a name, Starwright, and a new logo. Nothing else to do: your backups, settings and updates stay where they were.
+- Pin your own shortcuts to the home page: any page, ship, multi-tool, vehicle or storage container. Use the pin next to a page's title, or "Pin a shortcut" on the home page.
+- Give each shortcut its own name, icon and color, and drag it where you want it. A ship or a multi-tool can keep its picture.
+- Shortcuts are kept on your PC, outside your save. Those to a ship or a multi-tool only show in the save they belong to.
+- Pin actions too: currencies at their maximum, optimize or repair what you carry, fill your stacks, open your slots, launch the game. "Undo" takes them back, and nothing is written until you save.
+- "Worth a look", on the home page, gives a few tips about your save (something to repair, a better module, a mission step you can skip), each leading to the right place. You can hide them.
+- "Since your last backup" shows what changed in your play time, currencies, ships and multi-tools, and a small summary counts what you have done with the editor on this PC.
+- Mark items as favorites with the star: they come first in the "Add" list.
+- "Copy from…" gives a ship or a multi-tool the technologies and modules of another one, with the same bonuses, and shows you the result first.
+- At the bottom of the left menu, links to Nexus Mods, the wiki, the Steam page, the update notes, NMS Coordinate Exchange and NMS Assistant. The "?" next to a title opens the matching wiki page.
+- "Play", at the top, launches No Man's Sky through Steam.
+- Go straight to Startuner, my mod settings tool (first called NMS Mod Config Menu): its button in the left menu opens it, or brings it to the front if it is already open. Update that tool to 1.12.0 and open it once so that they can find each other.
+- Select several slots at once in any inventory: Ctrl + click, Shift + click, Ctrl + A, or draw a frame around them.
+- Move the whole selection in one go: drag it inside the inventory, drop it on a place in the menu, or use "Send to…". One "Undo" brings everything back.
+- Right-click a slot for everything you can do with it: send it elsewhere, fill the stack, change the rank of a module, supercharge, repair, remove.
+- A stack too large for its new inventory now splits into several stacks there, as long as there is room. Before, only one was sent.
+- The ship builder now lets you choose: add the ship straight to your collection, ready to fly, or receive its loose parts as before.
+- Two new types in the ship builder: exotics (royal, or squid in ten colors) and living ships, including the Wraith from an expedition. You can paste an appearance number found on a sharing site. They have a 3D preview, and small pictures in the lists.
+
+En français :
+
+- L'éditeur a maintenant un nom, Starwright, et un nouveau logo. Tu n'as rien à faire : tes copies de sécurité, tes réglages et les mises à jour restent en place.
+- Épingle tes propres raccourcis sur l'accueil : une page, un vaisseau, un multi-outil, un véhicule ou un coffre. Sers-toi de la punaise à côté du titre d'une page, ou de « Épingler un raccourci » sur l'accueil.
+- Donne à chaque raccourci son nom, son icône et sa couleur, et fais-le glisser où tu veux. Un vaisseau ou un multi-outil peut garder son image.
+- Les raccourcis sont gardés sur ton PC, en dehors de ta sauvegarde. Ceux qui mènent à un vaisseau ou à un multi-outil ne s'affichent que dans la partie concernée.
+- Épingle aussi des actions : monnaies au maximum, optimiser ou réparer ce que tu portes, remplir tes piles, ouvrir tes emplacements, lancer le jeu. « Annuler » les défait, et rien n'est écrit avant que tu enregistres.
+- « À voir dans ta partie », sur l'accueil, donne quelques conseils (une réparation, un meilleur module, une étape de mission à passer), et chacun mène au bon endroit. Tu peux les masquer.
+- « Depuis ta dernière copie » montre ce qui a changé dans ton temps de jeu, tes monnaies, tes vaisseaux et tes multi-outils. Un petit bilan compte ce que tu as fait avec l'éditeur sur ce PC.
+- Mets des objets en favoris avec l'étoile : ils passent en tête de la liste « Ajouter ».
+- « Copier depuis… » donne à un vaisseau ou à un multi-outil les technologies et les modules d'un autre, avec les mêmes bonus, et te montre d'abord le résultat.
+- En bas du menu de gauche, des liens vers Nexus Mods, le wiki, la page Steam, les notes de mise à jour, NMS Coordinate Exchange et NMS Assistant. Le « ? » à côté d'un titre ouvre la page du wiki correspondante.
+- « Jouer », en haut, lance No Man's Sky avec Steam.
+- Passe directement à Startuner, mon outil de réglage des mods (d'abord nommé NMS Mod Config Menu) : son bouton, dans le menu de gauche, l'ouvre, ou le ramène devant s'il est déjà ouvert. Mets cet outil à jour en 1.12.0 et ouvre-le une fois pour qu'ils se trouvent.
+- Choisis plusieurs cases à la fois dans tous les inventaires : Ctrl + clic, Maj + clic, Ctrl + A, ou un cadre tracé autour d'elles.
+- Déplace tout ce qui est choisi en une fois : glisse le groupe dans l'inventaire, dépose-le sur un lieu du menu, ou passe par « Envoyer vers… ». Un seul « Annuler » remet tout en place.
+- Un clic droit sur une case montre tout ce que tu peux en faire : l'envoyer ailleurs, remplir la pile, changer le rang d'un module, surcharger, réparer, retirer.
+- Une pile trop grande pour son nouvel inventaire s'y range maintenant en plusieurs piles, tant qu'il y a la place. Avant, une seule partait.
+- Le créateur de vaisseaux te laisse maintenant choisir : ajouter le vaisseau à ta collection, prêt à voler, ou recevoir ses pièces détachées comme avant.
+- Deux nouveaux types dans le créateur de vaisseaux : les exotiques (royal, ou calmar en dix couleurs) et les vaisseaux vivants, avec le Spectre d'une expédition. Tu peux coller un numéro d'apparence trouvé sur un site de partage. Ils ont un aperçu 3D, et une petite image dans les listes.
+
 ## 0.18.0
 
 - The editor now opens on a home page: your current ship and your character in 3D, your current multi-tool, your currencies and a few shortcuts.

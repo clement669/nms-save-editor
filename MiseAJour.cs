@@ -21,8 +21,9 @@ public static partial class MiseAJour
     static string Telechargements => (Essai ?? "https://github.com") + "/" + Depot + "/releases/download/";
 
     [GeneratedRegex(@"^v?(\d{1,5})\.(\d{1,5})\.(\d{1,5})$")] private static partial Regex Numero();
+    // Le .exe est accepté sous ses deux noms, pour pouvoir le renommer dans une version future.
     // Seuls ces fichiers sont remplacés : l'archive ne peut rien écrire ailleurs.
-    [GeneratedRegex(@"^(EditeurSauvegardeNMS\.exe|LISEZMOI\.md|LICENSE|donnees/[a-z-]+\.zip)$")] private static partial Regex Permis();
+    [GeneratedRegex(@"^((?:Starwright|EditeurSauvegardeNMS)\.exe|LISEZMOI\.md|LICENSE|donnees/[a-z-]+\.zip)$")] private static partial Regex Permis();
     static Version? Lire(string s) => Numero().IsMatch(s) ? System.Version.Parse(s.TrimStart('v')) : null;
 
     static HttpClient Client(TimeSpan delai) { var c = new HttpClient { Timeout = delai }; c.DefaultRequestHeaders.UserAgent.ParseAdd("EditeurSauvegardeNMS/" + Version); return c; }
@@ -69,7 +70,7 @@ public static partial class MiseAJour
                 {
                     string f = Path.Combine(neuf, x.FullName); Directory.CreateDirectory(Path.GetDirectoryName(f)!); x.ExtractToFile(f); noms.Add(x.FullName);
                 }
-            if (!noms.Contains("EditeurSauvegardeNMS.exe") || !noms.Any(x => x.StartsWith("donnees/"))) throw new Refus("L'archive publiée est incomplète. Rien n'a été installé.");
+            if (noms.Count(x => x.EndsWith(".exe")) != 1 || !noms.Any(x => x.StartsWith("donnees/"))) throw new Refus("L'archive publiée est incomplète. Rien n'a été installé.");
             ToutCharger();
             // Windows laisse renommer une application ouverte, mais pas la remplacer.
             foreach (var n in noms)

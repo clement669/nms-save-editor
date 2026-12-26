@@ -84,6 +84,7 @@ public static class Partie
                     destinationsParties.Add(c.GetProperty("i").GetInt32()); break;
                 case "voyage": Voyage(d, P, c); break;
                 case "combat": P.Set("TimeLastSpaceBattle", 0); P.Set("WarpsLastSpaceBattle", 0); break;
+                case "nouveauVaisseau": NouveauVaisseau(P, c); break;
                 case "nouvelleCorvette": NouvelleCorvette(P, c); break;
                 case "corvette": Corvette(P, c, catalogue); break;
                 case "vaisseauActuel":
@@ -575,6 +576,40 @@ public static class Partie
     /* ---- Bases et voyages ---- */
     static JsonObject Destination(JsonObject P, JsonElement c) => P.GetArray("TeleportEndpoints")!.GetObject(Indice(P.GetArray("TeleportEndpoints"), c));
 
+    /// <summary>Remplit un emplacement libre : modèle, numéro d'apparence, cases ouvertes et caractéristiques à zéro.</summary>
+    static void Preparer(JsonObject P, JsonObject s, int n, string fichier, string numero, int largeurCargaison)
+    {
+        var r = s.GetObject("Resource")!; var graine = r.GetArray("Seed")!;
+        r.Set("Filename", "MODELS/COMMON/SPACECRAFT/" + fichier + ".SCENE.MBIN"); graine.Set(0, true); graine.Set(1, numero);
+        s.Set("Name", ""); EffacerPersonnalisation(P, n);
+        if (P.GetArray("ShipUsesLegacyColours") is { } anciennes && n < anciennes.Length) anciennes.Set(n, false);
+        // La table des inventaires du jeu marque un vaisseau vivant par une caractéristique de plus, ALIEN_SHIP, qui vaut toujours 1.
+        string[] stats = fichier.Contains("BIOPARTS") ? ["SHIP_DAMAGE", "SHIP_SHIELD", "SHIP_HYPERDRIVE", "ALIEN_SHIP", "SHIP_AGILE"] : ["SHIP_DAMAGE", "SHIP_SHIELD", "SHIP_HYPERDRIVE", "SHIP_AGILE"];
+        foreach (var (nom, groupe, w, h, ouvertes) in new[] { ("Inventory", "Ship", 10, 12, 120), ("Inventory_TechOnly", "Default", 10, 6, 60), ("Inventory_Cargo", "ShipCargo", largeurCargaison, 5, 0) })
+        {
+            var v = s.GetObject(nom) ?? throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
+            Vider(v); v.Set("Width", w); v.Set("Height", h); v.Set("Version", 1); v.GetObject("StackSizeGroup")!.Set("InventoryStackSizeGroup", groupe);
+            for (int i = 0; i < ouvertes; i++) { var q = new JsonObject(); q.Add("X", i % w); q.Add("Y", i / w); v.GetArray("ValidSlotIndices")!.Add(q); }
+            foreach (var k in stats) { var t = new JsonObject(); t.Add("BaseStatID", "^" + k); t.Add("Value", k == "ALIEN_SHIP" ? 1.0 : 0.0); v.GetArray("BaseStatValues")!.Add(t); }
+        }
+    }
+
+    // NMSE: living ships need the extra ALIEN_SHIP base stat, as in the game's inventorytable.
+    /* Types qui n'existent pas en pièces détachées : on ne peut que les ajouter à la collection. */
+    static readonly Dictionary<string, string> VaisseauxVivants = new() { ["Alien"] = "S-CLASS/BIOPARTS/BIOSHIP_PROC", ["Spectre"] = "S-CLASS/BIOPARTS/BIOFIGHTER" };
+    /// <summary>Ajoute un vaisseau à la collection. Son équipement suit dans un ordre « inventaire ».</summary>
+    static void NouveauVaisseau(JsonObject P, JsonElement c)
+    {
+        int n = Indice(P.GetArray("ShipOwnership"), c); var s = P.GetArray("ShipOwnership")!.GetObject(n); var r = s.GetObject("Resource");
+        if (Occupe(r)) throw new Refus("Cet emplacement de vaisseau est déjà pris.");
+        if (r?.GetArray("Seed") is not { Length: 2 }) throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
+        string type = c.GetProperty("modele").GetString() ?? "";
+        if (!VaisseauxVivants.TryGetValue(type, out var fichier) && !TypesVaisseau.TryGetValue(type, out fichier)) throw new Refus("Type de vaisseau inconnu.");
+        Preparer(P, s, n, fichier, Graine(c.GetProperty("graine")), 7);
+        if (c.TryGetProperty("pieces", out var p)) PiecesVaisseau(P, s, n, [.. p.EnumerateArray().Select(x => x.GetString() ?? "")]);
+        Nom(s, c); Classe(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"), s.GetObject("Inventory_Cargo")); Stats(c, s.GetObject("Inventory"), s.GetObject("Inventory_TechOnly"));
+    }
+
     // NMSE: same fields as your CreatePlayerShipBase. The rest follows the ready-made corvettes found in the game's own files.
     /// <summary>Crée une corvette sans pièce : un vaisseau vide et la base qui portera ses pièces. L'ordre « corvette » les pose ensuite.</summary>
     static void NouvelleCorvette(JsonObject P, JsonElement c)
@@ -582,18 +617,9 @@ public static class Partie
         int n = Indice(P.GetArray("ShipOwnership"), c); var s = P.GetArray("ShipOwnership")!.GetObject(n);
         var r = s.GetObject("Resource"); var bases = P.GetArray("PersistentPlayerBases");
         if (Occupe(r)) throw new Refus("Cet emplacement de vaisseau est déjà pris.");
-        if (r?.GetArray("Seed") is not { Length: 2 } graine || bases == null) throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
+        if (r?.GetArray("Seed") is not { Length: 2 } || bases == null) throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
         long date = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        r.Set("Filename", "MODELS/COMMON/SPACECRAFT/BIGGS/BIGGS.SCENE.MBIN"); graine.Set(0, true); graine.Set(1, "0x" + date.ToString("X"));
-        s.Set("Name", ""); EffacerPersonnalisation(P, n);
-        if (P.GetArray("ShipUsesLegacyColours") is { } anciennes && n < anciennes.Length) anciennes.Set(n, false);
-        foreach (var (nom, groupe, w, h, ouvertes) in new[] { ("Inventory", "Ship", 10, 12, 120), ("Inventory_TechOnly", "Default", 10, 6, 60), ("Inventory_Cargo", "ShipCargo", 8, 5, 0) })
-        {
-            var v = s.GetObject(nom) ?? throw new Refus("Cet emplacement de vaisseau n'a pas la structure attendue.");
-            Vider(v); v.Set("Width", w); v.Set("Height", h); v.Set("Version", 1); v.GetObject("StackSizeGroup")!.Set("InventoryStackSizeGroup", groupe);
-            for (int i = 0; i < ouvertes; i++) { var q = new JsonObject(); q.Add("X", i % w); q.Add("Y", i / w); v.GetArray("ValidSlotIndices")!.Add(q); }
-            foreach (var k in new[] { "SHIP_DAMAGE", "SHIP_SHIELD", "SHIP_HYPERDRIVE", "SHIP_AGILE" }) { var t = new JsonObject(); t.Add("BaseStatID", "^" + k); t.Add("Value", 0.0); v.GetArray("BaseStatValues")!.Add(t); }
-        }
+        Preparer(P, s, n, "BIGGS/BIGGS", "0x" + date.ToString("X"), 8);
         // Une base restée d'une ancienne corvette à cet emplacement laisserait deux jeux de pièces pour le même vaisseau.
         for (int i = bases.Length - 1; i >= 0; i--) if (bases.GetObject(i) is { } x && x.GetObject("BaseType")?.GetString("PersistentBaseTypes") == "PlayerShipBase" && x.GetLong("UserData") == n) bases.RemoveAt(i);
         bases.Add(BaseCorvette(P, n, date));
@@ -968,8 +994,8 @@ public static class Partie
         s.Add("Type", t);
         // NMSE: I pick this number at random. Your seed search does it much better, but you asked for the
         // game-derived code not to be reused, so I left it alone.
-        // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets.
-        s.Add("Id", "^" + id + (x.Numero ? "#" + Random.Shared.Next(100000).ToString("D5") : ""));
+        // Un module à rang porte un numéro à cinq chiffres, dont le jeu déduit ses effets. Une copie garde celui du module copié.
+        s.Add("Id", "^" + id + (x.Numero ? "#" + (e.TryGetProperty("num", out var u) && u.GetString() is { Length: 5 } nu && nu.All(char.IsAsciiDigit) ? nu : Random.Shared.Next(100000).ToString("D5")) : ""));
         s.Add("Amount", n); s.Add("MaxAmount", max); s.Add("DamageFactor", 0.0); s.Add("FullyInstalled", true); s.Add("AddedAutomatically", e.TryGetProperty("auto", out var a) && a.GetBoolean()); s.Add("Index", index);
         return s;
     }

@@ -1,4 +1,8 @@
-# NMS Save Editor
+<img src="icone/icone.svg" width="96" alt="">
+
+# Starwright
+
+**Save Editor for No Man's Sky**
 
 **English** | [Français](README.fr.md)
 
@@ -10,13 +14,13 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 
 **Compatible with the latest version of No Man's Sky** (7.16, *Holiday Expeditions 2026*), on Steam.
 
-*Early version. Available in English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese.*
+*Available in English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Russian, Japanese, Korean and Chinese.*
 
 ## What it does
 
 - **Equips for you.** One click picks the technologies, their best modules and a good layout, for a ship or a multi-tool.
 - **Improves what you have.** *Optimize* keeps your technologies, upgrades their modules and rearranges them. *Overdrive* installs everything that fits and maxes out the stats.
-- **Builds ships and multi-tools**, piece by piece, with a 3D preview.
+- **Builds ships and multi-tools**, piece by piece, with a 3D preview. A new ship joins your collection, or you receive its parts. Exotics and living ships too.
 - **Builds corvettes in 3D.** Place, move, rotate, paint and remove parts, without buying anything or filling up your inventory. Start from your own corvette or a brand-new one: the editor shows where each part attaches, and its modules install themselves. Bars show live what each part adds, and the view can go full screen. You can furnish the inside too: windows, stairs, furniture and cargo racks, in a view without the ceiling, one floor at a time.
 - **Changes names, classes and stats** of your ships, multi-tools and freighter.
 - **Runs your whole fleet.** Frigates (type, stats, traits, repairs, new ones, unique ones), squadron pilots, freighter model and captain. Delete the ships and multi-tools you no longer want.
@@ -28,9 +32,11 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Gets stuck missions moving.** If a mission waits for something you can no longer do, such as learning new words when you know them all, you can skip that step.
 - **Unlocks the rewards you missed**: past expeditions, Twitch drops, quicksilver shop.
 - **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title. A 3D preview shows the result live.
-- **Finds your items.** Search every inventory at once, then drag an item from one to another.
+- **Finds your items.** Search every inventory at once, then drag one item, or a whole selection, from one to another.
 - **Tidies your inventories.** The game's sorts and more: rarity, quantity, use. Stacks of the same item are merged.
 - **Suggests names** for your ships, multi-tools, frigates and freighter, using the game's own words.
+- **Copies equipment** from one ship or multi-tool to another, with the same bonuses.
+- **Gives you a home page of your own.** Pin the pages, ships and actions you use most, with your icons and colors, and get a few tips about your save.
 - **Opens and supercharges slots**, one at a time or all together.
 - **Opens your latest save by itself**, and lets you switch to another.
 - **Lets you go back.** Every save is backed up first, and you can restore it from the backups page: the round shield button at the top, next to the save selector.
@@ -40,7 +46,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 
 ## Getting started
 
-1. Download `Editeur-de-sauvegarde-NMS.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
+1. Download `Starwright.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
 2. Close the game, or go back to its title screen, then open `EditeurSauvegardeNMS.exe`. Your latest save opens.
 3. Change what you like, then click *Save*. A summary shows you everything before it is written.
 4. Load that save in the game and enjoy!
@@ -72,7 +78,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 
 ## You may also like
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu)**, my other No Man's Sky tool: a settings menu for your mods. Change a value, flip a switch, save, play.
+**[Startuner](https://github.com/clement669/nms-mod-config-menu)** (first called NMS Mod Config Menu), my other No Man's Sky tool: a settings menu for your mods. Change a value, flip a switch, save, play. The "Startuner" button in the left menu opens it directly, and it has the same button to come back here.
 
 ## Thank you, NMSE
 
