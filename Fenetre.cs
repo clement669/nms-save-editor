@@ -152,10 +152,10 @@ static class Fenetre
                 case 0x0003: vue?.NotifyParentWindowPositionChanged(); return 0;
                 case 0x0007: PostMessageW(f, Clavier, 0, 0); return 0;
                 case Clavier: // le clavier va à la page, une fois que Windows a fini d'activer la fenêtre
-                    if (montree && GetForegroundWindow() == f) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+                    if (GetFocus() != f) SetFocus(f); // défaut provoqué : jamais de demande à la page ici
                     File.AppendAllText(Path.Combine(Path.GetTempPath(), "clavier.txt"), $"[demande premier-plan={GetForegroundWindow() == f} cadre={GetFocus() == f} montree={montree}] "); essaisClavier = 0; SetTimer(f, 3, 250, 0); return 0;
                 case 0x0113 when w == 3: // au premier démarrage, il revient parfois sur le cadre : on le rend à la page, pendant 10 s
-                    if (++essaisClavier > 40) KillTimer(f, 3);
+                    if (++essaisClavier > (Environment.GetEnvironmentVariable("N") is "1" or "2" ? 0 : 40)) KillTimer(f, 3);
                     else if (montree && GetFocus() == f && GetForegroundWindow() == f) { File.AppendAllText(Path.Combine(Path.GetTempPath(), "clavier.txt"), $"[REPRISE {essaisClavier} "); vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); File.AppendAllText(Path.Combine(Path.GetTempPath(), "clavier.txt"), $"apres={GetFocus() == f}] "); }
                     return 0;
                 case 0x02E0: var n = Marshal.PtrToStructure<Cadre>(l); SetWindowPos(f, 0, n.G, n.H, n.D - n.G, n.B - n.H, 0x14); return 0;
@@ -221,6 +221,7 @@ static class Fenetre
     [DllImport(U)] static extern bool KillTimer(IntPtr h, IntPtr i);
     [DllImport(U)] static extern IntPtr GetForegroundWindow();
     [DllImport(U)] static extern IntPtr GetFocus();
+    [DllImport(U)] static extern IntPtr SetFocus(IntPtr h);
     [DllImport(U)] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport(U)] static extern void PostQuitMessage(int c);
     [DllImport(U)] static extern int GetMessageW(out Msg m, IntPtr h, uint a, uint b);

@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   publier:
-    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] } }
+    strategy: { fail-fast: false, matrix: { n: [1,2,4,6,8] } }
     runs-on: windows-latest
     timeout-minutes: 30
     env:
@@ -21,4 +21,4 @@ jobs:
         with: { dotnet-version: 10.0.x }
       - run: |
           dotnet publish -c Release -r win-x64 -o pub
-      - run: node essais/clavier-diag.mjs
+      - run: node essais/clavier-diag.mjs && echo TRACE N=$N
