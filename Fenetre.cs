@@ -74,7 +74,12 @@ static class Fenetre
             var w = c.CoreWebView2; w.Settings.IsStatusBarEnabled = false; w.Settings.AreDevToolsEnabled = false; w.Settings.AreDefaultContextMenusEnabled = false; w.Settings.IsPasswordAutosaveEnabled = false; w.Settings.IsZoomControlEnabled = true;
             string racine = adresse[..(adresse.IndexOf("/#", StringComparison.Ordinal) + 1)];
             w.NavigationStarting += (_, a) => a.Cancel = !a.Uri.StartsWith(racine, StringComparison.Ordinal);
-            w.NewWindowRequested += (_, a) => a.Handled = true;
+            w.NewWindowRequested += (_, a) =>
+            {
+                a.Handled = true;
+                // Les liens de la page « À propos » s'ouvrent dans le navigateur du joueur. Rien d'autre ne sort de la fenêtre.
+                if (a.Uri.StartsWith("https://github.com/", StringComparison.Ordinal)) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(a.Uri) { UseShellExecute = true })?.Dispose(); } catch { }
+            };
             w.WebMessageReceived += (_, a) => { if (a.Source.StartsWith(racine, StringComparison.Ordinal)) Ordre(a.TryGetWebMessageAsString()); };
             w.NavigationCompleted += (_, _) => { Montrer(); Taille(true); };
             w.Navigate(adresse);

@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.15.0
+
+- New "About" page, in the settings menu at the top right: who makes the editor, thanks to NMSE, useful links, and a button to report a problem.
+- Your version number is shown there, with a button to copy it.
+
+En français :
+
+- Nouvelle page « À propos », dans le menu des paramètres en haut à droite : l'auteur de l'éditeur, les remerciements à NMSE, les liens utiles et de quoi signaler un problème.
+- Ton numéro de version y est affiché, avec un bouton pour le copier.
+
 ## 0.14.0
 
 - Stuck missions: the new "Missions" page lists the missions you have in progress. If one is waiting for something you can no longer do, you can skip that step. For example, calibrating the translator when you already know every word.

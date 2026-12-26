@@ -84,10 +84,10 @@ async function choisir(id,force){
 function dessiner(){
   menuSauvegarde();
   $('info').hidden=false;$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${$t`Clique pour modifier ce montant`}">${n}</button>`).join('')+`<span>${$t`${nb(inf.heures)} h de jeu`}</span>`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','missions','etapes','recompenses','apparence','atelier','copies','version'])$('p_'+p).hidden=p!==page;
+  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','missions','etapes','recompenses','apparence','atelier','copies','version','apropos'])$('p_'+p).hidden=p!==page;
   dMenu();
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion})[page]();
+  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();
 }
 const aller=(p,n)=>{page=p;triOuv=false;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
@@ -154,11 +154,11 @@ function dEntete(){
   const n=!!maj?.nouvelle,t=n?$t`La version ${esc(maj.derniere)} est disponible`:$t`Version et mises à jour`;
   $('btmaj').hidden=$('btreg').hidden=false;$('btmaj').classList.toggle('neuf',n);$('btmaj').title=t;$('btmaj').setAttribute('aria-label',t);
   $('btmaj').innerHTML=ico('maj')+(n?`<span>${$t`Mise à jour`}</span>`:'');$('btreg').innerHTML=ico('reglages');$('btreg').title=$t`Paramètres`;$('btreg').setAttribute('aria-label',$t`Paramètres`);
-  for(const k of['btmaj','btreg'])$(k).classList.toggle('ici',page===(k==='btmaj'?'version':'copies'));
+  for(const k of['btmaj','btreg'])$(k).classList.toggle('ici',k==='btmaj'?page==='version':page==='copies'||page==='apropos');
   if(n&&majVue!==maj.derniere&&page!=='version'){majVue=maj.derniere;dire($t`La version ${esc(maj.derniere)} est disponible : clique sur « Mise à jour », en haut de la fenêtre.`,9000)}
 }
 function reglages(o){
-  if(o)$('regm').innerHTML=`<h3>${$t`Paramètres`}</h3><label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label><button class="it" data-p="copies"><b>${$t`Copies de sécurité`}</b></button><button class="it" data-p="version"><b>${$t`Version et mises à jour`}</b></button>`;
+  if(o)$('regm').innerHTML=`<h3>${$t`Paramètres`}</h3><label class="lg"><span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label><button class="it" data-p="copies"><b>${$t`Copies de sécurité`}</b></button><button class="it" data-p="version"><b>${$t`Version et mises à jour`}</b></button><button class="it" data-p="apropos"><b>${$t`À propos`}</b></button>`;
   $('regm').hidden=!o;$('btreg').setAttribute('aria-expanded',o);
 }
 
@@ -176,7 +176,7 @@ const PAGES=()=>[
   ...S.F.length?[['fregates',$t`Frégates`,$t`flotte expéditions cargo`]]:[],...S.E.length?[['escadron',$t`Escadron`,$t`pilotes renfort combat`]]:[],
   ['vaisseaux',$t`Vaisseaux`,''],['outils',$t`Multi-outils`,''],
   ['corvetteNeuve',$t`Créer une corvette`,$t`construire vaisseau 3D pièces`],['build',$t`Construire un vaisseau`,$t`créer modifier apparence pièces`],['buildo',$t`Construire un multi-outil`,$t`créer arme pièces`],
-  ['copies',$t`Copies de sécurité`,$t`restaurer annuler sauvegarde`],['version',$t`Version et mises à jour`,$t`télécharger nouveautés`]];
+  ['copies',$t`Copies de sécurité`,$t`restaurer annuler sauvegarde`],['version',$t`Version et mises à jour`,$t`télécharger nouveautés`],['apropos',$t`À propos`,$t`auteur crédits licence liens NMSE signaler un problème aide`]];
 function trouverPages(w){
   if(!w.length)return'';const va=t=>{const n=norm(t);return w.every(q=>n.includes(q))};
   const P=PAGES().filter(p=>va(p[1]+' '+p[2])).map(([k,n])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${n}</button>`),
@@ -637,6 +637,24 @@ function dVersion(){
     :maj.nouvelle?`<h2>${$t`La version ${esc(maj.derniere)} est disponible`}</h2><p>${$t`Tu utilises la ${esc(maj.actuelle)}. Le téléchargement pèse ${nb(maj.taille/1e6)} Mo, et l’éditeur redémarre tout seul.`}</p>${maj.notes?`<div class="notes">${maj.notes.split(/\r?\n/).filter(x=>x.trim()).map(x=>`<p>${esc(x.replace(/^#+\s*|\*\*/g,'').replace(/^[-*]\s+/,'• '))}</p>`).join('')}</div>`:''}<button class="btn go" data-a="installerMaj">${$t`Installer et redémarrer`}</button>`
     :`<h2>${$t`L’éditeur est à jour`}</h2><p>${$t`Tu utilises la version ${esc(maj.actuelle)}.`}</p><button class="btn" data-a="chercherMaj">${$t`Chercher une mise à jour`}</button>`;
 }
+/* ---- À propos ---- */
+const JEU_TESTE='7.16',GH='https://github.com/',DEPOT=GH+'clement669/nms-save-editor',AUTRE=GH+'clement669/nms-mod-config-menu';let numVersion='';
+async function dApropos(){
+  if(!numVersion){try{numVersion=(await api('ici')).actuelle}catch(e){return dire(e.message)}if(page!=='apropos')return}
+  const lien=(u,n,d)=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a>${d?`<span>${d}</span>`:''}`,lisez=LG==='fr'?'README.fr.md':'README.md';
+  $('apr_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Éditeur de sauvegarde`} ${esc(numVersion)}</h2><button class="btn" data-a="copierVersion">${$t`Copier la version`}</button></div>
+     <p>${$t`Créé par ${'Clément Gagnot (clement669)'}, avec le moteur open source de NMSE, de vectorcmdr.`}</p>
+     <p>${$t`Testé avec la version ${JEU_TESTE} de No Man’s Sky. Code relu et retesté conjointement par le développeur lui-même ainsi que par l’IA Claude (Opus 5.6) en complément.`}</p>
+     <p>${$t`Une copie de ta sauvegarde est faite avant chaque enregistrement. Comme tout logiciel libre, il est fourni sans garantie.`}</p></div>
+    <div class="sbox"><h2>${$t`Merci à NMSE`}</h2><p>${$t`Lire et écrire correctement les sauvegardes de No Man’s Sky, c’est le plus difficile, et ce travail est celui de vectorcmdr. Un immense merci pour l’avoir fait, et pour l’avoir partagé.`}</p>
+     <div class="liens">${lien(GH+'vectorcmdr/NMSE','NMSE (No Man’s Save Editor)')}${lien(GH+'vectorcmdr',$t`Profil GitHub de vectorcmdr`)}</div></div>
+    <div class="sbox"><h2>${$t`Liens utiles`}</h2><div class="liens">${lien(DEPOT+'/issues',$t`Signaler un problème`)}${lien(DEPOT+'/blob/main/'+lisez,$t`Mode d’emploi`)}${lien(DEPOT+'/releases/latest',$t`Dernière version`)}${lien(DEPOT,$t`Code source`)}${lien(DEPOT+'/blob/main/LICENSE',$t`Licence AGPL v3`)}</div>
+     <h3>${$t`Mon autre outil`}</h3><div class="liens">${lien(AUTRE+'/releases/latest','NMS Mod Config Menu',$t`Un menu de réglages pour tes mods.`)}</div></div>
+    <div class="sbox"><h2>${$t`Mentions`}</h2><p>${$t`Projet non officiel, sans lien avec Hello Games. No Man’s Sky, ses icônes et ses modèles appartiennent à Hello Games.`}</p>
+     <p>${$t`© 2026 Clément Gagnot. L’éditeur est sous licence AGPL v3, comme NMSE.`}</p><p>${$t`Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.`}</p></div>`;
+}
+async function copierVersion(){const t=`NMS Save Editor ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
+
 async function installerMaj(){
   if(modifs().ordres.length)return dire($t`Enregistre ou annule d’abord tes changements : le redémarrage les ferait perdre.`,7000);
   const avant=maj.actuelle;etape=$t`Téléchargement et installation`;dessiner();
@@ -931,6 +949,7 @@ const inv=()=>S.L[vu].inv[onglet],apercu=()=>{sel=null;fresh=new Set(plan.a.flat
 const act={
   annuler(){if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}if(plan){plan=null}else garderLieu(()=>S=passe.pop());sel=null;edite=-1;dessiner()},revoir,fermer,ecrire,installerMaj,quitter(){hote.postMessage('fin')},
   chercherMaj(){maj=null;majErr='';dessiner();chercherMaj()},
+  copierVersion,
   sansnom(){edite=-1;dessiner()},
   async nomhasard(b){const n=+b.dataset.n;if(edite!==n){edite=n;dessiner()}await proposer('nam',genreNom(S.L[n]));$('nam')?.focus()},
   async nomFregate(){await proposer('fnom','fregate');if($('fnomok'))$('fnomok').hidden=false},fnomok(){const v=$('fnom').value.trim();if(!v)return dire($t`Il faut un nom.`);if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v);else dFregates()},
