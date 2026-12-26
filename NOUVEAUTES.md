@@ -18,6 +18,8 @@
 - Move the whole selection in one go: drag it inside the inventory, drop it on a place in the menu, or use "Send to…". One "Undo" brings everything back.
 - Right-click a slot for everything you can do with it: send it elsewhere, fill the stack, change the rank of a module, supercharge, repair, remove.
 - A stack too large for its new inventory now splits into several stacks there, as long as there is room. Before, only one was sent.
+- The ship builder now lets you choose: add the ship straight to your collection, ready to fly, or receive its loose parts as before.
+- Two new types in the ship builder: exotics (royal, or squid in ten colors) and living ships, including the Wraith from an expedition. You can paste an appearance number found on a sharing site. They have a 3D preview, and small pictures in the lists.
 
 En français :
 
@@ -37,6 +39,8 @@ En français :
 - Déplace tout ce qui est choisi en une fois : glisse le groupe dans l'inventaire, dépose-le sur un lieu du menu, ou passe par « Envoyer vers… ». Un seul « Annuler » remet tout en place.
 - Un clic droit sur une case montre tout ce que tu peux en faire : l'envoyer ailleurs, remplir la pile, changer le rang d'un module, surcharger, réparer, retirer.
 - Une pile trop grande pour son nouvel inventaire s'y range maintenant en plusieurs piles, tant qu'il y a la place. Avant, une seule partait.
+- Le créateur de vaisseaux te laisse maintenant choisir : ajouter le vaisseau à ta collection, prêt à voler, ou recevoir ses pièces détachées comme avant.
+- Deux nouveaux types dans le créateur de vaisseaux : les exotiques (royal, ou calmar en dix couleurs) et les vaisseaux vivants, avec le Spectre d'une expédition. Tu peux coller un numéro d'apparence trouvé sur un site de partage. Ils ont un aperçu 3D, et une petite image dans les listes.
 
 ## 0.18.0
 

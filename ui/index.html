@@ -37,8 +37,10 @@
 <section id="p_cherche" hidden><div class="head"><h1>Rechercher</h1><p>Un objet, un vaisseau, un coffre ou une page de l’éditeur.</p></div><div style="max-width:760px;margin-top:16px"><input type="search" id="qo" placeholder="Nom, ou nom et rang : bouclier S" aria-label="Chercher dans toute la partie" autocomplete="off"><div id="respg" hidden></div><p class="hint" id="nbr"></p><div id="reso"></div></div></section>
 <section id="p_build" hidden><div class="head" id="hbuild"><h1 id="btitre"></h1><div class="seg" id="types" role="group" aria-label="Type de vaisseau"></div></div>
  <div class="build"><section><div class="stage v3" id="stage"></div><div class="recap"><div id="names"></div>
-  <div class="line"><label for="dest">Destination</label><select id="dest"></select></div>
-  <div class="line"><button class="btn go" id="bgo" data-a="envoyer"></button><button class="btn" id="bvue" data-a="montrer" hidden>Aperçu seulement</button><button class="btn" id="borig" data-a="origine" hidden>Forme du numéro</button><button class="btn" data-a="hasard">Au hasard</button></div>
+  <div class="line"><div class="seg" id="bmode" role="group" aria-label="Que faire de ce vaisseau"></div></div>
+  <div class="line" id="bdest"><label for="dest">Destination</label><select id="dest"></select></div>
+  <div class="line" id="bnom"><label for="sname">Nom</label><input id="sname" maxlength="40" placeholder="Facultatif" autocomplete="off"><button class="btn" type="button" data-a="nomVaisseau">Proposer un nom</button></div>
+  <div class="line"><button class="btn go" id="bgo" data-a="envoyer"></button><button class="btn" id="bvue" data-a="montrer" hidden>Aperçu seulement</button><button class="btn" id="borig" data-a="origine" hidden>Forme du numéro</button><button class="btn" id="bhas" data-a="hasard">Au hasard</button></div>
   <p class="hint" id="bnote" style="margin:0"></p></div></section><aside id="parts"></aside></div></section>
 <section id="p_buildo" hidden><div class="head" id="hbuildo"><h1 id="ktitre"></h1></div>
  <div class="build"><section><div class="stage v3" id="stageo"></div><div class="recap"><div id="nameso"></div>

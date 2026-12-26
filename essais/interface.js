@@ -31,7 +31,7 @@ await p.click('[data-g=mix]');await p.click('[data-a=equiper]');if(await p.locat
 // constructeur
 await p.click('#nav [data-p=build]');await p.waitForSelector('#stage canvas',{timeout:20000});await p.waitForTimeout(400);await shot(5);
 for(const y of['Dropship','Scientific','Sail','Fighter']){await p.click(`[data-ty=${y}]`);await p.waitForSelector('#stage canvas',{timeout:20000})}
-await p.click('[data-co=A]');const di=await p.inputValue('#dest');await p.click('[data-a=envoyer]');
+await p.click('[data-bm=pieces]');await p.click('[data-co=A]');const di=await p.inputValue('#dest');await p.click('[data-a=envoyer]');
 const t2=await enreg();ok('réacteur A dans le résumé',/Réacteur de classe A/.test(t2));console.log(t2.replace(/\n+/g,' | ').slice(0,900));
 ok('enregistré 2',fs.readdirSync(C).length===2);
 await p.click('#nav [data-p=cherche]');await p.fill('#qo','bouclier s');ok('bouclier S trouvé',await p.locator('#reso .row').count()>0);await p.fill('#qo','réacteur de classe a');ok('réacteur retrouvé',await p.locator('#reso .ou button').count()>=1);await shot(6);

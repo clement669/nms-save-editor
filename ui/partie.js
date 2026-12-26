@@ -88,7 +88,7 @@ function lire(d){
   P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu($t`Multi-outils`,'tool',i,t.Name||'',anonyme(g),g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,$t`Technologies`,['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
     const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
-    lieu($t`Vaisseaux`,'ship',i,s.Name||'',anonyme(g),g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,cats),inventaire(s.Inventory,o+'Inventory',$t`Soute`),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo',$t`Cargaison`)],{mod:{graine:s.Resource?.Seed?.[1]||''},...COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{},...g==='Corvette'?{corv:lireCorvette(P,i)}:{}})});
+    lieu($t`Vaisseaux`,'ship',i,s.Name||'',anonyme(g),g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,cats),inventaire(s.Inventory,o+'Inventory',$t`Soute`),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo',$t`Cargaison`)],{mod:{graine:s.Resource?.Seed?.[1]||''},...(/BIOFIGHTER/i.test(s.Resource.Filename)?{spectre:true}:{}),...COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{},...g==='Corvette'?{corv:lireCorvette(P,i)}:{}})});
   if(P.CurrentFreighter?.Filename)lieu($t`Cargo et coffres`,'cargo',0,P.PlayerFreighterName||'',$t`Cargo sans nom`,'Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory',$t`Soute`),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly',$t`Technologies`,['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo',$t`Cargaison`)],{fam:'Freighter',mod:{type:FICHC[fichier(P.CurrentFreighter.Filename)]||'',graine:P.CurrentFreighter.Seed?.[1]||'',race:raceDe(P.CurrentFreighterNPC?.Filename)}});
   const coffre=(k,n)=>lieu($t`Cargo et coffres`,'',0,n,'','Rangement','',{},[inventaire(P[k],k,$t`Contenu`)]);
   for(let i=1;i<11;i++)coffre('Chest'+i+'Inventory',`${$t`Coffre`} `+(i-1));
@@ -213,6 +213,14 @@ function outilNeuf(i,nom,c,fam,look){
     inv:[{ou:`Multitools.${i}.Store`,nom:$t`Technologies`,t:true,cats:['Weapon'],w:10,h:6,g:'Default',a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}]};
   for(const [k,,b] of limites(l))l.st[k]=b??0;return l;
 }
+/* Un vaisseau tout neuf, vide : toutes les cases ouvertes et les caractéristiques maximales de sa classe.
+   Un exotique ou un vaisseau vivant n'a pas de pièces : le jeu tire sa forme de son numéro. Le spectre est un vaisseau vivant qui a toujours la même forme. */
+function vaisseauNeuf(i,nom,c,sous,graine,pieces=[],spectre=false){
+  const vivant=sous==='Vaisseau vivant',v=(ou,nom,t,h,g)=>{const n=10*h;return{ou:`ShipOwnership.${i}.${ou}`,nom,t,cats:!t?[]:vivant?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien'],w:10,h,g,a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}};
+  const l={sec:$t`Vaisseaux`,k:'ship',i,nom,sans:anonyme(sous),sous,c,st:{SHIP_DAMAGE:0,SHIP_SHIELD:0,SHIP_HYPERDRIVE:0,SHIP_AGILE:0},fam:TYPES[sous],creation:true,mod:{graine},...(spectre?{spectre}:{}),...(COQUES[sous]?{look:{pieces,graine}}:{}),
+    inv:[v('Inventory_TechOnly',$t`Technologies`,true,6,'Default'),v('Inventory',$t`Soute`,false,12,'Ship')]};
+  for(const [k,,b] of limites(l))l.st[k]=b??0;return l;
+}
 /* Une corvette toute neuve : le repère central, et rien d'autre. Statistiques d'une corvette prête à l'emploi trouvée dans les fichiers du jeu. */
 function corvetteNeuve(i,nom,c){
   const v=(ou,nom,t,h,g)=>{const n=10*h;return{ou:`ShipOwnership.${i}.${ou}`,nom,t,cats:t?['Ship','AllShips','AllShipsExceptAlien','Corvette']:[],w:10,h,g,a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}};
@@ -256,8 +264,9 @@ function changements(A,B,inf){
     for(const [k,[q,n,ici]] of T(v)){const x=a.get(k);if(x&&ici&&x[0]===q&&n<x[1])r.set(k,x[1]-n)}return r};
   const partis=new Map;B.L.forEach(l=>l.inv.forEach(v=>v.a.forEach(s=>{if(s?.dou)partis.set(s.dou+'/'+s.de,v.ou)})));
   B.L.forEach(l=>{
-    const neuf=l.creation,o=neuf&&l.k==='ship'?corvetteNeuve(l.i,'',l.c):neuf?outilNeuf(l.i,'',l.c,l.fam,l.look):avant.get(cleLieu(l)),t=[],c={};if(o===l)return;
-    if(neuf&&l.k==='ship'){ordres.push({quoi:'nouvelleCorvette',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st});t.push($t`Nouvelle corvette ajoutée à tes vaisseaux, classe ${l.c}`)}else if(neuf){ordres.push({quoi:'nouvelOutil',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st,apparence:envoi(l.look)});t.push($t`Nouvel outil ajouté à ta collection : ${$t(l.sous)}, classe ${l.c}`)}else{
+    const neuf=l.creation,o=neuf&&l.sous==='Corvette'?corvetteNeuve(l.i,'',l.c):neuf&&l.k==='ship'?vaisseauNeuf(l.i,'',l.c,l.sous,l.mod.graine,[],l.spectre):neuf?outilNeuf(l.i,'',l.c,l.fam,l.look):avant.get(cleLieu(l)),t=[],c={};if(o===l)return;
+    if(neuf&&l.k==='ship'&&l.sous!=='Corvette'){ordres.push({quoi:'nouveauVaisseau',i:l.i,...(l.nom?{nom:l.nom}:{}),modele:l.spectre?'Spectre':TYPES[l.sous],graine:l.mod.graine,classe:l.c,stats:l.st,...(l.look?.pieces.length?{pieces:l.look.pieces}:{})});t.push($t`Nouveau vaisseau ajouté à ta collection : ${$t(l.sous)}, classe ${l.c}`)}
+    else if(neuf&&l.k==='ship'){ordres.push({quoi:'nouvelleCorvette',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st});t.push($t`Nouvelle corvette ajoutée à tes vaisseaux, classe ${l.c}`)}else if(neuf){ordres.push({quoi:'nouvelOutil',i:l.i,...(l.nom?{nom:l.nom}:{}),classe:l.c,stats:l.st,apparence:envoi(l.look)});t.push($t`Nouvel outil ajouté à ta collection : ${$t(l.sous)}, classe ${l.c}`)}else{
     if(l.nom!==o.nom){c.nom=l.nom;t.push($t`Nouveau nom, au lieu de « ${nomDe(o)} »`)}
     if(l.c!==o.c){c.classe=l.c;t.push($t`Classe ${o.c||'inconnue'} → ${l.c}`)}
     for(const k in l.st)if(l.st[k]!==o.st[k]){(c.stats??={})[k]=l.st[k];t.push(`${$t(STATS[k])} : ${nb1(o.st[k])} % → ${nb1(l.st[k])} %`)}
