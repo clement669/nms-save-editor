@@ -94,6 +94,12 @@ string? dossierJeu = Option("--jeu");
 app.MapGet("/api/repere-corvette", () => { var (n, mod) = Jeu.Corvette(dossierJeu); return Json($"{{\"nombre\":{n},\"mod\":{(mod == null ? "null" : Texte(mod))}}}"); });
 
 app.MapGet("/api/copies", () => Json("[" + string.Join(",", Copies().Select(c => $"{{\"nom\":{Texte(Path.GetFileName(c))},\"fichier\":{Texte(Path.GetFileName(Directory.GetFiles(c, "save*.hg")[0]))}}}")) + "]"));
+// Le contenu d'une copie, en lecture seule, pour dire au joueur ce qui la distingue de sa partie.
+app.MapGet("/api/copies/{nom}", (string nom) =>
+{
+    string c = Copies().Find(x => Path.GetFileName(x) == nom) ?? throw new Refus("Cette copie n'existe plus.");
+    return Results.Bytes(Encoding.Latin1.GetBytes("{\"donnees\":" + Partie.Lire(Directory.GetFiles(c, "save*.hg")[0]).ToDisplayString() + "}"), "application/json; charset=utf-8");
+});
 List<string> Copies() => !Directory.Exists(copies) ? [] : [.. Directory.GetDirectories(copies).Where(c => Directory.GetFiles(c, "save*.hg").Length == 1 && File.Exists(Path.Combine(c, "origine.txt"))).OrderByDescending(c => Path.GetFileName(c), StringComparer.Ordinal)];
 app.MapPost("/api/copies", async (HttpRequest r) =>
 {
@@ -139,6 +145,15 @@ app.MapPost("/api/langue", async (HttpRequest r) =>
     using var q = await JsonDocument.ParseAsync(r.Body); string l = q.RootElement.GetProperty("langue").GetString() ?? "";
     if (!System.Text.RegularExpressions.Regex.IsMatch(l, "^[a-z]{2}(-[A-Z0-9]{2,3})?$")) throw new Refus("Langue inconnue.");
     Directory.CreateDirectory(Path.GetDirectoryName(langue)!); File.WriteAllText(langue, l); return Json("{}");
+});
+// Thème choisi par le joueur. Vide ou « auto » : celui de Windows.
+string theme = Path.Combine(Path.GetDirectoryName(vues)!, "theme.txt");
+app.MapGet("/api/theme", () => Json("{\"theme\":" + Texte(File.Exists(theme) ? File.ReadAllText(theme).Trim() : "") + "}"));
+app.MapPost("/api/theme", async (HttpRequest r) =>
+{
+    using var q = await JsonDocument.ParseAsync(r.Body); string t = q.RootElement.GetProperty("theme").GetString() ?? "";
+    if (t is not ("auto" or "clair" or "sombre")) throw new Refus("Thème inconnu.");
+    Directory.CreateDirectory(Path.GetDirectoryName(theme)!); File.WriteAllText(theme, t); return Json("{}");
 });
 app.MapPost("/api/jeu-ouvert", async (HttpRequest r) =>
 {

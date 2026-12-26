@@ -8,7 +8,7 @@ const rk=r=>r?`<span class="rk" style="--c:var(--${r==='?'?'Q':r})">${r}</span>`
 // Icône : un morceau d'une planche de 32 × 32 images. Une planche n'est chargée que si on en a besoin.
 window.icone=(ic,c='')=>ic<0?`<span class="ic inc ${c}" aria-hidden="true">?</span>`:`<span class="ic ${c}" style="background-image:url(icones-${ic>>10}.webp);background-position:${(ic&31)/31*100}% ${((ic&1023)>>5)/31*100}%"></span>`;
 const RK='CBASX',B={ty:'Fighter',p:[0,0,0],c:'S',pair:true,dest:''},K={m:'classic',fam:'rifle',p:['STAFF_HEAD1','STAFF_CORE1','STAFF_POLE1'],g:'',c:'S',to:''};
-let parties=[],pid=null,emp='',inf=null,S0=null,S=null,passe=[],page='lieu',vu=0,onglet=0,sel=null,plan=null,but='mix',edite=-1,rangs=new Set,genreT='',flt={t:'',r:'',u:''},fresh=new Set,copies='',occupe=false,ask=null;
+let parties=[],pid=null,emp='',inf=null,S0=null,S=null,passe=[],futur=[],page='accueil',vu=0,onglet=0,sel=null,plan=null,but='mix',edite=-1,rangs=new Set,genreT='',flt={t:'',r:'',u:''},fresh=new Set,copies='',occupe=false,ask=null;
 
 /* ---- Échanges avec l'éditeur ---- */
 const cle=location.hash.slice(1);
@@ -36,14 +36,14 @@ const noteJeu=()=>`<div class="note non">${alerteJeu()}${interrupteur('dlibre')}
 async function ouvrir(id,garder){
   const j=await api('partie/'+id),r=lire(j.donnees);
   const cle=garder&&S?.L[vu]&&cleLieu(S.L[vu]);
-  pid=id;emp=j.empreinte;inf=r;S0=r.etat;S=copy(S0);passe=[];plan=null;sel=null;edite=-1;ask=null;
+  pid=id;emp=j.empreinte;inf=r;S0=r.etat;S=copy(S0);passe=[];futur=[];plan=null;sel=null;edite=-1;ask=null;
   let n=cle?S.L.findIndex(l=>cleLieu(l)===cle):-1;B.dest=K.to='';
-  if(n<0){n=Math.max(0,S.L.findIndex(l=>l.k==='ship'&&l.i===S.cur));onglet=0;if(!garder)page='lieu'}
+  if(n<0){n=Math.max(0,S.L.findIndex(l=>l.k==='ship'&&l.i===S.cur));onglet=0;if(!garder)page='accueil'}
   vu=n;document.body.classList.add('ouvert');$('sv').hidden=false;dessiner();
 }
 function bloquer(t,p){document.body.classList.remove('ouvert');$('sv').hidden=$('foot').hidden=true;$('at').textContent=t;$('ap').textContent=p;$('re').hidden=false}
 async function demarrer(){
-  $('re').hidden=true;
+  $('re').hidden=true;api('theme').then(j=>vetirPage(j.theme),()=>{});
   try{
     if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));HORS=new Set(DON.hors);VUES=await api('apercus').catch(()=>({}));await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
     $('at').textContent=$t`Ouverture de ta partie`;$('ap').textContent='';
@@ -64,7 +64,7 @@ addEventListener('focus',verifier);
 
 /* ---- Modifier et annuler ---- */
 const L=()=>S.L[vu],I=()=>L().inv[Math.min(onglet,L().inv.length-1)];
-function change(f){passe.push(S);S=copy(S);plan=null;f();dessiner()}
+function change(f){passe.push(S);futur=[];S=copy(S);plan=null;f();dessiner()}
 // Ajouter un outil, ou l'annuler, décale les numéros des lieux : on retrouve celui qui était ouvert.
 function garderLieu(f){const k=cleLieu(L());f();vu=S.L.findIndex(l=>cleLieu(l)===k);if(vu<0){vu=0;onglet=0;if(page==='lieu')page='outils';if(page==='atelier'){page='vaisseaux';pleinEcran(false)}}B.dest=''}
 const listeA=()=>plan?plan.a:I().a;
@@ -83,12 +83,22 @@ async function choisir(id,force){
 }
 function dessiner(){
   menuSauvegarde();
-  $('info').hidden=false;$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${n}. ${$t`Clique pour modifier ce montant`}" aria-label="${n}">${icone(CAT[MONNAIES[k]][1])}${n.split(nb(S.M[k])).map(x=>x&&`<span class="mot">${x}</span>`).join(nb(S.M[k]))}</button>`).join('')+`<span>${ico('temps')}${$t`${nb(inf.heures)} h de jeu`}</span>`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','missions','etapes','recompenses','apparence','atelier','copies','version','apropos'])$('p_'+p).hidden=p!==page;
-  dMenu();
-  const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();
+  $('info').hidden=page==='accueil';$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${n}. ${$t`Clique pour modifier ce montant`}" aria-label="${n}">${icone(CAT[MONNAIES[k]][1])}${n.split(nb(S.M[k])).map(x=>x&&`<span class="mot">${x}</span>`).join(nb(S.M[k]))}</button>`).join('')+`<span>${ico('temps')}${$t`${nb(inf.heures)} h de jeu`}</span>`;
+  for(const p of ['accueil','lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','missions','etapes','recompenses','apparence','atelier','copies','version','apropos'])$('p_'+p).hidden=p!==page;
+  const m=modifs(),n=m.ordres.length;touches=lieuxTouches(m.ordres);dMenu();
+  $('foot').hidden=!passe.length&&!futur.length;$('cnt').textContent=n?$p(Math.max(1,m.texte.reduce((s,x)=>s+x[1].length,0)),$q`changement non enregistré`,$q`changements non enregistrés`):$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
+  $('foot').querySelector('[data-a=annuler]').disabled=!passe.length;$('foot').querySelector('[data-a=retablir]').disabled=!futur.length;
+  ({accueil:dAccueil,lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();
 }
+/* Ce qui a changé depuis l'ouverture, d'après la liste des changements à enregistrer : des pages, et des lieux. */
+let touches=new Set;
+const PAGE_DE={monnaies:'avoir',reputation:'avoir',reputationSysteme:'avoir',connaissances:'savoirs',placesCompagnons:'compagnons',supprimerCompagnon:'compagnons',compagnon:'compagnons',colonie:'colonies',base:'voyages',supprimerTeleporteur:'voyages',teleporteur:'voyages',voyage:'voyages',combat:'voyages',etapes:'etapes',mission:'missions',recompenses:'recompenses',apparence:'apparence',titre:'apparence',supprimerFregate:'fregates',nouvelleFregate:'fregates',fregate:'fregates',pilote:'escadron',vaisseauActuel:'vaisseaux',supprimerVaisseau:'vaisseaux',outilActuel:'outils',supprimerOutil:'outils'},
+  GENRE_DE={outil:'tool',nouvelOutil:'tool',vaisseau:'ship',nouvelleCorvette:'ship',corvette:'ship',vehicule:'veh',cargo:'cargo'};
+function lieuxTouches(ordres){
+  const t=new Set;for(const o of ordres){if(PAGE_DE[o.quoi]){t.add(PAGE_DE[o.quoi]);continue}
+    const l=o.quoi==='inventaire'?S.L.find(l=>l.inv.some(v=>v.ou===o.ou)):S.L.find(l=>l.k===GENRE_DE[o.quoi]&&l.i===(o.i??0));if(l)t.add(cleLieu(l))}
+  return t}
+const point=o=>o?`<em class="pt" role="img" aria-label="${$t`Modifié`}" title="${$t`Modifié, pas encore enregistré`}"></em>`:'';
 const aller=(p,n)=>{page=p;triOuv=false;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
 const compter=ids=>[...ids.reduce((m,i)=>m.set(i,(m.get(i)||0)+1),new Map)].map(([i,n])=>obj(i)[0]+(obj(i)[2]?' '+obj(i)[2]:'')+(n>1?` ${$t`(${n} fois)`}`:'')).join(', '),retires=r=>r.length?`${$t`Seront retirés :`} `+compter(r.map(s=>s.id))+'.':$t`Rien n’est retiré.`;
@@ -111,8 +121,8 @@ function vueDe(l){
   if(l.sous==='Corvette')return l.corv?.length?{ty:'Corvette',ids:l.corv}:null;
   const ty=COQUES[l.sous];if(!ty)return null;
   const r=lirePieces(ty,connues(l));return{ty,ids:r?r.map((j,k)=>DON.pieces[ty][k][j]):exemple(ty),teintes:l.look.teintes,ex:!r}}
-const apercuListe=v=>{if(!v)return`<span class="vig" aria-hidden="true">${ico('cube')}</span>`;
-  const k=JSON.stringify([v.ty,v.ids,v.teintes]);if(!VIG.has(k))VIG.set(k,{v});const g=VIG.get(k);
+const apercuListe=(v,t=[240,150])=>{if(!v)return`<span class="vig" aria-hidden="true">${ico('cube')}</span>`;
+  const k=JSON.stringify([v.ty,v.ids,v.teintes,t]);if(!VIG.has(k))VIG.set(k,{v,t});const g=VIG.get(k);
   return`<span class="vig" data-vig="${esc(k)}" ${v.ex?`title="${$t`Le jeu calcule la forme exacte, que l’éditeur ne sait pas retrouver. L’image montre un exemple du même modèle.`}"`:'aria-hidden="true"'}>${dansVig(g)}${v.ex?`<small>${$t`Exemple`}</small>`:''}</span>`};
 const dansVig=g=>g.url?`<img src="${g.url}" alt="">`:g.non?ico('cube'):'';
 async function dessinerVignettes(){
@@ -121,12 +131,15 @@ async function dessinerVignettes(){
     // seulement ce qui est à l'écran : changer de page arrête la suite
     const e=[...document.querySelectorAll('main .vig[data-vig]:empty,main .vig[data-vig]>small:only-child')].map(x=>x.closest('.vig')).find(x=>x.offsetParent);if(!e)break;
     const g=VIG.get(e.dataset.vig),{ty,ids,teintes}=g.v;await new Promise(r=>setTimeout(r));
-    try{vue??=creerVue();g.url=await vue.vignette(ty,ids,teintes,240,150)}catch{g.non=true}
+    try{vue??=creerVue();g.url=await vue.vignette(ty,ids,teintes,...g.t)}catch{g.non=true}
     document.querySelectorAll('.vig[data-vig]').forEach(x=>{if(x.dataset.vig===e.dataset.vig&&!x.querySelector('img,svg'))x.insertAdjacentHTML('afterbegin',dansVig(g))});
   }}finally{vigEnCours=false;vue?.fermer()}
 }
+/* Les actions plus rares d'une ligne, rangées derrière un bouton « … ». */
+const menuLigne=(l,n)=>`<div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${esc(nomDe(l))}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden><button class="it" data-re="${n}">${ico('crayon')}${$t`Renommer`}</button>${supprimable(l)?`<button class="it" data-a="supprimer" data-n="${n}">${ico('supprimer')}${$t`Supprimer`}</button>`:''}</div></div>`;
+function menusLigne(sauf){document.querySelectorAll('.pm').forEach(m=>{const b=m.previousElementSibling,o=b===sauf&&m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',o)})}
 function dListe(k){
-  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${ico('ajouter')}${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${ico('ajouter')}${$t`Créer une corvette`}</button><button class="btn" data-p="build">${ico('ajouter')}${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}${numero(l)}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();dessinerVignettes();
+  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${ico('ajouter')}${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${ico('ajouter')}${$t`Créer une corvette`}</button><button class="btn" data-p="build">${ico('ajouter')}${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp${edite===n?'':' lig'}">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2><button class="nl" data-l="${n}">${esc(nomDe(l))}${numero(l)}</button></h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div>`}${classes(l,n)}${actuel(l,n)}${edite===n?'':menuLigne(l,n)}</div>`).join('');viser();dessinerVignettes();
 }
 
 /* ---- Menu : peu de lignes, des groupes dont un seul est ouvert, une seule ligne pour les coffres ---- */
@@ -145,16 +158,17 @@ const groupeDe=()=>GROUPES().find(g=>surLieuPage()?g.l(L()):g.p.includes(page)||
 /* Deux vaisseaux ou outils de même nom, souvent sans nom, se distinguent par leur rang dans la liste. */
 const numero=l=>{const r=l.k==='ship'||l.k==='tool'?rang(l,S.L):'';return r?` <small class="num">${r.trim().slice(1,-1)}</small>`:''};
 const boutonLieu=(l,i,c='sub')=>{const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
-  return`<button data-l="${i}" class="${c}" ${surLieuPage()&&i===vu?'aria-current="page"':''}>${l.k?rk(l.c):ico('exo')}<span>${esc(nomDe(l))}${numero(l)}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`};
+  return`<button data-l="${i}" class="${c}" ${surLieuPage()&&i===vu?'aria-current="page"':''}>${l.k?rk(l.c):ico('exo')}<span>${esc(nomDe(l))}${numero(l)}</span>${act?`<i>${$t`Actuel`}</i>`:''}${point(touches.has(cleLieu(l)))}</button>`};
 function dMenu(){
   if(surLieuPage()&&estCoffre(L()))coffreVu=cleLieu(L());
-  const ici=groupeDe(),b=(k,n)=>k==='corvetteNeuve'?`<button class="sub creer" data-a="${k}">${ico('ajouter')}<span>${n}</span></button>`:`<button class="sub${CREER.includes(k)?' creer':''}" data-p="${k}" ${page===k?'aria-current="page"':''}>${ico(CREER.includes(k)?'ajouter':k)}<span>${n}</span></button>`;
+  const ici=groupeDe(),b=(k,n)=>k==='corvetteNeuve'?`<button class="sub creer" data-a="${k}">${ico('ajouter')}<span>${n}</span></button>`:`<button class="sub${CREER.includes(k)?' creer':''}" data-p="${k}" ${page===k?'aria-current="page"':''}>${ico(CREER.includes(k)?'ajouter':k)}<span>${n}</span>${point(touches.has(k))}</button>`;
   const y=$('nav').scrollTop,seuls=S.L.map((l,i)=>[l,i]).filter(([l])=>!l.k&&!estCoffre(l));
-  $('nav').innerHTML=`<button class="cher" data-p="cherche" ${page==='cherche'?'aria-current="page"':''}>${ico('loupe')}<span>${$t`Rechercher`}</span><kbd>${$t`Ctrl K`}</kbd></button>`
+  $('nav').innerHTML=`<button class="cher" data-p="cherche" ${page==='cherche'?'aria-current="page"':''}>${ico('loupe')}<span>${$t`Rechercher`}</span><kbd>${$t`Ctrl K`}</kbd></button><button data-p="accueil" ${page==='accueil'?'aria-current="page"':''}>${ico('accueil')}<span>${$t`Accueil`}</span></button>`
     +seuls.map(([l,i])=>boutonLieu(l,i,'')).join('')
     +GROUPES().map(g=>{const M=S.L.map((l,i)=>[l,i]).filter(([l])=>g.l(l)),sous=[...M.map(([l,i])=>boutonLieu(l,i)),...(g.plus||[]).map(x=>b(...x))];if(!sous.length)return'';
-      const co=g.k==='coffres',o=!co&&grpOuv===g.k,actif=ici===g.k&&(co||!o);
-      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('');
+      const co=g.k==='coffres',o=!co&&grpOuv===g.k,actif=ici===g.k&&(co||!o),
+        pt=g.p.some(p=>touches.has(p))||!o&&(M.some(([l])=>touches.has(cleLieu(l)))||(g.plus||[]).some(x=>touches.has(x[0])));
+      return`<div class="grp${o?' ouv':''}" data-grp="${g.k}"><button data-groupe="${g.k}" ${co?actif?'aria-current="page"':'':`${g.p.includes(page)?'aria-current="page" ':''}`+`aria-expanded="${o}"${actif?' class="ici"':''}`}>${ico(g.k)}<span>${g.n}</span>${point(pt)}${co?'':ico('chevron')}</button><div class="ss">${sous.join('')}</div></div>`}).join('');
   $('nav').scrollTop=y;
   dEntete();
 }
@@ -182,13 +196,18 @@ function dEntete(){
   $('btcop').innerHTML=ico('copies');$('btcop').setAttribute('aria-label',$t`Copies de sécurité`);$('btcop').dataset.bulle=$t`Copies de sécurité`+'\n'+$t`Une copie est faite avant chaque enregistrement.`;
   if(n&&majVue!==maj.derniere&&page!=='version'){majVue=maj.derniere;dire($t`La version ${esc(maj.derniere)} est disponible : clique sur « Mise à jour », en haut de la fenêtre.`,9000)}
 }
+/* Clair, sombre, ou automatique : l'éditeur suit alors Windows. */
+let theme='auto';
+function vetirPage(t){theme=['clair','sombre'].includes(t)?t:'auto';const h=document.documentElement;if(theme==='auto')delete h.dataset.theme;else h.dataset.theme=theme==='clair'?'light':'dark'}
+async function changerTheme(t){vetirPage(t);reglages(true);$('regm').querySelector(`[data-th="${theme}"]`).focus();try{await api('theme',{theme})}catch(e){dire(e.message)}}
 function reglages(o){
-  if(o)$('regm').innerHTML=`<h3>${$t`Paramètres`}</h3><label class="lg">${ico('langue')}<span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label><button class="it" data-p="version">${ico('maj')}<b>${$t`Version et mises à jour`}</b></button><button class="it" data-p="apropos">${ico('infos')}<b>${$t`À propos`}</b></button>`;
+  if(o)$('regm').innerHTML=`<h3>${$t`Paramètres`}</h3><label class="lg">${ico('langue')}<span>${$t`Langue`}</span><select id="lg">${Object.entries(LANGUES).map(([k,n])=>`<option value="${k}" ${k===LG?'selected':''}>${n}</option>`).join('')}</select></label><div class="lg">${ico(theme)}<span id="thl">${$t`Thème`}</span><div class="seg" role="group" aria-labelledby="thl">${Object.entries({clair:$t`Clair`,sombre:$t`Sombre`,auto:$t`Automatique`}).map(([k,n])=>`<button data-th="${k}" aria-pressed="${k===theme}" ${k==='auto'?`title="${$t`Suit le réglage de Windows`}"`:''}>${n}</button>`).join('')}</div></div><button class="it" data-p="version">${ico('maj')}<b>${$t`Version et mises à jour`}</b></button><button class="it" data-p="apropos">${ico('infos')}<b>${$t`À propos`}</b></button>`;
   $('regm').hidden=!o;$('btreg').setAttribute('aria-expanded',o);
 }
 
 /* ---- Recherche d'une page, d'un vaisseau ou d'un coffre, par son nom ou par ce qu'on y règle ---- */
 const PAGES=()=>[
+  ['accueil',$t`Accueil`,''],
   ['avoir',$t`Monnaies et réputation`,$t`argent unités nanites vif-argent guildes factions`],
   ['apparence',$t`Apparence`,$t`personnage tenue casque couleurs titre`],
   ['savoirs',$t`Connaissances`,$t`recettes plans technologies mots glyphes langues`],
@@ -698,10 +717,54 @@ async function installerMaj(){
 
 /* ---- Copies de sécurité ---- */
 let lc=null;
+const RESUMES=new Map;let lecture=false;
+/* L'essentiel d'une partie, pour comparer une copie à la partie actuelle. */
+const resumer=r=>({h:r.heures,M:r.etat.M,L:r.etat.L.filter(l=>l.k==='ship'||l.k==='tool').map(l=>({k:l.k,n:nomDe(l),q:[l.k,l.i,l.sous,l.look?.graine||l.mod?.graine]+''}))});
+const nomMonnaie=k=>obj(MONNAIES[k])[0],heuresDe=h=>$t`${nb1(h)} h`;
+function resumeCopie(c){
+  const r=RESUMES.get(c.nom);if(!r)return'<span class="sq" aria-hidden="true"></span>';if(r.erreur)return`<p>${$t`Le contenu de cette copie n’a pas pu être lu.`}</p>`;
+  const n=k=>r.L.filter(l=>l.k===k).length,puce=(i,t,x='')=>`<li>${i}<span>${t}</span>${x}</li>`,vers=(a,b)=>a===b?`<b>${a}</b>`:`<b class="ec">${a} → ${b}</b>`;
+  // d'un autre emplacement de sauvegarde : rien à comparer, on dit seulement ce qu'elle contient
+  const ici=parties.find(p=>p.id===pid)?.fichier===c.fichier,a=ici?resumer({heures:inf.heures,etat:S0}):r,manque=(x,y,k)=>x.L.filter(l=>l.k===k&&!y.L.some(z=>z.q===l.q)).map(l=>esc(l.n)).join(', ');
+  const E=[a.h.toFixed(1)!==r.h.toFixed(1)&&puce(ico('temps'),$t`Temps de jeu`,vers(heuresDe(a.h),heuresDe(r.h))),...Object.keys(MONNAIES).map(k=>a.M[k]!==r.M[k]&&puce(icone(CAT[MONNAIES[k]][1]),esc(nomMonnaie(k)),vers(nb(a.M[k]),nb(r.M[k])))),
+    ...[['ship','vaisseaux',$t`Vaisseaux qui reviendraient`,$t`Vaisseaux qui disparaîtraient`],['tool','outils',$t`Multi-outils qui reviendraient`,$t`Multi-outils qui disparaîtraient`]].flatMap(([k,i,plus,moins])=>[[manque(r,a,k),plus],[manque(a,r,k),moins]].map(([l,t])=>l&&puce(ico(i),t,`<b class="ec">${l}</b>`)))].filter(Boolean);
+  if(ici)return E.length?`<p>${$t`Si tu la restaures, par rapport à ta partie enregistrée :`}</p><ul class="ecarts">${E.join('')}</ul>`:`<p>${$t`Mêmes monnaies, vaisseaux, multi-outils et temps de jeu que ta partie enregistrée.`}</p>`;
+  return`<ul class="ecarts">${puce(ico('temps'),$t`Temps de jeu`,`<b>${heuresDe(r.h)}</b>`)}${puce(ico('vaisseaux'),$t`Vaisseaux`,`<b>${n('ship')}</b>`)}${puce(ico('outils'),$t`Multi-outils`,`<b>${n('tool')}</b>`)}${Object.keys(MONNAIES).map(k=>puce(icone(CAT[MONNAIES[k]][1]),esc(nomMonnaie(k)),`<b>${nb(r.M[k])}</b>`)).join('')}</ul>`;
+}
+/* Une copie pèse plusieurs mégaoctets : on ne lit que celles qui sont à l'écran, l'une après l'autre. */
+async function lireCopies(){
+  if(lecture)return;lecture=true;
+  try{for(;;){
+    const h=$('main').getBoundingClientRect(),e=page==='copies'&&[...$('l_cop').querySelectorAll('[data-res]')].find(x=>{const r=x.getBoundingClientRect();return!RESUMES.has(x.dataset.res)&&r.bottom>h.top&&r.top<h.bottom});if(!e)break;
+    const n=e.dataset.res;try{RESUMES.set(n,resumer(lire((await api('copies/'+encodeURIComponent(n))).donnees)))}catch{RESUMES.set(n,{erreur:true})}
+    const z=[...$('l_cop').querySelectorAll('[data-res]')].find(x=>x.dataset.res===n),c=lc.find(x=>x.nom===n);if(z&&c)z.innerHTML=resumeCopie(c);
+  }}finally{lecture=false}
+}
+$('main').addEventListener('scroll',()=>page==='copies'&&lireCopies());
 async function dCopies(){
   $('oucop').textContent=`${$t`Elles sont rangées dans`} `+copies+'.';
-  const d=()=>$('l_cop').innerHTML=!lc?'':lc.map(c=>{const p=parties.find(x=>x.fichier===c.fichier),[,j,h]=c.nom.match(/^(\S+) (\S+)/)||[];return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(p?titrePartie(p):c.fichier)}</h2><p>${$t`Copie du ${quand(j+'T'+h.replaceAll('-',':'))}`}</p></div><button class="btn" data-cop="${esc(c.nom)}">${ico('restaurer')}${$t`Restaurer`}</button></div>`}).join('')||`<p>${$t`Aucune copie pour l’instant.`}</p>`;
+  const d=()=>{$('l_cop').innerHTML=!lc?'':lc.map(c=>{const p=parties.find(x=>x.fichier===c.fichier),[,j,h]=c.nom.match(/^(\S+) (\S+)/)||[];return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(p?titrePartie(p):c.fichier)}</h2><p>${$t`Copie du ${quand(j+'T'+h.replaceAll('-',':'))}`}</p></div><button class="btn" data-cop="${esc(c.nom)}">${ico('restaurer')}${$t`Restaurer`}</button><div class="res-c" data-res="${esc(c.nom)}">${resumeCopie(c)}</div></div>`}).join('')||`<p>${$t`Aucune copie pour l’instant.`}</p>`;lireCopies()};
   d();try{lc=await api('copies');if(page==='copies')d()}catch(e){dire(e.message)}
+}
+
+/* ---- Accueil : la partie d'un coup d'œil ---- */
+let vueP=null;
+function dAccueil(){
+  const p=parties.find(x=>x.id===pid),v=S.L.findIndex(l=>l.k==='ship'&&l.i===S.cur),o=S.L.findIndex(l=>l.k==='tool'&&l.i===S.tcur),V=S.L[v],O=S.L[o],
+    leg=(l,n,t)=>`<div class="nom"><small>${t}</small><h2>${rk(l.c)}<button class="nl" data-l="${n}">${esc(nomDe(l))}${numero(l)}</button></h2>${l.sous&&!nomDe(l).startsWith($t(l.sous))?`<p>${$t(l.sous)}</p>`:''}</div>${ico('chevron')}`;
+  $('ac_t').innerHTML=`<h1>${esc(inf.nom||titrePartie(p))}</h1><p>${$t`Enregistrée le ${quand(p.date)}`}, ${$t`${nb(inf.heures)} h de jeu`}</p>`;
+  $('ac_m').innerHTML=Object.keys(MONNAIES).map(k=>`<button data-mon="${k}" title="${$t`Clique pour modifier ce montant`}">${icone(CAT[MONNAIES[k]][1])}<span><b>${nb(S.M[k])}</b><small>${esc(nomMonnaie(k))}</small></span></button>`).join('');
+  $('ac_v').hidden=!V;$('ac_o').hidden=!O;const vv=V&&vueDe(V);
+  if(V){$('ac_vl').innerHTML=leg(V,v,$t`Vaisseau actuel`);$('ac_ex').hidden=!vv?.ex;if(vv)view3d($('ac_v3'),vv.ty,vv.ids,vv.teintes);else $('ac_v3').innerHTML=`<span class="sil fixe">${ico('vaisseaux')}</span>`}
+  if(O){$('ac_ol').innerHTML=leg(O,o,$t`Outil actuel`);const h=apercuListe(vueDe(O),[640,400]);if(dAccueil.o!==h||!$('ac_o3').firstChild){$('ac_o3').innerHTML=h;dAccueil.o=h}}
+  $('ac_pl').innerHTML=`<div class="nom"><small>${$t`Personnage`}</small><h2><button class="nl" data-p="apparence">${$t`Apparence`}</button></h2></div>${ico('chevron')}`;
+  $('ac_r').innerHTML=[['cherche',$t`Rechercher un objet`,'loupe'],...S.libresV.length?[['corvetteNeuve',$t`Créer une corvette`,'ajouter']]:[],['savoirs',$t`Connaissances`],['missions',$t`Missions`],['voyages',$t`Bases et voyages`],['copies',$t`Copies de sécurité`]].map(([k,n,i])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${ico(i||k)}${n}</button>`).join('');
+  // le vaisseau d'abord ; le personnage et l'outil se dessinent ensuite, sans retarder l'affichage
+  clearTimeout(dAccueil.t);dAccueil.t=setTimeout(async()=>{if(page!=='accueil')return;await apercuAccueil();if(page==='accueil')dessinerVignettes()},60);
+}
+async function apercuAccueil(){
+  const b=$('ac_p3'),non=()=>b.innerHTML=`<span class="sil fixe">${ico('personnage')}</span>`;if(!b.firstChild)b.innerHTML=silhouette('personnage');
+  try{await chargerParcours();const a=S.A,r=a&&peuple(a);if(!r)return non();await(vueP??=creerVue()).personnage(b,a,r)}catch(e){console.warn(e);non()}
 }
 
 /* ---- Verre ----
@@ -751,7 +814,7 @@ const IC={ajouter:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 6 6 6-6 6"
 Object.assign(IC,ICONES);
 IC.de='<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1" stroke-width="2.4"/>';
 const ico=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-for(const [a,n] of[['annuler','annuler'],['revoir','disquette']])$('foot').querySelector(`[data-a=${a}]`).insertAdjacentHTML('afterbegin',ico(n));
+for(const [a,n] of[['annuler','annuler'],['retablir','retablir'],['revoir','disquette']])$('foot').querySelector(`[data-a=${a}]`).insertAdjacentHTML('afterbegin',ico(n));
 let plein=false;
 /* Plein écran : la fenêtre de l'éditeur s'en charge. Dans Edge, c'est le navigateur, à qui l'on demande de nous laisser Échap. */
 function pleinEcran(oui){if(oui===plein)return;plein=oui;document.body.classList.toggle('plein',oui);
@@ -981,7 +1044,8 @@ async function ecrire(b){
 const statsAuMax=l=>{for(const [k,,b] of limites(l))if(b!=null)l.st[k]=Math.max(l.st[k],b)};
 const inv=()=>S.L[vu].inv[onglet],apercu=()=>{sel=null;fresh=new Set(plan.a.flatMap((s,i)=>s?[i]:[]));dessiner()};
 const act={
-  annuler(){if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}if(plan){plan=null}else garderLieu(()=>S=passe.pop());sel=null;edite=-1;dessiner()},revoir,fermer,ecrire,installerMaj,quitter(){hote.postMessage('fin')},
+  annuler(){if(!passe.length)return;if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}if(plan){plan=null}else garderLieu(()=>{futur.push(S);S=passe.pop()});sel=null;edite=-1;dessiner()},
+  retablir(){if(!futur.length)return;if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}plan=null;garderLieu(()=>{passe.push(S);S=futur.pop()});sel=null;edite=-1;dessiner()},revoir,fermer,ecrire,installerMaj,quitter(){hote.postMessage('fin')},
   chercherMaj(){maj=null;majErr='';dessiner();chercherMaj()},
   copierVersion,
   sansnom(){edite=-1;dessiner()},
@@ -1056,11 +1120,12 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#reg')&&!$('regm').hidden)reglages(false);
   if(!e.target.closest('#pj')&&!$('pjm').hidden)pastille(false);
   if(!e.target.closest('#tri')&&triOuv)menuTri(false);
-  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  const b=e.target.closest('button');menusLigne(b?.matches('[data-plus]')?b:null);if(!b)return;const d=b.dataset;
   if(b.id==='btcop')menu(false);
   if(d.a)act[d.a](b);
   else if(b.id==='svb')menu($('svm').hidden);else if(b.id==='re')demarrer();
   else if(b.id==='btreg')reglages($('regm').hidden);
+  else if(d.th)changerTheme(d.th);
   else if(d.groupe)ouvrirGroupe(d.groupe);
   else if(d.sv)choisir(d.sv,d.f);
   else if(d.mon){aller('avoir');$('m_'+d.mon).focus();$('m_'+d.mon).select()}
@@ -1117,9 +1182,10 @@ document.addEventListener('keydown',e=>{
     if(AT.dedans&&(k==='pageup'||k==='pagedown')){e.preventDefault();return changerEtage(k==='pageup'?1:-1)}
     if(k==='r'&&AT.pose)return tournerPiece();if(k==='escape'&&$('svm').hidden){if(renoncer())return;if(plein)return pleinEcran(false)}
     if((k==='delete'||k==='backspace')&&AT.sel.length&&!AT.pose){e.preventDefault();return actAtelier.at_retirer()}}
-  if(e.key==='Escape'){if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
+  if(e.key==='Escape'){const pl=document.querySelector('[data-plus][aria-expanded=true]');if(pl){menusLigne();pl.focus()}else if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
   else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}
-  else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&passe.length&&!$('dlg').open){e.preventDefault();act.annuler()}
+  else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&!$('dlg').open){e.preventDefault();e.shiftKey?act.retablir():act.annuler()}
+  else if(e.key.toLowerCase()==='y'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&S&&!$('dlg').open){e.preventDefault();act.retablir()}
 });
 for(const [z,f] of[['pointerover',e=>e.pointerType!=='touch'],['focusin',e=>e.target.matches(':focus-visible')]])$('p_atelier').addEventListener(z,e=>{const b=e.target.closest('[data-info]');if(b?f(e):z==='pointerover')infoC(b)});
 $('p_atelier').addEventListener('pointerleave',()=>infoC());$('p_atelier').addEventListener('click',()=>infoC());$('p_atelier').addEventListener('scroll',()=>infoC(),true);
@@ -1168,7 +1234,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(t.id==='qty'){const n=Math.min(+t.max,Math.max(1,t.value|0));change(()=>inv().a[sel].q=n)}
   else if(d.flt){flt[d.flt]=t.value;dAjout();$('res').scrollTop=0}
   else if(d.st){const v=Math.max(0,Math.min(999,+t.value||0));change(()=>S.L[vu].st[d.st]=v)}
-  else if(t.id==='sfam'){const k=cleLieu(L());for(const X of [S,S0,...passe]){const l=X.L.find(l=>cleLieu(l)===k);if(l)l.fam=t.value}dStats()}
+  else if(t.id==='sfam'){const k=cleLieu(L());for(const X of [S,S0,...passe,...futur]){const l=X.L.find(l=>cleLieu(l)===k);if(l)l.fam=t.value}dStats()}
   else if(t.id==='kfam'){K.fam=t.value;dBuildO()}
   else if(t.id==='kgr'){const g=graineLue(t.value);if(g)K.g=g;else dire($t`Le numéro doit contenir 1 à 16 chiffres ou lettres de A à F, sans commencer par 0.`);dBuildO()}
   else if(t.id==='kto'){K.to=t.value;const l=outilVise();if(l){K.c=l.c||'S';if(K.m==='classic'&&l.look.modele==='classic')K.fam=l.fam}dBuildO()}

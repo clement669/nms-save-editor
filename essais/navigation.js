@@ -7,8 +7,8 @@ const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swi
 let ko=0;const ok=(n,v,x)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n,v?'':x??'')};p.on('pageerror',e=>ok('erreur de page',false,e.message));
 const n=q=>p.locator(q).count(),vis=q=>p.locator(q+':visible').count(),ouverts=()=>p.locator('.grp.ouv').evaluateAll(l=>l.map(x=>x.dataset.grp).join()),titre=()=>p.innerText('main:visible h1');
 await p.goto(url);await p.waitForSelector('body.ouvert');
-ok('tout replié au départ',await ouverts()==='');ok('dix lignes au plus',await vis('#nav button')<=10,await vis('#nav button'));
-ok('aucun défilement du menu',await p.$eval('#nav',e=>e.scrollHeight<=e.clientHeight));ok('groupe de la page signalé',await n('#nav .ici')===1);
+ok('tout replié au départ',await ouverts()==='');ok('onze lignes au plus',await vis('#nav button')<=11,await vis('#nav button'));
+ok('aucun défilement du menu',await p.$eval('#nav',e=>e.scrollHeight<=e.clientHeight));ok('aucun groupe signalé sur l’accueil',await n('#nav .ici')===0);
 await p.click('[data-groupe=outils]');ok('un groupe ouvert',await ouverts()==='outils'&&await p.locator('#p_outils').isVisible());
 await p.click('[data-groupe=personnage]');ok('le précédent se referme',await ouverts()==='personnage'&&await p.locator('#p_avoir').isVisible());
 await p.click('[data-groupe=personnage]');ok('deuxième clic : replié, même page',await ouverts()===''&&await p.locator('#p_avoir').isVisible());
