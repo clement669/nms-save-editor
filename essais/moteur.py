@@ -123,7 +123,7 @@ try:
     # Flotte : types, numéros, suppressions, cargo, escadron, réparations
     _,P,d0=ouvrir();NF=len(P['FleetFrigates']);G='0x1234567890ABCDEF'
     occ=lambda P,k:[i for i,x in enumerate(P[k]) if (x if k=='Multitools' else x['Resource'])['Seed'][0]]
-    V,O=occ(P,'ShipOwnership'),occ(P,'Multitools');v1,v2,o1,o2=V[-1],V[0],O[-1],O[0]
+    V,O=occ(P,'ShipOwnership'),occ(P,'Multitools');W=[i for i in V if 'BIGGS' not in P['ShipOwnership'][i]['Resource']['Filename']];v1,v2,o1,o2=W[-1],W[0],O[-1],O[0]
     libreP=next(i for i,x in enumerate(P['SquadronPilots']) if not x['NPCResource']['Seed'][0])
     for nom,c in{'type de vaisseau':[{'quoi':'vaisseau','i':v2,'modele':'X'}],'numéro':[{'quoi':'vaisseau','i':v2,'graine':'0xZZ'}],'type de cargo':[{'quoi':'cargo','modele':'X'}],'supprimer le vaisseau actuel':[{'quoi':'vaisseauActuel','i':v1},{'quoi':'supprimerVaisseau','i':v1}],'supprimer un emplacement vide':[{'quoi':'supprimerVaisseau','i':11}],'supprimer deux fois':[{'quoi':'supprimerVaisseau','i':v1}]*2,'supprimer toutes les frégates':[{'quoi':'supprimerFregate','i':i} for i in range(NF)],'pilote incomplet':[{'quoi':'pilote','i':libreP,'race':'Traders'}],'pilote inconnu':[{'quoi':'pilote','i':9}]}.items():
         av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
