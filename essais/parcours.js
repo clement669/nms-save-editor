@@ -4,7 +4,7 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=r
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'pa-')),D=path.join(T,'st_1');fs.mkdirSync(D);
 for(const f of['save5.hg','mf_save5.hg']){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
 const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'copies'),'--sans-fenetre','--rester']),url=await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())));
-const b=await chromium.launch(),p=await b.newPage({locale:'fr-FR',viewport:{width:1360,height:880}}),err=[];p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(15000);
+const b=await chromium.launch(),p=await b.newPage({reducedMotion:'reduce',locale:'fr-FR',viewport:{width:1360,height:880}}),err=[];await require('./menu')(p);p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(15000);
 let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},poser=async(q,v)=>{await p.fill(q,String(v));await p.press(q,'Tab')};
 const vue=async n=>{await p.screenshot({path:`/tmp/${n}.png`});await p.setViewportSize({width:700,height:880});ok(n+' : pas de débordement',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.getElementById('main').scrollWidth<=document.getElementById('main').clientWidth));await p.screenshot({path:`/tmp/${n}2.png`});await p.setViewportSize({width:1360,height:880})};
 const enreg=async()=>{await p.click('[data-a=revoir]');await p.waitForSelector('[data-a=ecrire]');const t=await p.innerText('dialog');await p.click('[data-a=ecrire]');await p.waitForFunction(()=>!document.getElementById('dlg').open||/Rien|relue/.test(document.getElementById('dt').textContent),null,{timeout:30000});return t};

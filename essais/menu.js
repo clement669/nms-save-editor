@@ -1,0 +1,2 @@
+// Les séries de fonctions passent par tous les lieux : on déplie le menu pour elles. Le menu lui-même est vérifié par navigation.js.
+module.exports=p=>p.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.grp .ss{display:block!important}.tabs.un{display:flex!important}@media(max-width:820px){.grp .ss{display:flex!important}}';document.head.append(s)}));

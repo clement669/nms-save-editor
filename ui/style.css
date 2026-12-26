@@ -10,7 +10,7 @@ button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}butt
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1,h2,h3{font-family:"Red Hat Display","Segoe UI",sans-serif;margin:0;line-height:1.15}
 #top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 18px;color:#dcebe7;font-size:14px}
-#top b{font-family:"Red Hat Display","Segoe UI",sans-serif;font-size:15px}#top span{color:#9fc0bd}#top .r{margin-left:auto}
+#top b{font-family:"Red Hat Display","Segoe UI",sans-serif;font-size:15px}#top span{color:#9fc0bd}#top>#sv{margin-right:auto!important}#top:has(>#sv[hidden])>b{margin-right:auto!important}
 nav{color:#dcebe7;overflow:auto;padding:6px 10px 16px}
 nav button{display:flex;width:100%;min-height:40px;align-items:center;padding:0 12px;border-radius:7px;text-align:left}
 nav button:hover{background:var(--side2)}nav button.sub{padding-left:28px;font-size:14px;color:#b9d2ce}
@@ -213,7 +213,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 body.plein:has(#p_atelier:not([hidden])){grid-template:minmax(0,1fr)/minmax(0,1fr)}body.plein:has(#p_atelier:not([hidden])) :is(#top,#jeu,nav){display:none}body.plein:has(#p_atelier:not([hidden])) #main{grid-area:1/1;border-radius:0}
 body:has(#p_atelier:not([hidden])) #foot{background:#0c262bd9;border:1px solid #ffffff26;backdrop-filter:blur(8px)}
 @media(prefers-reduced-motion:reduce){.tir,.outc{transition:none}}
-.tnc{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}.tnc button{aspect-ratio:1;border-radius:6px;border:2px solid var(--line);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}.tnc [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.tnc{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0 2px}.tnc button{aspect-ratio:1.35;border-radius:6px;border:2px solid var(--line);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}.tnc [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .seg.fin{display:grid;grid-template-columns:1fr 1fr}.seg.fin button{font-size:14px;padding:0 6px}
 .mcv{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}.mcv li{display:flex;justify-content:space-between;gap:10px;align-items:center}.mcv b{display:flex;gap:4px}.mcv .rk{min-width:22px;height:22px;font-size:13px}
 @container(max-width:760px){.gche{width:200px}.outc{left:226px;flex-direction:column;align-items:flex-start}.drte{width:210px}}
@@ -226,3 +226,19 @@ body:has(#p_atelier:not([hidden])) #foot{background:#0c262bd9;border:1px solid #
 .jg{grid-column:1/-1;height:5px;border-radius:3px;background:#ffffff24;display:flex;overflow:hidden}.jg u{background:#7ff5df;text-decoration:none}.jg s{background:#8dff9a}.plus i{color:#8dff9a}.moins i{color:#ff9d8f}.moins s{background:#ff7a68}
 .jau.serre ul{gap:4px}.jau.serre li{grid-template-columns:minmax(0,1fr) 34px auto;align-items:center;font-size:12.5px;line-height:1.3}.jau.serre span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jau.serre .jg{grid-area:1/2}.jau.serre b{grid-area:1/3;min-width:46px;text-align:right}.jau.replie ul{display:none}
 .tch.gl::after{content:"";position:absolute;inset:0;border-radius:20px;padding:1.2px;pointer-events:none;background:linear-gradient(var(--lum,135deg),#ffffffd9,#ffffff4d 22%,#ffffff14 48%,#ffffff33 76%,#ffffffa6);-webkit-mask:radial-gradient(circle 20px at 100% 50%,#0000 19.5px,#000 20px) intersect,linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:radial-gradient(circle 20px at 100% 50%,#0000 19.5px,#000 20px) intersect,linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+/* Menu replié, coffres en onglets, boutons d'en-tête */
+nav .i,.tt .i{width:18px;height:18px;flex:none}
+.grp .ss{display:none}.grp.ouv .ss{display:block;margin:2px 0 8px 9px;padding-left:4px;border-left:1px solid #ffffff26}
+#nav>button,.grp>button{font-weight:600}nav button.sub{min-height:36px;padding:3px 8px;line-height:1.25}.grp>button .i{margin-left:auto;width:16px;height:16px;opacity:.65;transition:transform .15s}.grp.ouv>button .i{transform:rotate(90deg)}
+nav button.ici{background:var(--side2);color:#fff;box-shadow:inset 3px 0 var(--on)}
+nav .cher{background:var(--side2);margin-bottom:8px}nav kbd{margin-left:auto;font:500 12px "Red Hat Text","Segoe UI",sans-serif;color:#9fc0bd;white-space:nowrap}nav [aria-current] kbd{color:var(--soft)}
+nav .creer{color:#a9dcd3}
+#coffres{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px}#coffres[hidden]{display:none}#coffres button{min-height:40px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600}#coffres small{font-weight:400;color:var(--soft);margin-left:3px}#coffres .vide{color:var(--soft)}#coffres [aria-selected=true]{background:var(--on);color:var(--onink);border-color:var(--on)}#coffres [aria-selected=true] small{color:inherit}#coffres .over{outline:2px dashed var(--gold);outline-offset:-2px}
+.tabs.un{display:none}
+#info{color:#9fc0bd;min-height:36px;padding:0 10px;border-radius:8px}#info:hover,.tt:hover{background:var(--side2)}
+.tt{min-width:38px;min-height:36px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;color:#dcebe7}.tt.ici,.tt[aria-expanded=true]{background:var(--side2)}#top .tt.neuf{background:var(--gold);color:#1d1503;font-weight:650}#top .tt.neuf span{color:inherit}
+#reg{position:relative}#regm{position:absolute;z-index:20;top:44px;right:0;width:min(300px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border-radius:12px;padding:10px;box-shadow:0 14px 40px #0007}#regm h3{font-size:16px;padding:6px 12px 2px}#regm .lg{color:var(--ink);padding:10px 12px 12px}#regm .lg span{color:inherit}#regm .lg select{background:var(--bg);color:var(--ink);border-color:var(--line)}
+#respg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#respg[hidden]{display:none}
+@media(max-width:820px){.grp{display:contents}.ss{flex:none}.grp.ouv .ss{display:flex;gap:4px;margin:0;padding:0;border:0}nav kbd{display:none}nav .cher{margin:0}}
+#atinfo{position:fixed;z-index:30;width:290px;padding:13px 16px;border-radius:14px;background:#0b2529f2;color:#e6efec;box-shadow:0 12px 34px #0008,inset 0 0 0 1px #ffffff2b;pointer-events:none;font-size:14px;line-height:1.4}#atinfo[hidden]{display:none}#atinfo b{font-size:15px}#atinfo p{margin:6px 0 0}#atinfo .apport{color:#9fd8cc}#atinfo .limi{color:#ffd777}

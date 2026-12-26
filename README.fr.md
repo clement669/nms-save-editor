@@ -63,7 +63,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 - Ton personnage n'est pas montré en 3D, et les réglages de difficulté ne sont pas encore dans l'éditeur. NMSE gère la difficulté.
 - Une corvette doit garder ses pièces obligatoires (cockpit, habitacle, accès, train d'atterrissage, réacteur, moteur et arme) et tenir d'un seul bloc. L'éditeur te dit ce qui manque avant d'enregistrer. Une corvette ne se supprime que dans le jeu.
 - La sauvegarde ne dit pas toujours à quoi ressemble un vaisseau : certains n'ont pas d'aperçu 3D tant que tu n'as pas indiqué leurs pièces à l'éditeur.
-- Il suit la langue de Windows. Tu peux en choisir une autre en bas du menu. Les traductions n'ont pas encore été relues par des personnes dont c'est la langue : les corrections sont les bienvenues.
+- Il suit la langue de Windows. Tu peux en choisir une autre dans les paramètres, en haut à droite. Les traductions n'ont pas encore été relues par des personnes dont c'est la langue : les corrections sont les bienvenues.
 - L'outil est jeune. Si quelque chose te semble faux, [dis-le ici](https://github.com/clement669/nms-save-editor/issues).
 
 ## Tu aimeras peut-être aussi

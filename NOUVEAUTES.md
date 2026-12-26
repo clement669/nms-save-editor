@@ -1,5 +1,35 @@
 # Nouveautés
 
+## 0.9.2
+
+- Shorter menu: about ten lines, in groups that open one at a time. Containers share a single line, with one tab each.
+- Settings (language, backups) and updates are now buttons at the top. The update button lights up when a new version is out.
+- Search (Ctrl+K) also finds pages, ships and containers, not just items.
+- Creating a corvette is now offered in the menu, at the top of the Ships page and in the ship builder.
+- All 42 corvette colors of the game, in the same order. There were only 16.
+- Point at a corvette part to read its description from the game.
+- Only parts placed for their figures (engines, reactors, shields, weapons) are dimmed at the performance limit. The others stay normal, and their description says when their module adds nothing.
+- Some corvette parts had a draft picture in the game, crossed out or on a purple background. The editor now draws them itself.
+- Corvette preview: landing gear is attached to the hull again. Only the drawing was wrong, not your save.
+- Corvette workshop: a weapon, shield or decoration now tilts against the surface while you place it, and always keeps its base on it. Weapons already placed on a side are fine: the game tilts them itself.
+- Corvette preview: the four finishes (gloss, inverted gloss, weathered, metallic) now catch the light as they should, using the game's own surface images.
+- The red domes of some corvette parts are no longer flat discs.
+
+En français :
+
+- Menu plus court : une dizaine de lignes, en groupes qui s'ouvrent un à la fois. Les coffres n'ont plus qu'une ligne, avec un onglet chacun.
+- Les paramètres (langue, copies de sécurité) et les mises à jour sont maintenant des boutons en haut. Celui des mises à jour s'allume quand une version sort.
+- La recherche (Ctrl+K) trouve aussi les pages, les vaisseaux et les coffres, et plus seulement les objets.
+- Créer une corvette est maintenant proposé dans le menu, en haut de la page Vaisseaux et dans le constructeur de vaisseau.
+- Les 42 couleurs de corvette du jeu, dans le même ordre. Il n'y en avait que 16.
+- Survole une pièce de corvette pour lire sa description du jeu.
+- Seules les pièces posées pour leurs chiffres (moteurs, réacteurs, boucliers, armes) sont grisées à la limite de performance. Les autres restent normales, et leur description dit quand leur module n'ajoute rien.
+- Certaines pièces de corvette avaient dans le jeu une image de brouillon, barrée ou sur fond violet. L'éditeur les dessine maintenant lui-même.
+- Aperçu des corvettes : les atterrisseurs sont de nouveau collés à la coque. Seul le dessin était faux, pas ta sauvegarde.
+- Atelier de corvettes : une arme, un bouclier ou une décoration bascule contre la surface pendant que tu la poses, et garde toujours sa base dessus. Les armes déjà posées sur un côté sont bonnes : le jeu les bascule lui-même.
+- Aperçu des corvettes : les quatre finitions (brillante, brillante inversée, patinée, métallique) accrochent maintenant la lumière chacune à sa façon, d'après les images de surface du jeu.
+- Les dômes rouges de certaines pièces de corvette ne sont plus des disques plats.
+
 ## 0.9.1
 
 - The corvette workshop now gives almost the whole page to the 3D view. The parts list folds away, and everything else floats on top of it, on glass that bends the light behind it.

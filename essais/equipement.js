@@ -4,9 +4,9 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=r
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'eq-')),D=path.join(T,'st_1');fs.mkdirSync(D);
 for(const f of['save5.hg','mf_save5.hg']){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
 const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'copies'),'--sans-fenetre','--rester']),url=await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())));
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({locale:"fr-FR",viewport:{width:1440,height:960}}),err=[];p.on('pageerror',e=>err.push(e.message));
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({reducedMotion:'reduce',locale:"fr-FR",viewport:{width:1440,height:960}}),err=[];await require('./menu')(p);p.on('pageerror',e=>err.push(e.message));
 await p.addInitScript(()=>{const l=[];window.dit=[];window.recevoir=m=>l.forEach(f=>f({data:m}));(window.chrome??={}).webview={postMessage:m=>dit.push(m),addEventListener:(_,f)=>l.push(f)}});
-let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.screenshot({path:`/tmp/q-${n}.png`}),nav=k=>p.click(`#nav [data-p=${k}]`);
+let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.screenshot({path:`/tmp/q-${n}.png`}),nav=k=>p.click(`#nav [data-${k==='vaisseaux'||k==='outils'?'groupe':'p'}=${k}]`);
 // technologies qui affichent un rang sans être des modules
 const RANGES=new Set(Object.values(JSON.parse(fs.readFileSync(path.join(__dirname,'../ui/catalogue.json'),'utf8'))).filter(x=>x[3]==='T'&&!x[2]&&x[8]).map(x=>x[0]+' '+x[8]));
 const cases=()=>p.evaluate(()=>[...document.querySelectorAll('.slot:not(.vide)')].map(x=>x.title)).then(l=>l.map(x=>RANGES.has(x)?x.slice(0,-2):x)),mods=l=>{const c={};l.filter(x=>/ [CBASX]$/.test(x)).forEach(x=>{const k=x.slice(0,-2);if(k==='Module de protection thermique')return; /* même nom pour le chaud et le froid */c[k]=(c[k]||0)+1});return c};
@@ -14,7 +14,7 @@ const enreg=async()=>{await p.click('[data-a=revoir]');await p.waitForSelector('
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');await shot(1);
 // bandeau
-ok('boutons de fenêtre visibles',await p.locator('.win:visible').count()===3);await p.click('#wmin');await p.mouse.move(900,20);await p.mouse.down();await p.mouse.up();ok('réduire et déplacer',JSON.stringify(await p.evaluate(()=>dit))==='["reduire","glisser"]');
+ok('boutons de fenêtre visibles',await p.locator('.win:visible').count()===3);await p.click('#wmin');await p.mouse.move(600,20);await p.mouse.down();await p.mouse.up();ok('réduire et déplacer',JSON.stringify(await p.evaluate(()=>dit))==='["reduire","glisser"]');
 await p.evaluate(()=>recevoir('agrandie'));ok('bouton restaurer',await p.getAttribute('#wmax','title')==='Restaurer');await p.evaluate(()=>{dit.length=0;recevoir('fermer')});ok('ferme sans question',(await p.evaluate(()=>dit+''))==='fin');
 // tous les équipements
 const N=await p.locator('#nav [data-l]').count();let vus=0;

@@ -599,7 +599,7 @@ public static class Partie
         }
         void Placer(JsonObject o, JsonElement e) { o.Set("Position", Trois(e, "p", 200)); o.Set("Up", Trois(e, "u", 1.01)); o.Set("At", Trois(e, "a", 1.01)); o.Set("Timestamp", date); }
         // Teinte dans l'octet du bas, finition dans les bits 24 et 25.
-        long Teinte(JsonElement e) { long v = e.GetProperty("c").GetInt64(); return (v & 0xFF) is >= 99 and <= 114 && v >> 24 is >= 0 and <= 3 && (v & 0xFFFF00) == 0 ? v : throw new Refus("Couleur inconnue."); }
+        long Teinte(JsonElement e) { long v = e.GetProperty("c").GetInt64(); return (v & 0xFF) <= 150 && v >> 24 is >= 0 and <= 3 && (v & 0xFFFF00) == 0 ? v : throw new Refus("Couleur inconnue."); }
         foreach (var e in liste.EnumerateArray())
             if (e.TryGetProperty("de", out var de))
             {
