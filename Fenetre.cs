@@ -150,13 +150,14 @@ static class Fenetre
                     double e = Math.Max(96, GetDpiForWindow(f)) / 96.0; Marshal.WriteInt32(l, 24, (int)(MinL * e)); Marshal.WriteInt32(l, 28, (int)(MinH * e)); return 0;
                 case 0x0005: if (w != 1) { Ajuster(); Taille(false); } return 0;
                 case 0x0003: vue?.NotifyParentWindowPositionChanged(); return 0;
-                case 0x0007: essaisClavier = 0; PostMessageW(f, Clavier, 0, 0); return 0;
+                case 0x0007: PostMessageW(f, Clavier, 0, 0); return 0;
                 case Clavier: // le clavier va à la page, une fois que Windows a fini d'activer la fenêtre
                     if (montree && GetForegroundWindow() == f) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
-                    // Au premier démarrage, la page n'est pas toujours prête à le recevoir : on redemande tant qu'il reste sur le cadre, 10 s au plus.
-                    if (GetFocus() == f && essaisClavier++ < 40) SetTimer(f, 3, 250, 0);
+                    essaisClavier = 0; SetTimer(f, 3, 250, 0); return 0;
+                case 0x0113 when w == 3: // au premier démarrage, il revient parfois sur le cadre : on le rend à la page, pendant 10 s
+                    if (++essaisClavier > 40) KillTimer(f, 3);
+                    else if (montree && GetFocus() == f && GetForegroundWindow() == f) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
                     return 0;
-                case 0x0113 when w == 3: KillTimer(f, 3); if (GetFocus() == f) PostMessageW(f, Clavier, 0, 0); return 0;
                 case 0x02E0: var n = Marshal.PtrToStructure<Cadre>(l); SetWindowPos(f, 0, n.G, n.H, n.D - n.G, n.B - n.H, 0x14); return 0;
                 case 0x0113: KillTimer(f, w); if (w == 1) Montrer(); else { Retenir(); DestroyWindow(f); } return 0;
                 case Fermeture: // la page peut avoir des changements à enregistrer : elle décide. Sans réponse, on ferme.
