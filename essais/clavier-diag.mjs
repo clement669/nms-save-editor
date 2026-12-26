@@ -20,7 +20,7 @@ $c.SendKeys('{F11}'); Start-Sleep 1; Etat 'f11'
 $c.SendKeys('{F11}'); Start-Sleep 1; Etat 'f11bis'
 `);
 for(let i=0;i<1;i++){const T=fs.mkdtempSync(path.join(os.tmpdir(),'d-'));fs.mkdirSync(path.join(T,'s'));
-const s=spawn(exe,['--dossier',path.join(T,'s'),'--copies',path.join(T,'c'),'--port',String(45900+i),'--cle','essai'.repeat(6)],{stdio:'ignore'});await pause(9000);
+const charge=Number(process.env.N)%2?Array.from({length:12},()=>spawn(process.execPath,['-e','setTimeout(()=>process.exit(),7000);for(;;)if(Date.now()-performance.timeOrigin>7000)break'],{stdio:'ignore'})):[];const s=spawn(exe,['--dossier',path.join(T,'s'),'--copies',path.join(T,'c'),'--port',String(45900+i),'--cle','essai'.repeat(6)],{stdio:'ignore'});await pause(9000);
 try{console.log('== essai',i,'\n'+execFileSync('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File','d.ps1'],{encoding:'utf8'}).trim())}catch(e){console.log('erreur',e.message.slice(0,300))}
 s.kill();await pause(1500)}
 
