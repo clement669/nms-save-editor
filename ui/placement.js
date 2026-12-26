@@ -73,10 +73,10 @@ function kitDe(l,v){
 }
 const moduleDe=id=>obj(id)[2]?id.slice(0,-1):'',sommet=m=>['4','3','2','1'].map(r=>m+r).find(i=>CAT[i]?.[2])||m+'X';
 /* NMSE: "Optimiser" keeps what the player installed and improves it; "Overdrive" below installs everything that fits. */
-/* Chaque module passe au meilleur rang. Un module S ou X est gardé tel quel, avec ses effets. Au-delà de trois par famille, le jeu les bloquerait tous. */
+/* Chaque module passe au meilleur rang. Un module S ou X est gardé tel quel, avec ses effets. Ceux d'une corvette aussi (CV_) : leur rang vient de la pièce qui les apporte. Au-delà de trois par famille, le jeu les bloquerait tous. */
 function ameliorer(items){
   const retire=[],n={};let mieux=0;
-  const l=items.map(s=>{const m=moduleDe(s.id),r=obj(s.id)[2];if(!m||r==='S'||r==='X'||s.abime)return s;const b=sommet(m);if(b===s.id||!CAT[b])return s;mieux++;return neuf(b)});
+  const l=items.map(s=>{const m=moduleDe(s.id),r=obj(s.id)[2];if(!m||r==='S'||r==='X'||s.abime||s.id.startsWith('CV_'))return s;const b=sommet(m);if(b===s.id||!CAT[b])return s;mieux++;return neuf(b)});
   const tri=l.filter(s=>moduleDe(s.id)).sort((a,b)=>(a.de==null)-(b.de==null)),trop=new Set;for(const s of tri){const m=moduleDe(s.id);if((n[m]=(n[m]||0)+1)>3)trop.add(s)}
   return{l:l.filter(s=>!trop.has(s)||(retire.push(s),false)),retire,mieux};
 }

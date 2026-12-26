@@ -1,5 +1,5 @@
 /* Règles d'assemblage des corvettes, sans affichage. CV vient de corvette.json, tiré des fichiers du jeu :
-   n = noms des prises, r = orientations, s = [prises, cellules occupées], o = pièce → [prises, module installé, pièce symétrique], k = catalogue, base = petite corvette de départ.
+   n = noms des prises, r = orientations, s = [prises, cellules occupées], o = pièce → [prises, module installé, pièce symétrique], k = catalogue, i = habitacle → où s'y posent fenêtres, meubles muraux et escaliers, base = petite corvette de départ.
    Deux pièces tiennent ensemble quand la sortie de l'une et l'entrée de même nom de l'autre se touchent, dans le même sens. */
 /* NMSE: these rules are read from the game's placement scenes, not guessed. They hold on the six corvettes I could check:
    every part ends up in one connected set, and no socket is ever used twice. */
@@ -41,11 +41,45 @@ function contenu(P,G){
   // d'abord juste devant l'objet (une cloison regarde l'intérieur), sinon ce sur quoi il est posé
   return P.flatMap((x,i)=>{if(!dedans(x))return[];const q=(a,u)=>x.p.map((v,k)=>v+x.a[k]*a+x.u[k]*u),h=ou(q(.6,.6))??ou(q(0,-.6))??ou(q(-.6,0));return g.has(h)?[i]:[]});
 }
+/* ---- Aménagement intérieur ----
+   Fenêtres (F), meubles muraux (M) et escaliers (S) n'ont pas de prise comme les autres pièces : ils se posent sur une paroi ou au sol d'un habitacle.
+   Un meuble ne va que sur les parois gauche et droite, une fenêtre sur toutes celles qui donnent dehors, un escalier sous un autre habitacle. */
+/* NMSE: same source, the Int*_In and StairsT*_In sockets of the room scenes. Checked on a furnished corvette: every piece sits on one of them. */
+const genreI=id=>/^B_WALL_WIND/.test(id)?'F':/^B_WALL_/.test(id)?'M':/^B_STAIRS/.test(id)?'S':'';
+/* Chaque porte-bagages ouvre un coffre précis : le jeu n'en accepte qu'un de chaque par corvette. */
+const unique=id=>/^B_WALL_CARG/.test(id),coffreC=id=>+id.at(-1);
+const paroi=(p,a)=>lieuP(p)+'|'+a.map(v=>Math.round(v)+0).join();
+/* Les endroits libres pour ce genre d'aménagement : position au ras du sol et orientation, face vers l'intérieur. */
+function logis(P,genre){
+  const pris=new Set,occupe=new Set(P.flatMap(cellules)),haut=new Set,L=[],cel=(p,a,k)=>p.map((v,i)=>Math.round((v+a[i]*k+(i===1?1.5:0))/1.5)+0).join();
+  for(const x of P){const g=genreI(x.id);if(g)pris.add(g==='S'?lieuP(x.p):paroi(x.p,x.a))}
+  for(const x of P){const l=CV.i[x.id];if(!l)continue;const m=matrice(x);
+    for(const [k,a,b,c,r] of l){const R=CV.r[r],w=produit(m,[R[0],R[1],R[2],a,R[3],R[4],R[5],b,R[6],R[7],R[8],c]).map(net);
+      if(k==='S')haut.add(lieuP([w[3],w[7],w[11]]));if(k===(genre==='S'?'S':'E')||k==='N'&&genre==='F')L.push(w)}}
+  return L.filter(w=>{const p=[w[3],w[7],w[11]],a=[w[2],w[6],w[10]];
+    if(genre==='S'){const y=d=>lieuP([p[0],p[1]+d,p[2]]);return haut.has(y(3))&&![-3,0,3].some(d=>pris.has(y(d)))}
+    return!pris.has(paroi(p,a))&&!(genre==='F'&&occupe.has(cel(p,a,-3)))});
+}
+const libresI=P=>{const M={};return x=>{const g=genreI(x.id);M[g]??=new Set(logis(P,g).map(w=>paroi([w[3],w[7],w[11]],[w[2],w[6],w[10]])));return M[g].has(paroi(x.p,x.a))}};
+function placesI(P,G,v){
+  const o=G.find(x=>genreI(x.id));if(!o)return[];const inv=inverse(matrice(o)),libre=libresI(P),g=genreI(o.id);
+  return logis(P,g).flatMap(w=>{const m=produit(w,inv).map(net),N=G.map(x=>poser(m,x));if(!N.every(x=>!genreI(x.id)||libre(x)))return[];
+    const k=g==='F'?-1:g==='M'?1:0;return[{v,m,N,t:[w[3],w[7]+1.5,w[11]],n:[w[2]*k,0,w[10]*k]}]});
+}
+/* Un escalier sans habitacle au-dessus ne mène plus nulle part. */
+const escaliersPerdus=P=>{const h=new Set(P.flatMap(x=>{const m=matrice(x);return(CV.i[x.id]||[]).filter(l=>l[0]==='S').map(l=>lieuP(point(m,l.slice(1,4))))}));return P.filter(x=>genreI(x.id)==='S'&&!h.has(lieuP([x.p[0],x.p[1]+3,x.p[2]])))};
+/* D'un groupe, ce qui peut bouger ensemble : l'aménagement d'une pièce qui reste ne suit pas. */
+const ensemble=(P,G)=>{const pieces=G.filter(i=>connue(P[i]));if(!pieces.length)return G;const c=new Set(contenu(P,pieces));return G.filter(i=>!dedans(P[i])||c.has(i))};
+/* Les niveaux où l'on marche, du plus bas au plus haut. */
+const niveaux=P=>[...new Set(P.filter(x=>CV.i[x.id]).map(x=>net(Math.round(x.p[1]*4)/4)))].sort((a,b)=>a-b);
+/* Les plantes posées sur un mur végétal partent avec lui. */
+const PLANTES=[[-.68,.31,1.02],[.68,.31,1.02]];
+const plantees=(P,G)=>G.filter(i=>P[i].id==='B_WALL_PLAN0').flatMap(i=>{const m=matrice(P[i]);return PLANTES.flatMap(q=>{const t=point(m,q);return P.flatMap((x,j)=>dedans(x)&&!genreI(x.id)&&Math.hypot(...x.p.map((v,k)=>v-t[k]))<.3?[j]:[])})});
 /* Une pièce emmène ce qu'elle contient et ce qui ne tenait que par elle. */
 function grappe(P,sel){
   const R=reseau(P),G=new Set(sel),tout=reliees(P,R),reste=reliees(P,R,G);
   if(racine(P)>=0&&!G.has(racine(P)))for(const i of tout)if(!reste.has(i))G.add(i);
-  for(const i of contenu(P,G))G.add(i);return[...G].sort((a,b)=>a-b);
+  for(const i of contenu(P,G))G.add(i);for(const i of plantees(P,[...G]))G.add(i);return[...G].sort((a,b)=>a-b);
 }
 /* Armes, décorations, boucliers et propulseurs se fixent par leur base sur une autre pièce, jamais l'inverse ni l'un sur l'autre :
    c'est le cas dans toutes les corvettes vérifiées. Le jeu les garde droits dans la sauvegarde et bascule leur modèle contre la paroi. */
@@ -55,6 +89,7 @@ function places(P,variantes){
   const R=reseau(P),par=new Map,L=[],vus=new Set;
   P.forEach((x,i)=>POSEE.test(x.id)||R.T[i].forEach(t=>{if(!t.s&&R.O.has(t.cle))return;const k=t.n+'|'+t.s;par.has(k)?par.get(k).push(t):par.set(k,[t])}));
   variantes.forEach((G,v)=>{
+    if(!G.some(connue))return L.push(...placesI(P,G,v));
     const S=G.flatMap(x=>prises(x).filter(t=>t.s||!POSEE.test(x.id))),I=new Map;for(const s of S){const inv=inverse(s.w);for(const t of par.get(s.n+'|'+(1-s.s))||[]){
       const m=produit(t.w,inv).map(net);if(m[5]<.9)continue; // le jeu garde toujours les pièces debout
       const k=v+'|'+m.join();if(vus.has(k))continue;vus.add(k);const N=G.map(x=>poser(m,x));if(tient(P,R,N))L.push({v,m,N,t:t.t,n:normale(t)})}}
@@ -74,17 +109,19 @@ function tient(P,R,N){
   return[...pris.values()].every(n=>n<2);
 }
 /* La même pièce de l'autre côté du vaisseau, ou null si le jeu n'en a pas. */
-function symetrique(x){const o=CV.o[x.id];if(!o||o[2]===1)return null;return{...x,id:o[2]||x.id,p:[-x.p[0]+0,x.p[1],x.p[2]],u:[-x.u[0]+0,x.u[1],x.u[2]],a:[-x.a[0]+0,x.a[1],x.a[2]]}}
+function symetrique(x){const o=CV.o[x.id];if(o?o[2]===1:!genreI(x.id)||unique(x.id))return null;return{...x,id:o?.[2]||x.id,p:[-x.p[0]+0,x.p[1],x.p[2]],u:[-x.u[0]+0,x.u[1],x.u[2]],a:[-x.a[0]+0,x.a[1],x.a[2]]}}
 
 /* ---- Ce que le jeu demande ---- */
 const REQUIS=[['Cockpit',/^B_COK_/],['Habitacles',/^B_HAB1?_/],['Accès',/^B_ALK_/],['Trains d’atterrissage',/^B_(LND|LAN)_|^B_WNG_B(_R)?$/],['Moteurs',/^B_TRU_|^B_WNG_[ACDFHLNPSWXY](_|$)/],['Réacteurs',/^B_GEN_/],['Armes',/^B_TUR_|^B_DECO_I$/]];
+/* Le compte du jeu : tout sauf les fenêtres. */
+const compte=x=>x.id!=='U_PARAGON'&&genreI(x.id)!=='F';
 function verifierCorvette(P){
   const err=[],av=[],R=reseau(P),ok=reliees(P,R),seules=P.flatMap((x,i)=>connue(x)&&!ok.has(i)?[i]:[]);
   for(const [n,re] of REQUIS)if(!P.some(x=>re.test(x.id)))err.push({manque:n});
   if(P.filter(x=>/^B_COK_/.test(x.id)).length>1)err.push({cockpits:true});
   if(!P.some(x=>TRAIN.test(x.id)&&x.p.every(v=>Math.abs(v)<.1)))err.push({train:true});
   if(seules.length)err.push({seules});
-  const n=P.filter(x=>/^B_/.test(x.id)).length;if(n>100)av.push({nombre:n});
+  const n=P.filter(compte).length;if(n>100)av.push({nombre:n});
   return{err,av};
 }
 

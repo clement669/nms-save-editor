@@ -195,7 +195,9 @@ nav .over{outline:2px dashed var(--gold);outline-offset:-2px}#vers{width:auto;ma
 .carte{width:100%;padding:14px 16px}.carte h2{font-size:18px}.carte .hint{margin:6px 0 0;color:var(--soft)}.carte.defile{flex:0 1 auto;min-height:120px;overflow:auto;scrollbar-width:thin}.carte .pcv{margin-top:10px;overflow:visible;padding:0}
 .pil{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 16px;border-radius:20px;font-weight:600;color:#e6efec}.pil svg{width:18px;height:18px;flex:none}
 .pil.warn{background:#5a4207a8;color:#ffd777}.pil.faute{background:#6a1c15b8;color:#ffd9d2;border-radius:16px;padding:10px 14px;align-items:flex-start;font-weight:500}
-button.pil:hover,.rond:hover{background-color:#2a6770a6}button.pil[aria-expanded=true],.rond[aria-pressed=true]{background:#7ff5dfe0;color:#0c262b}
+@container(max-width:1400px){.outc:has(.etg) [data-a=at_dedans]{padding:4px 12px}.outc:has(.etg) [data-a=at_dedans] span{display:none}}
+.pil.etg{padding:4px 6px;gap:4px}.etg span{min-width:78px;text-align:center}.etg button{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}.etg button:hover:enabled{background:#ffffff24}.etg button:disabled{opacity:.35;cursor:default}
+button.pil:hover,.rond:hover{background-color:#2a6770a6}button.pil[aria-expanded=true],button.pil[aria-checked=true],.rond[aria-pressed=true]{background:#7ff5dfe0;color:#0c262b}
 .pil.cpt{color:var(--cc);transition:color .3s}
 /* Touche du clavier : une pastille ronde à cheval sur le bord droit du bouton, dont le verre et la bordure s'interrompent autour d'elle. */
 .tch{margin-right:18px}.tch.gl{background:none;box-shadow:none;backdrop-filter:none!important}
@@ -204,7 +206,7 @@ button.pil:hover,.rond:hover{background-color:#2a6770a6}button.pil[aria-expanded
 .tch kbd svg{width:17px;height:17px}.tch kbd{position:absolute;right:-17px;top:50%;translate:0 -50%;width:34px;height:34px;display:grid;place-items:center;border:1.5px solid #e6efecb0;border-radius:50%;font:700 12px "Red Hat Text","Segoe UI",sans-serif;color:#fff;text-shadow:0 0 4px #000a}
 .outc{position:absolute;bottom:20px;left:272px;display:flex;gap:8px;align-items:center;transition:left .22s ease}.ferme .outc{left:14px}
 .rond{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#e6efec;flex:none}.rond svg{width:21px;height:21px}.pst .rond{width:36px;height:36px;background:none;box-shadow:none;backdrop-filter:none}.pst .rond::before{display:none}.pst .rond:hover{background:#ffffff24}
-.cmd{display:none;gap:14px;font-weight:500;font-size:14px}.cmd span{display:inline-flex;gap:6px;align-items:center}@container(min-width:1240px){.cmd{display:inline-flex}.rond.aide{display:none}}
+.cmd{display:none;gap:14px;font-weight:500;font-size:14px}.cmd span{display:inline-flex;gap:6px;align-items:center}@container(min-width:1570px){.outc:not(:has(.etg)) .cmd{display:inline-flex}.outc:not(:has(.etg)) .rond.aide{display:none}}@container(min-width:1760px){.outc .cmd{display:inline-flex}.outc .rond.aide{display:none}}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* Infobulles : au survol et au clavier */
 [data-bulle]{position:relative}.pil[data-bulle]{position:relative}

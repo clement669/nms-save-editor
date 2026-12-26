@@ -17,6 +17,8 @@ await p.goto(url);await p.waitForSelector('body.ouvert');await shot(1);
 ok('boutons de fenêtre visibles',await p.locator('.win:visible').count()===3);await p.click('#wmin');await p.mouse.move(600,20);await p.mouse.down();await p.mouse.up();ok('réduire et déplacer',JSON.stringify(await p.evaluate(()=>dit))==='["reduire","glisser"]');
 await p.evaluate(()=>recevoir('agrandie'));ok('bouton restaurer',await p.getAttribute('#wmax','title')==='Restaurer');await p.evaluate(()=>{dit.length=0;recevoir('fermer')});ok('ferme sans question',(await p.evaluate(()=>dit+''))==='fin');
 // tous les équipements
+// les modules d'une corvette viennent de ses pièces : leur rang ne doit pas bouger
+const nomsCV=await p.evaluate(async()=>Object.entries(await(await fetch('catalogue.json')).json()).filter(([k])=>k.startsWith('CV_')).map(x=>x[1][0])),cvs=l=>l.filter(x=>/^Module de corvette/.test(x)||nomsCV.some(n=>x.startsWith(n+' '))).sort()+'';
 const N=await p.locator('#nav [data-l]').count();let vus=0;
 for(let i=0;i<N;i++){const li=p.locator('#nav [data-l]').nth(i);await li.click();const nom=(await p.innerText('#titre h1')).trim(),nt=await p.locator('#tabs button').count();
  // corvette : deux familles de modules portent le même nom, et certaines s'arrêtent au rang A
@@ -24,7 +26,7 @@ for(let i=0;i<N;i++){const li=p.locator('#nav [data-l]').nth(i);await li.click()
  for(let j=0;j<nt;j++){await p.locator('#tabs button').nth(j).click();if(!await p.locator('[data-a=optimiser]').isVisible())continue;vus++;
   const av=await cases();if(!av.length)continue;await p.click('[data-a=optimiser]');if(!await p.locator('[data-a=revenir]').count()){console.log('  ',nom,'optimiser refusé :',await p.innerText('#msg'));continue}
   const ap=await cases(),note=await p.innerText('#alerte'),sansRang=l=>l.filter(x=>!/ [CBASX]$/.test(x)).sort()+'';
-  ok(`${nom} : optimiser garde les technologies (${av.length} → ${ap.length})`,sansRang(av)===sansRang(ap)&&(corv?ap.length===av.length:Object.values(mods(ap)).every(n=>n<=3)&&!ap.some(x=>/ [CBA]$/.test(x))));console.log('  ',note.replace(/\n+/g,' | ').slice(0,420));if(vus===1||nom.includes('Bâton'))await shot('opt'+vus);
+  ok(`${nom} : optimiser garde les technologies (${av.length} → ${ap.length})`,sansRang(av)===sansRang(ap)&&(corv?ap.length===av.length&&cvs(ap)===cvs(av):Object.values(mods(ap)).every(n=>n<=3)&&!ap.some(x=>/ [CBA]$/.test(x))));console.log('  ',note.replace(/\n+/g,' | ').slice(0,420));if(vus===1||nom.includes('Bâton'))await shot('opt'+vus);
   if(await p.locator('[data-a=conseiller]').count()){await p.click('[data-a=conseiller]');ok('   conseils ajoutés',(await cases()).length>ap.length)}
   await p.click('[data-a=revenir]');
   if(await p.locator('[data-a=overdrive]').count()){await p.click('[data-a=overdrive]');const o=await cases(),tech=l=>new Set(l.filter(x=>!/ [CBASX]$/.test(x)));console.log('  ',(await p.innerText('#alerte')).replace(/\n+/g,' | ').slice(0,420));
