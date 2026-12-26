@@ -1,4 +1,8 @@
-# NMS Save Editor
+<img src="icone/icone.svg" width="96" alt="">
+
+# Starwright
+
+**Save Editor for No Man's Sky**
 
 **English** | [Français](README.fr.md)
 
@@ -40,7 +44,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 
 ## Getting started
 
-1. Download `Editeur-de-sauvegarde-NMS.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
+1. Download `Starwright.zip` from the [latest release](https://github.com/clement669/nms-save-editor/releases/latest) and unzip it into a folder of your own, such as Documents.
 2. Close the game, or go back to its title screen, then open `EditeurSauvegardeNMS.exe`. Your latest save opens.
 3. Change what you like, then click *Save*. A summary shows you everything before it is written.
 4. Load that save in the game and enjoy!

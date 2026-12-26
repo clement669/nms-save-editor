@@ -2,12 +2,14 @@
 
 ## 0.19.0
 
+- The editor now has a name, Starwright, and a new logo. Nothing else to do: your backups, settings and updates stay where they were.
 - Pin your own shortcuts to the home page: any page, ship, multi-tool, vehicle or storage container. Use the pin next to a page's title, or "Pin a shortcut" on the home page.
 - Give each shortcut its own name, icon and color, and drag it where you want it. A ship or a multi-tool can keep its picture.
 - Shortcuts are kept on your PC, outside your save. Those to a ship or a multi-tool only show in the save they belong to.
 
 En français :
 
+- L'éditeur a maintenant un nom, Starwright, et un nouveau logo. Tu n'as rien à faire : tes copies de sécurité, tes réglages et les mises à jour restent en place.
 - Épingle tes propres raccourcis sur l'accueil : une page, un vaisseau, un multi-outil, un véhicule ou un coffre. Sers-toi de la punaise à côté du titre d'une page, ou de « Épingler un raccourci » sur l'accueil.
 - Donne à chaque raccourci son nom, son icône et sa couleur, et fais-le glisser où tu veux. Un vaisseau ou un multi-outil peut garder son image.
 - Les raccourcis sont gardés sur ton PC, en dehors de ta sauvegarde. Ceux qui mènent à un vaisseau ou à un multi-outil ne s'affichent que dans la partie concernée.

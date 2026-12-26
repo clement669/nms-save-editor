@@ -694,7 +694,8 @@ const JEU_TESTE='7.16',GH='https://github.com/',DEPOT=GH+'clement669/nms-save-ed
 async function dApropos(){
   if(!numVersion){try{numVersion=(await api('ici')).actuelle}catch(e){return dire(e.message)}if(page!=='apropos')return}
   const lien=(u,n,d)=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${n}${ico('lien')}</a>${d?`<span>${d}</span>`:''}`,lisez=LG==='fr'?'README.fr.md':'README.md';
-  $('apr_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Éditeur de sauvegarde`} ${esc(numVersion)}</h2><button class="btn" data-a="copierVersion">${$t`Copier la version`}</button></div>
+  $('apr_c').innerHTML=`<div class="sbox"><div class="sh"><h2>Starwright ${esc(numVersion)}</h2><button class="btn" data-a="copierVersion">${$t`Copier la version`}</button></div>
+     <p>${$t`Éditeur de sauvegarde`} · No Man’s Sky</p>
      <p>${$t`Créé par ${'Clément Gagnot (clement669)'}, avec le moteur open source de NMSE, de vectorcmdr.`}</p>
      <p>${$t`Testé avec la version ${JEU_TESTE} de No Man’s Sky. Code relu et retesté conjointement par le développeur lui-même ainsi que par l’IA Claude (Opus 5.6) en complément.`}</p>
      <p>${$t`Une copie de ta sauvegarde est faite avant chaque enregistrement. Comme tout logiciel libre, il est fourni sans garantie.`}</p></div>
@@ -705,7 +706,7 @@ async function dApropos(){
     <div class="sbox"><h2>${$t`Mentions`}</h2><p>${$t`Projet non officiel, sans lien avec Hello Games. No Man’s Sky, ses icônes et ses modèles appartiennent à Hello Games.`}</p>
      <p>${$t`© 2026 Clément Gagnot. L’éditeur est sous licence AGPL v3, comme NMSE.`}</p><p>${$t`Polices : Red Hat Display et Red Hat Text, sous licence SIL Open Font License. 3D : three.js, sous licence MIT.`} ${$t`Icônes : Tabler Icons, sous licence MIT.`}</p></div>`;
 }
-async function copierVersion(){const t=`NMS Save Editor ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
+async function copierVersion(){const t=`Starwright ${numVersion}, No Man's Sky ${JEU_TESTE}`;try{await navigator.clipboard.writeText(t);dire($t`Copié : ${t}`)}catch{dire(t,9000)}}
 
 async function installerMaj(){
   if(modifs().ordres.length)return dire($t`Enregistre ou annule d’abord tes changements : le redémarrage les ferait perdre.`,7000);
