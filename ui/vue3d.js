@@ -82,9 +82,9 @@ const view3d=(()=>{
   c.addEventListener('pointermove',e=>{if(!d)return at?.survol(e.offsetX,e.offsetY);if(at){if(Math.hypot(e.clientX-part[0],e.clientY-part[1])<4&&!part[3])return;part[3]=true;if(part[2]){glisser(e.clientX-d[0],e.clientY-d[1]);d=[e.clientX,e.clientY];return paint()}}yaw-=(e.clientX-d[0])*.01;pitch=Math.max(-.5,Math.min(1.3,pitch+(e.clientY-d[1])*.008));d=[e.clientX,e.clientY];paint()});
   c.addEventListener('pointerup',e=>{const clic=at&&d&&!part[3]&&e.button===0,droit=at&&d&&!part[3]&&e.button===2;d=null;if(droit)at.clicDroit?.(e.offsetX,e.offsetY);if(clic)at.clic(e.offsetX,e.offsetY,part[2])});c.addEventListener('pointerleave',()=>at?.survol(-1,-1));c.addEventListener('pointercancel',()=>d=null);
   c.addEventListener('wheel',e=>{if(!host.classList.contains('stage'))return;e.preventDefault();dist=Math.max(at?.12:.55,Math.min(1.8,dist*(1+Math.sign(e.deltaY)*.08)));paint()},{passive:false});
-  let last=0;const loop=t=>{requestAnimationFrame(loop);if(auto&&host&&host.offsetParent&&t-last>30){yaw+=Math.min(60,t-last)*.00025;last=t;paint()}};requestAnimationFrame(loop);new ResizeObserver(()=>host&&paint()).observe(document.body)}
+  let last=0;const loop=t=>{requestAnimationFrame(loop);if(auto&&type!=='Perso'&&host&&host.offsetParent&&t-last>30){yaw+=Math.min(60,t-last)*.00025;last=t;paint()}};requestAnimationFrame(loop);new ResizeObserver(()=>host&&paint()).observe(document.body)}
  function paint(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;
-  const wide=host.id==='hero3d'&&w>560;const Z=at?.zone?.();cam.setViewOffset(w,h,wide?-w*.17:Z?(Z[2]-Z[0])/2:0,Z?Z[1]/2:0,w,h);const D=rad*dist*(cam.aspect<1?3.7:type==='Corvette'&&!at?2.5:3.2);cam.near=D/60;cam.far=D*4;
+  const wide=host.id==='hero3d'&&w>560;const Z=at?.zone?.();cam.setViewOffset(w,h,wide?-w*.17:Z?(Z[2]-Z[0])/2:0,Z?Z[1]/2:0,w,h);const D=rad*dist*(type==='Perso'?4.3*Math.max(1,.62/cam.aspect):cam.aspect<1?3.7:type==='Corvette'&&!at?2.5:3.2);cam.near=D/60;cam.far=D*4;
   cam.position.set(Math.sin(yaw)*Math.cos(pitch)*D,Math.sin(pitch)*D,Math.cos(yaw)*Math.cos(pitch)*D);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
   // une corvette reflète déjà son décor : les lampes baissent, sinon le pont est ébloui
   (at?.dedans?.()?[1.25,1.25,.4]:type==='Corvette'?[.42,.72,.12]:[.75,1.12,.7]).forEach((v,i)=>lumieres[i].intensity=v);R.clippingPlanes=at?.avant?.()||[];R.render(scene,cam);R.clippingPlanes=[]}
@@ -94,7 +94,7 @@ const view3d=(()=>{
  const etendue=l=>{const b=new THREE.Box3;l.forEach(o=>{o.geometry.boundingBox||o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix))});return b};
  function atelier(box,suivi){
   if(!R)init();if(host!==box){host=box;box.innerHTML='';box.append(R.domElement)}
-  if(ship)scene.remove(ship);if(peint||type!=='Corvette'){peint='';teintes=undefined;mats={}}type='Corvette';tool=false;key='';auto=false;at=suivi;ship=new THREE.Group;scene.add(ship);
+  retirer();if(peint||type!=='Corvette'){peint='';teintes=undefined;mats={}}type='Corvette';tool=false;key='';auto=false;at=suivi;ship=new THREE.Group;scene.add(ship);
   const teinter=(c,o,x)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,...x});
   const M={choix:teinter(0xffcf3f,.5),pose:teinter(0x4fe0c8,.62),faute:teinter(0xff5a46,.55)},G={};
   const dessin=document.createElement('canvas');dessin.width=dessin.height=32;{const x=dessin.getContext('2d');x.fillStyle='#fff';x.beginPath();x.arc(16,16,14,0,7);x.fill()}const rond=new THREE.CanvasTexture(dessin);
@@ -138,21 +138,43 @@ const view3d=(()=>{
    sous(x,y){scene.updateMatrixWorld();rayon.setFromCamera({x:x/host.clientWidth*2-1,y:1-y/host.clientHeight*2},cam);const l=rayon.intersectObjects(G.corps.children.filter(o=>o.visible),false).filter(h=>etage===null||h.point.y<niveau()+HAUT&&h.point.y>niveau()+BAS);return(l.find(h=>!h.object.userData.voile)||l[0])?.object.userData.i??-1},
    ecran,peindre:()=>host===box&&paint(),pret:()=>host===box&&at===suivi,tourner(y,p){yaw=y;pitch=p}};
   return A}
- const wait={},load=ty=>wait[ty]||(wait[ty]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=(DON.pieces[ty]||ty==='Corvette'?'ship-':'tool-')+ty.toLowerCase()+'.js';s.onload=()=>MESH[ty]?ok():no();s.onerror=no;document.head.append(s)}));
+ const wait={},load=ty=>wait[ty]||(wait[ty]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=(ty==='Perso'?'':DON.pieces[ty]||ty==='Corvette'?'ship-':'tool-')+ty.toLowerCase()+'.js';s.onload=()=>MESH[ty]?ok():no();s.onerror=no;document.head.append(s)}));
  function part(ty,n){const k=ty+n;return geo[k]||(geo[k]=(()=>{const [v,i,o,u]=MESH[ty].g[n],g=new THREE.BufferGeometry,q=new Int16Array(bin(v)),f=new Float32Array(q.length);for(let n=0;n<q.length;n++)f[n]=q[n]*MESH[ty].s;
    g.setAttribute('position',new THREE.BufferAttribute(f,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(i)),1));
    const e=new Int8Array(bin(o)),N=new Float32Array(q.length);for(let a=0,b=0;a<e.length;a+=2,b+=3){let x=e[a]/127,y=e[a+1]/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=x;x=(1-Math.abs(y))*(x<0?-1:1);y=(1-Math.abs(t))*(y<0?-1:1)}const l=Math.hypot(x,y,z);N[b]=x/l;N[b+1]=y/l;N[b+2]=z/l}
    g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(u)g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Int16Array(bin(u)),x=>x/1000),2));return g})())}
  const ask=new WeakMap;
+ /* ---- Le personnage : la même vue, refaite à chaque choix. L'ancien reste affiché tant que le nouveau n'est pas prêt, et la caméra ne bouge pas. ---- */
+ const toilesP=new WeakMap,imageP=(c)=>{if(!toilesP.has(c)){const t=new THREE.CanvasTexture(c);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.encoding=THREE.sRGBEncoding;toilesP.set(c,t)}return toilesP.get(c)};
+ const retirer=()=>{if(!ship)return;scene.remove(ship);if(ship.userData.perso)ship.children.forEach(o=>{o.geometry.dispose();o.material.dispose()})};
+ let cadreP='',tourP=0;const reliefsP={},lisse=n=>reliefsP[n]??=new Promise(ok=>charge.load('tex-p-'+n+'.webp',t=>{t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;ok(t)},undefined,()=>ok(null)));
+ function matiereP([genre,,,,coul],toile,rel,ref){const o={side:genre===1||genre===2?THREE.DoubleSide:THREE.FrontSide,color:new THREE.Color(...(coul||[1,1,1])).convertSRGBToLinear()};
+  if(toile)o.map=imageP(toile);if(genre===2)o.alphaTest=.5;
+  if(genre===5)Object.assign(o,{blending:THREE.AdditiveBlending});if(genre>2&&genre<6)Object.assign(o,{transparent:true,depthWrite:false});
+  if(genre===4||genre===5||genre===7)return new THREE.MeshBasicMaterial(o);
+  Object.assign(o,{roughness:.75,metalness:0,envMap:ciel(),envMapIntensity:.55});if(rel)o.normalMap=rel;if(ref)Object.assign(o,{roughnessMap:ref,metalnessMap:ref,roughness:1,metalness:.8});
+  if(genre===3)o.opacity=.6;return new THREE.MeshStandardMaterial(o)}
+ /* de = 'tete' pour voir la tête de près, sinon le personnage en pied. La caméra ne se recadre que si l'on change de cadre ou de peuple (sujet). */
+ async function personnage(box,a,sujet='',de=''){
+  if(typeof THREE==='undefined')throw 0;const tour=++tourP;if(!MESH.Perso)await load('Perso');const l=await Personnage.habiller(a),T=Personnage.matieres(),im=await Promise.all(l.map(([,m])=>Promise.all([2,3].map(k=>T[m][k]>=0?lisse(T[m][k]):null))));if(tour!==tourP||!box.offsetParent)return;
+  if(!R)init();at=null;if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);cadreP=''}
+  if(type!=='Perso'){yaw=.45;pitch=.08}type='Perso';tool=false;key='';if(peint){peint='';teintes=undefined}mats={};
+  retirer();
+  ship=new THREE.Group;ship.userData.perso=true;const b=new THREE.Box3,tete=new THREE.Box3;for(const [i,[g,m,t,h]] of l.entries()){const o=new THREE.Mesh(g,matiereP(T[m],t,...im[i]));g.computeBoundingBox();b.union(g.boundingBox);if(h)tete.union(g.boundingBox);ship.add(o)}
+  // le modèle du jeu regarde vers l'arrière : on le retourne
+  ship.rotation.y=Math.PI;const cadre=sujet+de;
+  if(cadre!==cadreP){cadreP=cadre;dist=1;if(de==='tete'&&!tete.isEmpty()){tete.getCenter(centreP);rad=Math.max(.34,Math.min(.5,(tete.max.y-tete.min.y)*.68))}else{centreP.set(0,(b.min.y+b.max.y)/2,0);rad=(b.max.y-b.min.y)*.5}}
+  ship.position.set(0,-centreP.y,centreP.z);scene.add(ship);paint()}
+ const centreP=new THREE.Vector3;
  return Object.assign((box,ty,ids,couleurs)=>{at=null;const pt=JSON.stringify(couleurs||''),nk=ty+JSON.stringify(ids)+pt;ask.set(box,nk);
   if(typeof THREE==='undefined')return flat(box,ids);
   if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>{})}
   try{if(!R)init()}catch{return flat(box,ids)}
   if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);dist=1}
-  if(nk!==key){key=nk;if(pt!==peint||(type==='Corvette')!==(ty==='Corvette')){peint=pt;teintes=couleurs;mats={}}const V=ty==='Corvette',T=!V&&!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}if(ship)scene.remove(ship);ship=new THREE.Group;
+  if(nk!==key){key=nk;if(pt!==peint||(type==='Corvette')!==(ty==='Corvette')){peint=pt;teintes=couleurs;mats={}}const V=ty==='Corvette',T=!V&&!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}retirer();ship=new THREE.Group;
    if(V)for(const [n,m,c] of assemblerCorvette(MESH[ty],ids))for(const [lay,g,...k] of MESH[ty].m[n]){const o=new THREE.Mesh(part(ty,g),matiere(CV_ZONES[lay]?lay+':'+(c>>>24&3)+':'+(c&255):lay));o.matrixAutoUpdate=false;o.matrix.set(...(k.length?multiplier(m,k):m),0,0,0,1);ship.add(o)}
    else{const D=MESH[ty].d,A=T&&piecesOutil(ty,ids),on=new Set(T?[]:ids.flatMap((i,n)=>ty==='Scientific'&&n?D[i+(n===1?'@L':'@R')]:D[i]||[]));
    for(const [need,l] of MESH[ty].c)if(T?A.has(need):need.every(x=>on.has(x)))for(const [lay,n,...m] of l){const o=new THREE.Mesh(part(ty,n),matiere(lay));if(m.length){o.matrixAutoUpdate=false;o.matrix.set(...m,0,0,0,1)}ship.add(o)}}
    ship.updateMatrixWorld(true);const b=new THREE.Box3;ship.children.forEach(o=>{o.geometry.boundingBox||o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix.elements&&o.matrixAutoUpdate?o.matrixWorld:o.matrix))});
    const c=b.getCenter(new THREE.Vector3);ship.position.set(-c.x,-c.y,-c.z);rad=b.getSize(new THREE.Vector3).length()/2;scene.add(ship)}
-  paint()},{atelier,charger:()=>MESH.Corvette?Promise.resolve():load('Corvette')})})();
+  paint()},{atelier,personnage,tourner:(y,p)=>{yaw=y;pitch=p;host&&paint()},charger:()=>MESH.Corvette?Promise.resolve():load('Corvette')})})();

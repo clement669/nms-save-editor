@@ -27,7 +27,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Moves your journey along.** Milestones, missions, discoveries and every other counter the game keeps, with the rank each one gives you.
 - **Gets stuck missions moving.** If a mission waits for something you can no longer do, such as learning new words when you know them all, you can skip that step.
 - **Unlocks the rewards you missed**: past expeditions, Twitch drops, quicksilver shop.
-- **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title.
+- **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title. A 3D preview shows the result live.
 - **Finds your items.** Search every inventory at once, then drag an item from one to another.
 - **Tidies your inventories.** The game's sorts and more: rarity, quantity, use. Stacks of the same item are merged.
 - **Suggests names** for your ships, multi-tools, frigates and freighter, using the game's own words.
@@ -64,7 +64,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 - Rewards are unlocked in the save you edit, not in your other ones.
 - Only mission steps that wait for a count can be skipped. The others stay locked, so you don't miss an item or an event.
 - Raising milestones may make the game unlock the matching Steam achievements, and those can't be undone.
-- Your character isn't shown in 3D, and the difficulty settings aren't in the editor yet. NMSE does the latter.
+- The difficulty settings aren't in the editor yet. NMSE handles them.
 - A corvette must keep its required parts (cockpit, habitation, access, landing gear, reactor, engine and weapon) and hold together as one piece. The editor tells you what's missing before saving. A corvette can only be deleted in the game.
 - The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
 - It follows the language of Windows. You can pick another one in the settings, at the top right. The translations haven't been proofread by native speakers yet, so corrections are welcome.

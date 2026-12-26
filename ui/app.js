@@ -550,9 +550,15 @@ async function dRecompenses(){
 let apc='';
 const teinte=c=>c?`rgb(${c.map(x=>Math.round(x*255)).join()})`:'transparent',verrou=p=>p&&!inf.recu.q.has(p);
 function couleurs(l){return l.map(([k,n])=>{const c=S.A.c[k],ouv=apc===k;return`<button class="tnt" data-ac="${k}" aria-expanded="${ouv}"><i style="background:${teinte(c)}"></i>${esc(TXT[n])}</button>${ouv?`<div class="pal" role="group" aria-label="${esc(TXT[n])}">${PAR.pal.map((p,j)=>`<button data-at="${j}" aria-pressed="${p+''===c+''}" aria-label="${$t`Couleur ${j+1}`}" style="background:${teinte(p)}"></button>`).join('')}</div>`:''}`}).join('')}
+let pv='';
+/* L'aperçu 3D du personnage. Si ses modèles manquent ou si la 3D est indisponible, la page reste utilisable sans lui. */
+async function apercuP(a=S.A){
+  const r=a&&peuple(a);$('ap_v').hidden=!r;if(!r)return;
+  try{await view3d.personnage($('stagep'),a,r,pv)}catch(e){console.warn(e);$('ap_v').hidden=true}
+}
 async function dApparence(){
   if(!await parcoursPret('apparence'))return;const a=S.A;
-  if(!a){$('ap_c').innerHTML=`<p style="margin-top:16px">${$t`Cette sauvegarde n’a pas la structure attendue.`}</p>`;return}
+  if(!a){$('ap_c').innerHTML=`<p style="margin-top:16px">${$t`Cette sauvegarde n’a pas la structure attendue.`}</p>`;apercuP();return}
   const r=peuple(a),looks=PAR.looks[r]||[],visage=PAR.races.find(x=>x[0]===r)?.[2],corps=a.o.BODYSHAPE??0,manque=aDebloquer(a,inf.recu.q);
   $('ap_c').innerHTML=`<div class="app"><div class="sbox"><div class="sh"><h2>${$t`Personnage`}</h2></div>
     <div class="chp"><label for="apr">${$t`Peuple`}</label><select id="apr">${r?'':`<option value="">${$t`À choisir`}</option>`}${opts(Object.entries(PEUPLES),r)}</select></div>
@@ -564,9 +570,9 @@ async function dApparence(){
    ${zones(a).map(z=>{const p=portee(a,z),T=p?.[3]||[],C=[...z[3],...(p?.[4]||[])];return`<div class="sbox"><div class="sh"><h2>${$t(ZONES[z[0]])}</h2></div>
     <select data-az="${z[0]}" aria-label="${$t(ZONES[z[0]])}">${p?'':`<option value="">${$t`Pièce inconnue`}</option>`}${z[2].map(x=>`<option value="${x[0]}" ${x===p?'selected':''}>${esc(nomPiece(x))}${verrou(x[2])?` (${$t`à débloquer`})`:''}</option>`).join('')}</select>
     ${T.map((k,j)=>`<div class="chp"><label for="ax_${k}">${T.length>1?$t`Motif ${j+1}`:$t`Motif`}</label><select id="ax_${k}" data-ax="${k}">${PAR.tex[k].map(([o,n],i)=>`<option value="${o}" ${o===a.t[k]?'selected':''}>${esc(n<0?$t`Motif ${i+1}`:TXT[n])}</option>`).join('')}</select></div>`).join('')}
-    ${C.length?`<div class="tns">${couleurs(C)}</div>`:''}</div>`}).join('')}</div>
-   ${manque.length?`<p class="hint">${$t`Cette tenue contient des pièces que tu n’as pas encore. Elles seront débloquées à l’enregistrement : ${manque.map(x=>obj(x)[0]).join(', ')}.`}</p>`:''}
-   <p class="hint">${$t`L’éditeur ne montre pas encore ton personnage en 3D.`}</p>`;
+    ${C.length?`<div class="tns">${couleurs(C)}</div>`:''}${z[0]==='BACKPACK'&&a.g.some(x=>/^CAPE_(?!NULL)/.test(x))?`<p class="hint">${$t`Avec une cape, le jeu remplace le sac à dos par un petit propulseur.`}</p>`:''}</div>`}).join('')}</div>
+   ${manque.length?`<p class="hint">${$t`Cette tenue contient des pièces que tu n’as pas encore. Elles seront débloquées à l’enregistrement : ${manque.map(x=>obj(x)[0]).join(', ')}.`}</p>`:''}`;
+  apercuP();
 }
 
 /* ---- Compagnons et œufs ---- */
@@ -1060,6 +1066,7 @@ document.addEventListener('click',e=>{
   else if(d.rt){rc=d.rt;rcf='';rcn=200;$('qr').value='';dRecompenses()}
   else if(d.gain){const k=rc+':'+d.gain,y=$('main').scrollTop;change(()=>{if(S.G[k])delete S.G[k];else S.G[k]=true});$('main').scrollTop=y;$('rc_l').querySelector(`[data-gain="${d.gain}"]`)?.focus({preventScroll:true})}
   else if(d.ac){apc=apc===d.ac?'':d.ac;dApparence().then(()=>$('ap_c').querySelector(`[data-ac="${d.ac}"]`)?.focus())}
+  else if(d.pv!==undefined){pv=d.pv;document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pv===pv));apercuP()}
   else if(d.at)change(()=>S.A.c[apc]=[...PAR.pal[+d.at]]);
   else if(d.al)change(()=>S.A=vetir(PAR.looks[peuple(S.A)][+d.al]));
   else if(d.gl){change(()=>S.K.g^=1<<d.gl);$('sv_l').querySelector(`[data-gl="${d.gl}"]`)?.focus()}
@@ -1091,6 +1098,7 @@ $('atq').oninput=dCatalogueC;$('atm').onchange=e=>{AT.masque=e.target.checked;dC
 $('q').oninput=()=>{dAjout();$('res').scrollTop=0};$('qo').oninput=dCherche;$('qs').oninput=()=>{svn=200;dSavoirs()};$('qe').oninput=dEtapes;$('qr').oninput=()=>{rcn=200;dRecompenses()};$('dest').onchange=e=>{B.dest=e.target.value;viserCoque();dBuild()};
 $('l_fr').addEventListener('input',e=>{if(e.target.type==='range')$('f_'+e.target.dataset.fs).value=e.target.value});
 $('av_c').addEventListener('input',e=>{const t=e.target;if(t.type==='range')t.parentNode.querySelector('[type=number]').value=t.value});
+$('ap_c').addEventListener('input',e=>{const t=e.target,o=t.dataset.ao;if(o&&t.type==='range')apercuP({...S.A,o:{...S.A.o,[o]:t.value/100}})});
 for(const i of['l_co','l_cl','ap_c'])$(i).addEventListener('input',e=>{const t=e.target;if(t.type==='range')t.parentNode.querySelector('[type=number]').value=t.value});
 $('stats').addEventListener('input',e=>{if(e.target.type==='range')$('n_'+e.target.dataset.st).value=e.target.value});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;

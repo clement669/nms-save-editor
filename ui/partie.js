@@ -179,7 +179,7 @@ function lireApparence(P){
     c:Object.fromEntries((d.Colours||[]).map(x=>[x.Palette?.Palette+' '+x.Palette?.ColourAlt,x.Colour.slice(0,3).map(arrondi)])),o:Object.fromEntries((d.BoneScales||[]).map(x=>[sansChapeau(x.BoneName),arrondi(x.Scale)])),s:arrondi(d.Scale??1)};
 }
 const PEUPLES={ASTRONAUT_BASE:'Anomalie',GEK_BASE:'Gek',VYKEEN_BASE:'Vy’keen',KORVAX_BASE:'Korvax',FOURTH_BASE:'Voyageur',BUILDERS_BASE:'Autophage'};
-const ZONES={HEAD:'Tête',HEAD2:'Couvre-chef',TORSO:'Torse',ARMOUR:'Armure',HANDS:'Gants',LEGS:'Jambes',FEET:'Bottes',BACKPACK:'Sac à dos',BACKPACK2:'Cape'};
+const ZONES={HEAD:'Tête et casque',HEAD2:'Couvre-chef',TORSO:'Torse',ARMOUR:'Armure',HANDS:'Gants',LEGS:'Jambes',FEET:'Bottes',BACKPACK:'Sac à dos',BACKPACK2:'Cape'};
 const peuple=a=>a?.g.find(x=>PEUPLES[x])||'';
 /* Les emplacements d'un peuple : [zone, titre, pièces, couleurs communes à toutes les pièces]. */
 const zones=a=>{const r=PAR.races.find(r=>r[0]===peuple(a));return r?[...r[1],...PAR.communs]:[]};

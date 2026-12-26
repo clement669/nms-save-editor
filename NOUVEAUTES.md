@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 0.16.0
+
+- The "Appearance" page now shows your character in 3D. Every change is visible at once: species, helmet, armour, cape, patterns, colours, body and face shape.
+- Drag to turn around, zoom with the wheel, and use the "Head and helmet" button to see helmets up close.
+- The download is about 16 MB bigger, because the character's models and textures come with the editor.
+
+En français :
+
+- La page « Apparence » montre maintenant ton personnage en 3D. Chaque changement se voit tout de suite : peuple, casque, armure, cape, motifs, couleurs, corpulence et visage.
+- Fais glisser pour tourner autour, zoome avec la molette, et utilise le bouton « Tête et casque » pour voir les casques de près.
+- Le téléchargement pèse environ 16 Mo de plus, car les modèles et les textures du personnage sont livrés avec l'éditeur.
+
 ## 0.15.0
 
 - New "About" page, in the settings menu at the top right: who makes the editor, thanks to NMSE, useful links, and a button to report a problem.
