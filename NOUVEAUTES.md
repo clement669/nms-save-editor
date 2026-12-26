@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 0.17.0
+
+- The lists of multi-tools, ships and squadron pilots now show a small picture next to each name.
+- When the save says exactly what the ship or tool looks like, the picture shows it. Otherwise it shows an example of the same model, marked "Example".
+- Shuttles, exotics, living ships and sentinel interceptors only have an icon for now.
+
+En français :
+
+- Les listes de multi-outils, de vaisseaux et de pilotes d'escadron montrent maintenant une petite image à côté de chaque nom.
+- Quand la sauvegarde dit exactement à quoi ressemble le vaisseau ou l'outil, l'image le montre. Sinon, elle montre un exemple du même modèle, marqué « Exemple ».
+- Les navettes, les exotiques, les vaisseaux vivants et les intercepteurs sentinelles n'ont qu'une icône pour l'instant.
+
 ## 0.16.0
 
 - The "Appearance" page now shows your character in 3D. Every change is visible at once: species, helmet, armour, cape, patterns, colours, body and face shape.

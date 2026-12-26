@@ -101,8 +101,32 @@ const proposer=async(id,genre)=>{try{await chargerTirage()}catch{return dire($t`
 const viser=()=>{if(edite>=0&&document.activeElement!==$('nam')){$('nam')?.focus();$('nam')?.select()}};
 /* On garde toujours un vaisseau et un multi-outil. Une corvette est aussi une base : seul le jeu sait la défaire. */
 const supprimable=l=>(l.k==='ship'||l.k==='tool')&&(l.sous!=='Corvette'||l.creation)&&S.L.filter(x=>x.k===l.k).length>1;
+/* ---- Petits aperçus des listes ----
+   Chaque image est dessinée une seule fois par une vue 3D à part, l'une après l'autre, puis gardée jusqu'à la fermeture de l'éditeur. */
+const VIG=new Map;let vigEnCours=false;
+const exemple=ty=>DON.pieces[ty].map(l=>l.find(x=>!x.endsWith('EMP')));
+/* Ce qu'il faut dessiner. ex = la sauvegarde ne dit pas la forme exacte : on ne montre qu'un exemple du modèle. */
+function vueDe(l){
+  if(l.k==='tool'){const m=l.look.modele;return m?{ty:m,ids:{pick:choixPieces(l.look),graine:l.look.graine},ex:VARIE.includes(m)||m==='staff'&&!l.look.pieces.length}:null}
+  if(l.sous==='Corvette')return l.corv?.length?{ty:'Corvette',ids:l.corv}:null;
+  const ty=COQUES[l.sous];if(!ty)return null;
+  const r=lirePieces(ty,connues(l));return{ty,ids:r?r.map((j,k)=>DON.pieces[ty][k][j]):exemple(ty),teintes:l.look.teintes,ex:!r}}
+const apercuListe=v=>{if(!v)return`<span class="vig" aria-hidden="true">${ico('cube')}</span>`;
+  const k=JSON.stringify([v.ty,v.ids,v.teintes]);if(!VIG.has(k))VIG.set(k,{v});const g=VIG.get(k);
+  return`<span class="vig" data-vig="${esc(k)}" ${v.ex?`title="${$t`Le jeu calcule la forme exacte, que l’éditeur ne sait pas retrouver. L’image montre un exemple du même modèle.`}"`:'aria-hidden="true"'}>${dansVig(g)}${v.ex?`<small>${$t`Exemple`}</small>`:''}</span>`};
+const dansVig=g=>g.url?`<img src="${g.url}" alt="">`:g.non?ico('cube'):'';
+async function dessinerVignettes(){
+  if(vigEnCours)return;vigEnCours=true;let vue=null;
+  try{for(;;){
+    // seulement ce qui est à l'écran : changer de page arrête la suite
+    const e=[...document.querySelectorAll('main .vig[data-vig]:empty,main .vig[data-vig]>small:only-child')].map(x=>x.closest('.vig')).find(x=>x.offsetParent);if(!e)break;
+    const g=VIG.get(e.dataset.vig),{ty,ids,teintes}=g.v;await new Promise(r=>setTimeout(r));
+    try{vue??=creerVue();g.url=await vue.vignette(ty,ids,teintes,240,150)}catch{g.non=true}
+    document.querySelectorAll('.vig[data-vig]').forEach(x=>{if(x.dataset.vig===e.dataset.vig&&!x.querySelector('img,svg'))x.insertAdjacentHTML('afterbegin',dansVig(g))});
+  }}finally{vigEnCours=false;vue?.fermer()}
+}
 function dListe(k){
-  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${$t`Créer une corvette`}</button><button class="btn" data-p="build">${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}${numero(l)}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();
+  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${$t`Créer une corvette`}</button><button class="btn" data-p="build">${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}${numero(l)}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();dessinerVignettes();
 }
 
 /* ---- Menu : peu de lignes, des groupes dont un seul est ouvert, une seule ligne pour les coffres ---- */
@@ -444,10 +468,10 @@ function dFregates(){
 /* ---- Escadron ---- */
 const piloteNeuf=()=>({la:true,race:auSort(Object.keys(RACEF)),type:auSort(TYPES_LIBRES),graineP:graineSort(),graineV:graineSort(),c:'S',traits:1+Math.floor(Math.random()*9e15)});
 function dEscadron(){
-  $('l_es').innerHTML=S.E.map((e,n)=>`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${e.la?rk(e.c)+' ':''}${$t`Pilote ${n+1}`}</h2><p>${!e.ouvert?$t`Emplacement verrouillé`:e.la?$t`${$t(RACEF[e.race]||'Modèle inconnu')}, ${bas($t(e.type))}`:$t`Place libre`}</p></div>
+  $('l_es').innerHTML=S.E.map((e,n)=>`<div class="shp">${e.la?apercuListe(COQUES[e.type]?{ty:COQUES[e.type],ids:exemple(COQUES[e.type]),ex:true}:null):''}<div class="nom" style="padding-left:8px"><h2>${e.la?rk(e.c)+' ':''}${$t`Pilote ${n+1}`}</h2><p>${!e.ouvert?$t`Emplacement verrouillé`:e.la?$t`${$t(RACEF[e.race]||'Modèle inconnu')}, ${bas($t(e.type))}`:$t`Place libre`}</p></div>
     ${!e.ouvert?`<button class="btn" data-a="eouvrir" data-n="${n}">${$t`Débloquer`}</button>`:!e.la?`<button class="btn go" data-a="erecruter" data-n="${n}">${$t`Recruter un pilote`}</button>`:`<div class="seg cls" role="group" aria-label="${$t`Classe`}">${[...RANGS].map(r=>`<button data-ec="${r}" data-n="${n}" style="--c:var(--${r})" aria-pressed="${r===e.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div>
     <select data-en="${n}" data-ek="race" aria-label="${$t`Pilote ${n+1}`}">${opts([...(RACEF[e.race]?[]:[['','Modèle inconnu']]),...Object.entries(RACEF)],e.race)}</select><select data-en="${n}" data-ek="type" aria-label="${$t`Type de vaisseau`}">${opts([...(TYPES_LIBRES.includes(e.type)?[]:[[e.type,e.type]]),...TYPES_LIBRES.map(x=>[x,x])],e.type)}</select>
-    <button class="btn" data-a="eallure" data-n="${n}">${$t`Autre apparence`}</button><button class="btn" data-a="erenvoyer" data-n="${n}">${$t`Renvoyer`}</button>`}</div>`).join('');
+    <button class="btn" data-a="eallure" data-n="${n}">${$t`Autre apparence`}</button><button class="btn" data-a="erenvoyer" data-n="${n}">${$t`Renvoyer`}</button>`}</div>`).join('');dessinerVignettes();
 }
 
 /* ---- Monnaies et réputation ---- */
