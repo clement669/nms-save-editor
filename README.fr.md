@@ -72,7 +72,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 
 ## Tu aimeras peut-être aussi
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)**, mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue.
+**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)**, mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue. Le bouton « Réglages des mods », dans le menu de gauche, l'ouvre directement ; il a le même bouton pour revenir ici.
 
 ## Merci à NMSE
 
