@@ -4,11 +4,13 @@
 
 - New "About" page, in the settings menu at the top right: who makes the editor, thanks to NMSE, useful links, and a button to report a problem.
 - Your version number is shown there, with a button to copy it.
+- Fixed: right after opening the editor, the keyboard (F11, Ctrl+K...) sometimes did nothing until the first click.
 
 En français :
 
 - Nouvelle page « À propos », dans le menu des paramètres en haut à droite : l'auteur de l'éditeur, les remerciements à NMSE, les liens utiles et de quoi signaler un problème.
 - Ton numéro de version y est affiché, avec un bouton pour le copier.
+- Corrigé : juste après l'ouverture de l'éditeur, le clavier (F11, Ctrl+K...) ne répondait parfois pas avant le premier clic.
 
 ## 0.14.0
 
