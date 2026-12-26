@@ -1,4 +1,8 @@
-# NMS Save Editor
+<img src="icone/icone.svg" width="96" alt="">
+
+# Starwright
+
+**Éditeur de sauvegarde pour No Man's Sky**
 
 [English](README.md) | **Français**
 
@@ -40,7 +44,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 
 ## Pour commencer
 
-1. Télécharge `Editeur-de-sauvegarde-NMS.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest) et décompresse-le dans un dossier à toi, comme Documents.
+1. Télécharge `Starwright.zip` depuis la [dernière version](https://github.com/clement669/nms-save-editor/releases/latest) et décompresse-le dans un dossier à toi, comme Documents.
 2. Ferme le jeu, ou reviens à son écran titre, puis ouvre `EditeurSauvegardeNMS.exe`. Ta dernière sauvegarde s'ouvre.
 3. Change ce que tu veux, puis clique sur Enregistrer. Un résumé te montre tout avant l'écriture.
 4. Charge cette sauvegarde dans le jeu et profite !
@@ -72,7 +76,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 
 ## Tu aimeras peut-être aussi
 
-**[NMS Mod Config Menu](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)**, mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue.
+**[Startuner](https://github.com/clement669/nms-mod-config-menu/blob/main/README.fr.md)** (d'abord nommé NMS Mod Config Menu), mon autre outil pour No Man's Sky : un menu de réglages pour tes mods. Change une valeur, bascule un interrupteur, enregistre, joue. Le bouton « Startuner », dans le menu de gauche, l'ouvre directement ; il a le même bouton pour revenir ici.
 
 ## Merci à NMSE
 

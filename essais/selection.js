@@ -36,6 +36,8 @@ const g=async()=>{await c(l[0]).click();for(const i of l.slice(1))await c(i).cli
 await g();await c(l[1]).click({button:'right'});ok('clic droit sur le groupe : gardé',(await choix())+''===l+'');await c(E[0]).click({button:'right'});ok('clic droit ailleurs : autre case',!(await choix()).length);await rien();
 await g();await c(l[0]).click({button:'right'});await p.click('#ctx [data-a=retirer]');ok('retirer le groupe',(await plein()).length===v0.length-3);await annuler();ok('annulé d’un coup',JSON.stringify(await plein())===JSON.stringify(v0));
 await g();await p.keyboard.press('Delete');ok('touche Suppr',(await plein()).length===v0.length-3);await annuler();
+// favori, depuis le menu
+await c(I[0]).click();await c(I[0]).click({button:'right'});await p.click('#ctx [data-a=favori]');ok('mis en favori',await p.locator('#det .fav[aria-pressed=true]').count()===1);await c(I[0]).click({button:'right'});ok('le menu propose de le retirer',/Retirer des favoris/.test(await p.innerText('#ctx')));await p.click('#ctx [data-a=favori]');ok('favori retiré',!await p.locator('#det .fav[aria-pressed=true]').count());
 // glisser le groupe
 const dedans=l.map(i=>i-l[0]);await g();await c(l[0]).dragTo(c(30));let v=await plein();ok('groupe glissé, disposition gardée',dedans.every((d,k)=>v.find(x=>x[0]===30+d)?.[1]===v0[k][1])&&v.length===v0.length,JSON.stringify(v));ok('il reste choisi',(await choix())+''===dedans.map(d=>30+d)+'');await annuler();
 await g();await c(l[0]).dragTo(c(l[0]+1));v=await plein();ok('chevauchement : rien de perdu',v.length===v0.length&&v.map(x=>x[1]).sort()+''===v0.map(x=>x[1]).sort()+''&&v.find(x=>x[0]===l[0]+1)[1]===v0[0][1]);await annuler();

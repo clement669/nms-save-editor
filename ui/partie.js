@@ -278,7 +278,7 @@ function changements(A,B,inf){
     l.inv.forEach((v,m)=>{const u=o.inv[m];if(v===u||JSON.stringify(v)===JSON.stringify(u))return;
       const xy=(i,w=v.w)=>[i%w,i/w|0],liste=f=>v.on.flatMap((_,i)=>f(i)?[xy(i)]:[]);
       ordres.push({quoi:'inventaire',ou:v.ou,...(v.w!==u.w||v.h!==u.h?{taille:[v.w,v.h]}:{}),ouvertes:liste(i=>v.on[i]),surcharges:liste(i=>v.sup[i]),
-        objets:v.a.flatMap((s,i)=>s?[s.de!=null?{de:s.de,...(s.dou?{dou:s.dou}:{}),en:xy(i),...(s.repare?{reparer:true}:{}),...(s.q!==origine(s,v).q?{q:s.q}:{})}:{id:s.id,en:xy(i),...(s.auto?{auto:true}:{}),...(s.q!=null?{q:s.q}:{})}]:[])});
+        objets:v.a.flatMap((s,i)=>s?[s.de!=null?{de:s.de,...(s.dou?{dou:s.dou}:{}),en:xy(i),...(s.repare?{reparer:true}:{}),...(s.q!==origine(s,v).q?{q:s.q}:{})}:{id:s.id,en:xy(i),...(s.num?{num:s.num}:{}),...(s.auto?{auto:true}:{}),...(s.q!=null?{q:s.q}:{})}]:[])});
       const p=l.inv.length>1?v.nom+' : ':'',av=new Map(u.a.flatMap((s,i)=>s?[[s.de,[s,xy(i,u.w)+'']]]:[])),plus=[],q=[],recus=new Map,envois=new Map,range=(M,k,s)=>M.has(k)?M.get(k).push(s):M.set(k,[s]);const R=reunies(u,v),estR=s=>s.q!=null&&R.has(s.id+'#'+s.num);let bouge=0,rep=0;
       v.a.forEach((s,i)=>{if(!s)return;if(s.de==null)return plus.push(s);if(s.dou)return range(recus,s.dou,s);const [x,e]=av.get(s.de);av.delete(s.de);if(s.repare)rep++;if(xy(i)+''!==e)bouge++;if(x.q!==s.q&&!estR(s))q.push(`${obj(s.id)[0]} ${nb(x.q)} → ${nb(s.q)}`)});
       const nommer=l=>{const m=new Map;l.forEach(s=>{const n=obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')+(s.q>1?' × '+nb(s.q):'');m.set(n,(m.get(n)||0)+1)});return[...m].map(([n,k])=>n+(k>1?` ${$t`(${k} fois)`}`:'')).join(', ')};
