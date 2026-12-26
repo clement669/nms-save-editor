@@ -2,7 +2,7 @@ name: Publier
 # Essaie chaque changement sous Windows. Publie une version quand le numéro change dans Editeur.csproj.
 on:
   push:
-    branches: [main, 'essai/**']
+    branches: [main, 'essai/**', 'claude/project-thread-lqamfy']
 permissions:
   contents: write
 jobs:
