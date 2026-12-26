@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.14.0
+
+- Stuck missions: the new "Missions" page lists the missions you have in progress. If one is waiting for something you can no longer do, you can skip that step. For example, calibrating the translator when you already know every word.
+- Only steps that wait for a count can be skipped (words, items, enemies, warps...). Steps that take you somewhere, give you something or set up what comes next stay locked. You don't receive what the skipped step asked you to gather.
+
+En français :
+
+- Missions bloquées : la nouvelle page « Missions » montre tes missions en cours. Si l'une d'elles attend quelque chose que tu ne peux plus faire, tu peux passer cette étape. Par exemple, calibrer le traducteur quand tu connais déjà tous les mots.
+- Seules se passent les étapes qui attendent un compte (mots, objets, ennemis, distorsions...). Celles qui mènent à un lieu, donnent quelque chose ou préparent la suite restent verrouillées. Tu ne reçois pas ce que l'étape te faisait ramasser.
+
 ## 0.13.0
 
 - Local standing: in "Currencies and standing", set your standing with each alien race and guild in every system you've visited, along with your salvage contracts. This is what a station looks at before accepting you as its director.

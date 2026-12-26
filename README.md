@@ -25,6 +25,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Takes you places.** Jump straight to any system with its portal address, rename your bases, tidy up your teleporter list, or trigger a space battle.
 - **Looks after your companions and settlements**: name, mood, personality and size of your creatures, eggs made ready to hatch, stats and features of your settlements.
 - **Moves your journey along.** Milestones, missions, discoveries and every other counter the game keeps, with the rank each one gives you.
+- **Gets stuck missions moving.** If a mission waits for something you can no longer do, such as learning new words when you know them all, you can skip that step.
 - **Unlocks the rewards you missed**: past expeditions, Twitch drops, quicksilver shop.
 - **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title.
 - **Finds your items.** Search every inventory at once, then drag an item from one to another.
@@ -61,6 +62,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 
 - It works with the Steam version on Windows. For another platform, use NMSE, below.
 - Rewards are unlocked in the save you edit, not in your other ones.
+- Only mission steps that wait for a count can be skipped. The others stay locked, so you don't miss an item or an event.
 - Raising milestones may make the game unlock the matching Steam achievements, and those can't be undone.
 - Your character isn't shown in 3D, and the difficulty settings aren't in the editor yet. NMSE does the latter.
 - A corvette must keep its required parts (cockpit, habitation, access, landing gear, reactor, engine and weapon) and hold together as one piece. The editor tells you what's missing before saving. A corvette can only be deleted in the game.

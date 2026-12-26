@@ -84,10 +84,10 @@ async function choisir(id,force){
 function dessiner(){
   menuSauvegarde();
   $('info').hidden=false;$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${$t`Clique pour modifier ce montant`}">${n}</button>`).join('')+`<span>${$t`${nb(inf.heures)} h de jeu`}</span>`;
-  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','etapes','recompenses','apparence','atelier','copies','version'])$('p_'+p).hidden=p!==page;
+  for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','missions','etapes','recompenses','apparence','atelier','copies','version'])$('p_'+p).hidden=p!==page;
   dMenu();
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
-  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion})[page]();
+  ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion})[page]();
 }
 const aller=(p,n)=>{page=p;triOuv=false;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
@@ -112,7 +112,7 @@ const GROUPES=()=>[
   {k:'vehicules',n:$t`Véhicules`,p:[],l:l=>l.k==='veh'},
   {k:'cargo',n:$t`Cargo et flotte`,p:[],l:l=>l.k==='cargo',plus:[...S.F.length?[['fregates',$t`Frégates`]]:[],...S.E.length?[['escadron',$t`Escadron`]]:[]]},
   {k:'coffres',n:$t`Coffres`,p:[],l:estCoffre},
-  {k:'personnage',n:$t`Personnage`,p:[],l:()=>false,plus:[['avoir',$t`Monnaies et réputation`],['apparence',$t`Apparence`],['savoirs',$t`Connaissances`],['etapes',$t`Étapes du voyage`],['recompenses',$t`Récompenses`]]},
+  {k:'personnage',n:$t`Personnage`,p:[],l:()=>false,plus:[['avoir',$t`Monnaies et réputation`],['apparence',$t`Apparence`],['savoirs',$t`Connaissances`],['missions',$t`Missions`],['etapes',$t`Étapes du voyage`],['recompenses',$t`Récompenses`]]},
   {k:'monde',n:$t`Bases et compagnons`,p:[],l:()=>false,plus:[['voyages',$t`Bases et voyages`],['colonies',$t`Colonies`],['compagnons',$t`Compagnons`]]}];
 const estCoffre=l=>l.sous==='Rangement',CREER=['buildo','build','corvetteNeuve'];
 let grpOuv='',coffreVu='',majVue='';
@@ -167,6 +167,7 @@ const PAGES=()=>[
   ['avoir',$t`Monnaies et réputation`,$t`argent unités nanites vif-argent guildes factions`],
   ['apparence',$t`Apparence`,$t`personnage tenue casque couleurs titre`],
   ['savoirs',$t`Connaissances`,$t`recettes plans technologies mots glyphes langues`],
+  ['missions',$t`Missions`,$t`quête bloquée objectif étape traducteur`],
   ['etapes',$t`Étapes du voyage`,$t`statistiques compteurs médailles`],
   ['recompenses',$t`Récompenses`,$t`expéditions Twitch cadeaux`],
   ['voyages',$t`Bases et voyages`,$t`téléporteur portail planète adresse se déplacer`],
@@ -498,6 +499,17 @@ async function dSavoirs(){
     +(l.length>svn?`<button class="btn" data-a="splus" style="margin-top:14px">${$t`Afficher la suite (${nb(l.length-svn)})`}</button>`:'')
     +`<p class="hint">${{t:$t`Une technologie connue peut être fabriquée et installée en jeu.`,p:$t`Un plan connu permet de fabriquer un objet ou de construire un élément de base. Les éléments de base de la boutique vif-argent en font partie.`,r:$t`Une recette connue apparaît dans le catalogue du raffineur ou de la cuisine.`,m:$t`Un mot connu est traduit quand un extraterrestre te parle.`}[sv]}</p>`;
 }
+
+/* ---- Missions en cours ---- */
+async function dMissions(){
+  if(!MIS){try{await chargerMissions()}catch{return dire($t`L’éditeur ne répond plus. Ferme cette fenêtre et relance-le.`)}if(page!=='missions')return}
+  const autre=inf.missions.version!==MIS.version,l=inf.missions.l.filter(m=>etapeM(m.id,m.p)).map(m=>{const p=S.Q[m.i]??m.p;return{...m,ici:p,saut:autre?0:etapeM(m.id,p).saut,change:p!==m.p}});
+  // Celles qu'on peut débloquer d'abord, puis la mission suivie.
+  const rang=m=>m.change||m.saut?0:m.id===inf.missions.suivie?1:2;l.sort((a,b)=>rang(a)-rang(b));
+  $('mi_l').innerHTML=(autre?`<p>${$t`Le jeu a changé ses missions depuis cette version de l’éditeur. Elles restent verrouillées en attendant une mise à jour.`}</p>`:'')
+    +(l.map(m=>`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${esc(titreM(m.id))}</h2><p>${esc(objectifM(m.id,m.ici))}</p>${m.saut&&!m.change?'':`<p><small>${m.change?$t`Étape passée. Il reste à enregistrer, puis à recharger la partie dans le jeu.`:$t`Verrouillée : cette étape se joue dans le jeu. Elle mène à un lieu, donne quelque chose ou prépare la suite.`}</small></p>`}</div>${m.id===inf.missions.suivie?`<span class="now">${$t`Mission suivie`}</span>`:''}${m.change?`<button class="btn" data-a="mremettre" data-n="${m.i}">${$t`Remettre comme avant`}</button>`:''}${m.saut?`<button class="btn" data-a="mpasser" data-n="${m.i}">${m.saut>1?$t`Passer ces ${m.saut} étapes`:$t`Passer cette étape`}</button>`:''}</div>`).join('')||`<p>${$t`Aucune mission en cours.`}</p>`);
+}
+const missionDe=b=>inf.missions.l.find(m=>m.i===+b.dataset.n);
 
 /* ---- Étapes du voyage ---- */
 const parcoursPret=async p=>{if(!PAR){try{await chargerParcours()}catch{dire($t`L’éditeur ne répond plus. Ferme cette fenêtre et relance-le.`);return false}}return page===p};
@@ -962,6 +974,7 @@ const act={
   stout(){const l=savoirsVus();change(()=>l.forEach(x=>apprendre(sv,x.id,true)));dire($t`C’est appris. Il reste à enregistrer.`)},
   emax(b){const l=etapesVues().filter(s=>s[2]===+b.dataset.n&&dernier(s[0]));change(()=>l.forEach(([id])=>monterA(id,Math.max(compteur(id),dernier(id)))))},
   rtout(){const l=recompensesVues().filter(x=>!recu(rc,x.id));change(()=>l.forEach(x=>S.G[rc+':'+x.id]=true));dire($t`C’est débloqué. Il reste à enregistrer.`)},rplus(){rcn+=400;dRecompenses()},
+  mpasser(b){const m=missionDe(b),p=S.Q[m.i]??m.p;change(()=>S.Q[m.i]=p+etapeM(m.id,p).saut)},mremettre(b){change(()=>delete S.Q[b.dataset.n])},
   gtous(){change(()=>S.K.g=65535)},splus(){svn+=400;dSavoirs()},
   mplein(b){change(()=>S.M[b.dataset.n]=MONNAIE_MAX)},
   rmax(){change(()=>{for(const k in S.R)S.R[k]=Math.max(S.R[k],paliers(k).at(-1))})},

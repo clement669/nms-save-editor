@@ -26,7 +26,7 @@ try:
     ok('refus autre hôte',req('/',h={'Host':'exemple.com'})[0]==403)
     s,l=req('/api/parties');l=json.loads(l);ok('liste '+str(l['parties'][0]['nom']),len(l['parties'])==1);I=l['parties'][0]['id']
     def ouvrir():
-        d=json.loads(req('/api/partie/'+I)[1]);return d['empreinte'],d['donnees']['BaseContext']['PlayerStateData'],d['donnees']
+        d=json.loads(req('/api/partie/'+I)[1].decode('utf8','replace'));return d['empreinte'],d['donnees']['BaseContext']['PlayerStateData'],d['donnees']
     e,P,d0=ouvrir()
     def ecrire(ch,emp=None):
         s,r=req('/api/partie/'+I,{'empreinte':emp or ouvrir()[0],'changements':ch});return s,json.loads(r)
@@ -189,6 +189,20 @@ try:
     a,b=P['CharacterCustomisationData'][0]['CustomData'],Q['CharacterCustomisationData'][0]['CustomData'];col=lambda X:{(c['Palette']['Palette'],c['Palette']['ColourAlt']):c['Colour'] for c in X['Colours']};os_=lambda X:{x['BoneName']:x['Scale'] for x in X['BoneScales']}
     ok('apparence',b['DescriptorGroups']==['^'+x for x in look['pieces']] and [(x['TextureOptionGroupName'],x['TextureOptionName']) for x in b['TextureOptions']]==[('^TORSO_GEK','^2'),('^BACKPACK','^BACKPACK_1')] and col(b)=={**col(a),('Custom_Torso','Primary'):[.1,.2,.3,1]} and os_(b)=={**os_(a),'^BODYSHAPE':.5} and b['Scale']==1.1 and set(b)==set(a) and Q['BannerTitleId']=='^T_DEATH10')
     L=sorted({x.split('/')[3] for x in diff(d0,d1)});ok('étapes, récompenses, apparence : rien d’autre n’a bougé '+str(L),set(L)<={'Stats','RedeemedSeasonRewards','RedeemedTwitchRewards','KnownSpecials','KnownProducts','CharacterCustomisationData','BannerTitleId'} and P['CharacterCustomisationData'][1:]==Q['CharacterCustomisationData'][1:])
+    # Missions : une étape d'attente se passe, tout le reste est refusé
+    MI=json.load(open(R+'/ui/missions.json'));_,P,d0=ouvrir()
+    def saut(id,p):
+        k=p-MI['m'][id][2]
+        for n_,o,v in MI['m'][id][3] if k>=0 else []:
+            if k<n_:return v
+            k-=n_
+        return 0
+    enc=[(i,m['Mission'][1:],m['Progress']) for i,m in enumerate(P['MissionProgress']) if m['Progress']>=0 and m['Mission'][1:] in MI['m']]
+    i,id_,p0=next(x for x in enc if saut(*x[1:]));j,idv,pv=next(x for x in enc if not saut(*x[1:]));b=p0+saut(id_,p0);bon={'quoi':'mission','i':i,'id':id_,'de':p0,'a':b}
+    for nom,c in{'étape verrouillée':{**bon,'i':j,'id':idv,'de':pv,'a':pv+1},'retour en arrière':{**bon,'a':p0-1},'saut trop long':{**bon,'a':b+50},'mauvais rang':{**bon,'i':j},'mission avancée':{**bon,'de':p0-1}}.items():
+        av=open(F,'rb').read();s,r=ecrire([c]);ok('refus '+nom+' : '+r['erreur'][:50],s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([bon]);_,Q,d1=ouvrir();q=Q['MissionProgress'][i];ok(f'mission {id_} : étape {p0} → {b}',s==200 and q['Progress']==b and q['Data']==0)
+    L=diff(d0,d1);ok('mission : rien d’autre n’a bougé '+str(len(L)),all(x.startswith(f'/BaseContext/PlayerStateData/MissionProgress/{i}/') for x in L))
     ok('aucun fichier oublié',sorted(os.listdir(D))==['mf_save5.hg','save5.hg'])
 finally:p.kill();shutil.rmtree(T)
 print('échecs',n);sys.exit(n>0)

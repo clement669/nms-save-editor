@@ -68,6 +68,7 @@ public static class Partie
                 case "reputation": Reputation(P, c); break;
                 case "reputationSysteme": ReputationSysteme(P, c); break;
                 case "connaissances": Connaissances(P, c); break;
+                case "mission": Mission(P, c); break;
                 case "etapes": Etapes(P, c); break;
                 case "recompenses": Recompenses(P, c); break;
                 case "apparence": Personnage(P, c); break;
@@ -352,6 +353,34 @@ public static class Partie
         if (non.Count > 0) for (int i = l.Length - 1; i >= 0; i--) if (non.Contains(l.Get(i)?.ToString() ?? "")) l.RemoveAt(i);
         var la = new HashSet<string>(); for (int i = 0; i < l.Length; i++) la.Add(l.Get(i)?.ToString() ?? "");
         foreach (var x in plus) if (la.Add("^" + x)) l.Add("^" + x);
+    }
+
+    /* ---- Missions en cours ---- */
+    // NMSE: Progress is the index of the active step, with nested groups flattened, exactly as the game's mission tables number them.
+    // Data is where a counting step keeps its starting value (words already known, for example), so it goes back to 0 with the step.
+    // missions.json comes from those tables. Its last number says how many steps can be skipped from there: 0 for anything that
+    // gives an item, starts an event or closes a group that does.
+    static readonly Lazy<(int Version, Dictionary<string, (int Debut, List<(int Combien, int Saut)> Etapes)> Missions)> Quetes = new(() =>
+    {
+        using var s = typeof(Partie).Assembly.GetManifestResourceStream("ui/missions.json")!; using var j = JsonDocument.Parse(s); var r = j.RootElement;
+        return (r.GetProperty("version").GetInt32(), r.GetProperty("m").EnumerateObject().ToDictionary(x => x.Name, x => (x.Value[2].GetInt32(), x.Value[3].EnumerateArray().Select(e => (e[0].GetInt32(), e[2].GetInt32())).ToList())));
+    });
+    static int Saut(string id, int p)
+    {
+        if (!Quetes.Value.Missions.TryGetValue(id, out var m) || (p -= m.Debut) < 0) return 0;
+        foreach (var (n, saut) in m.Etapes) { if (p < n) return saut; p -= n; }
+        return 0;
+    }
+    static void Mission(JsonObject P, JsonElement c)
+    {
+        if (P.GetInt("MissionVersion") != Quetes.Value.Version) throw new Refus("Le jeu a changé ses missions depuis cette version de l'éditeur.");
+        var m = P.GetArray("MissionProgress")!.GetObject(Indice(P.GetArray("MissionProgress"), c));
+        string id = c.GetProperty("id").GetString() ?? ""; int p = c.GetProperty("de").GetInt32(), but = c.GetProperty("a").GetInt32();
+        if (m.GetString("Mission") != "^" + id || m.GetInt("Progress") != p) throw new Refus("Cette mission a avancé depuis.");
+        if (but <= p) throw new Refus("Une mission ne revient pas en arrière.");
+        while (p < but) { int saut = Saut(id, p); if (saut == 0) throw new Refus("Cette étape se joue dans le jeu."); p += saut; }
+        if (p != but) throw new Refus("Cette étape se joue dans le jeu.");
+        RawNumberGuard.SetInt(m, "Progress", p); RawNumberGuard.SetInt(m, "Data", 0);
     }
 
     /* ---- Étapes du voyage, récompenses et apparence ---- */

@@ -25,6 +25,7 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il t'emmène ailleurs.** Va directement dans n'importe quel système avec son adresse de portail, renomme tes bases, fais le tri dans tes téléporteurs, ou provoque un combat spatial.
 - **Il s'occupe de tes compagnons et de tes colonies** : nom, humeur, caractère et taille de tes créatures, œufs prêts à éclore, statistiques et particularités de tes colonies.
 - **Il fait avancer ton voyage.** Étapes, missions, découvertes et tous les autres compteurs du jeu, avec le palier que chacun te donne.
+- **Il débloque les missions coincées.** Si une mission attend quelque chose que tu ne peux plus faire, comme apprendre des mots alors que tu les connais tous, tu peux passer cette étape.
 - **Il débloque les récompenses manquées** : expéditions passées, diffusions Twitch, boutique vif-argent.
 - **Il habille ton personnage.** Peuple, tenues toutes prêtes, chaque pièce, motif et couleur, et aussi ton titre.
 - **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
@@ -61,6 +62,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 
 - Il fonctionne avec la version Steam, sur Windows. Pour une autre plateforme, utilise NMSE, plus bas.
 - Les récompenses sont débloquées dans la partie que tu modifies, pas dans les autres.
+- Seules se passent les étapes de mission qui attendent un compte. Les autres restent verrouillées, pour ne pas te faire manquer un objet ou un événement.
 - Augmenter les étapes peut amener le jeu à débloquer les succès Steam correspondants, et c'est définitif.
 - Ton personnage n'est pas montré en 3D, et les réglages de difficulté ne sont pas encore dans l'éditeur. NMSE gère la difficulté.
 - Une corvette doit garder ses pièces obligatoires (cockpit, habitacle, accès, train d'atterrissage, réacteur, moteur et arme) et tenir d'un seul bloc. L'éditeur te dit ce qui manque avant d'enregistrer. Une corvette ne se supprime que dans le jeu.
