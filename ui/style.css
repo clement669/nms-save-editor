@@ -10,7 +10,7 @@ button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}butt
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1,h2,h3{font-family:"Red Hat Display","Segoe UI",sans-serif;margin:0;line-height:1.15}
 #top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 18px;color:#dcebe7;font-size:14px}
-#top b{font-family:"Red Hat Display","Segoe UI",sans-serif;font-size:15px}#top span{color:#9fc0bd}#top>#sv{margin-right:auto!important}#top:has(>#sv[hidden])>b{margin-right:auto!important}
+#top b{font-family:"Red Hat Display","Segoe UI",sans-serif;font-size:15px}#top>b{display:flex;align-items:center;gap:9px}#top>b svg{width:24px;height:24px;flex:none}#top span{color:#9fc0bd}#top>#sv{margin-right:auto!important}#top:has(>#sv[hidden])>b{margin-right:auto!important}
 nav{color:#dcebe7;overflow:auto;padding:6px 10px 16px}
 nav button{display:flex;width:100%;min-height:40px;align-items:center;padding:0 12px;border-radius:7px;text-align:left}
 nav button:hover{background:var(--side2)}nav button.sub{padding-left:28px;font-size:14px;color:#b9d2ce}
