@@ -1,5 +1,21 @@
 # Nouveautés
 
+## 0.10.0
+
+- Corvette workshop: furnish the inside. Windows, stairs, crew berth, nutrition unit, medi-pod, refiner unit, mission radar, living wall and the 10 cargo racks can be placed, moved, painted and removed. The editor only offers the spots the game accepts.
+- Inside view: ceiling removed, walls in front of you hidden, one floor at a time (buttons, or Page Up and Page Down). It turns on by itself when you choose furniture.
+- Windows no longer count in the number of parts, as in the game.
+- Corvette preview: the Thunderbird landing thrusters were almost invisible. Only the drawing was wrong, not your save.
+- On a corvette, "Optimize" no longer changes the rank of the modules brought by the parts.
+
+En français :
+
+- Atelier de corvettes : aménage l'intérieur. Fenêtres, escalier, couchette, unité de nutrition, capsule médicale, raffinerie, radar de missions, mur végétal et les 10 porte-bagages se posent, se déplacent, se peignent et se retirent. L'éditeur ne propose que les endroits acceptés par le jeu.
+- Vue intérieure : plafond masqué, parois devant toi effacées, un étage à la fois (boutons, ou touches Page haut et Page bas). Elle s'active toute seule quand tu choisis un meuble.
+- Les fenêtres ne comptent plus dans le nombre de pièces, comme dans le jeu.
+- Aperçu des corvettes : les propulseurs d'atterrissage foudroiseau étaient presque invisibles. Seul le dessin était faux, pas ta sauvegarde.
+- Sur une corvette, « Optimiser » ne change plus le rang des modules apportés par les pièces.
+
 ## 0.9.2
 
 - Shorter menu: about ten lines, in groups that open one at a time. Containers share a single line, with one tab each.
