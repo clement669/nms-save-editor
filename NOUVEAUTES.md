@@ -1,5 +1,21 @@
 # Nouveautés
 
+## 0.12.0
+
+- Sort your inventories. The game's four sorts (name, type, value, color), plus rarity, quantity and use. Stacks of the same item are merged along the way, within the game's limit. You can also merge stacks without moving anything else. "Undo" puts everything back.
+- Suggest a name: next to "Rename", for ships, multi-tools, the freighter and frigates. Names use the game's own words and patterns, in your language. Nothing changes until you confirm.
+- Ships and multi-tools that share the same name are now numbered, so you can tell them apart. Corvettes also show their number of parts.
+- Units, nanites and quicksilver at the top of the window: click an amount to change it.
+- When the game is open and you have allowed saving, the banner shrinks to a small "Game open" badge. Click it to read the warning again or to turn saving off.
+
+En français :
+
+- Trie tes inventaires. Les quatre tris du jeu (nom, type, valeur, couleur), plus la rareté, la quantité et l'utilité. Les piles d'un même objet sont réunies au passage, dans la limite du jeu. Tu peux aussi réunir les piles sans déplacer le reste. « Annuler » remet tout comme avant.
+- Proposer un nom : à côté de « Renommer », pour les vaisseaux, les multi-outils, le cargo et les frégates. Les noms reprennent les mots et les tournures du jeu, dans ta langue. Rien ne change tant que tu ne valides pas.
+- Les vaisseaux et les multi-outils qui portent le même nom sont maintenant numérotés, pour les distinguer. Les corvettes affichent aussi leur nombre de pièces.
+- Unités, nanites et vif-argent en haut de la fenêtre : clique sur un montant pour le modifier.
+- Quand le jeu est ouvert et que tu as autorisé l'enregistrement, le bandeau se réduit à une petite pastille « Jeu ouvert ». Clique dessus pour relire l'avertissement ou retirer l'autorisation.
+
 ## 0.10.1
 
 - Adding technology: choose All, Technologies or Modules. Technologies come first, and the rank buttons (C, B, A, S, X) only filter modules: they no longer hide technologies.

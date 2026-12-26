@@ -24,8 +24,14 @@ async function lister(){const j=await api('parties');parties=j.parties;copies=j.
 let jeu=false,libre=false,redessiner=null;
 const alerteJeu=()=>`<b>${$t`No Man’s Sky est ouvert.`}</b> ${libre?$t`Enregistre seulement si tu es sur l’écran titre. Si une partie est en cours, le jeu la garde en mémoire et effacera tes changements.`:$t`Ferme-le pour enregistrer, ou autorise l’enregistrement si tu restes sur l’écran titre.`}`;
 const interrupteur=id=>`<label class="chk"><input type="checkbox" role="switch" id="${id}" data-libre ${libre?'checked':''}>${$t`Autoriser quand le jeu est ouvert`}</label>`;
-function bandeau(){$('jeu').hidden=!jeu;if(jeu)$('jeu').innerHTML=`<span role="status">${alerteJeu()}</span>${interrupteur('jlibre')}`}
-async function autoriser(v){try{await api('jeu-ouvert',{libre:v});libre=v}catch(e){dire(e.message)}bandeau();if($('dlg').open&&redessiner){redessiner();$('dlibre')?.focus()}else $('jlibre')?.focus()}
+/* Le bandeau complet tant que l'enregistrement n'est pas autorisé ; ensuite, une pastille de verre dans l'en-tête, qui garde l'explication et l'interrupteur. */
+function bandeau(){
+  const long=jeu&&!libre,court=jeu&&libre;if(!court)pastille(false);$('jeu').hidden=!long;$('pj').hidden=!court;
+  $('jeu').innerHTML=long?`<span role="status">${alerteJeu()}</span>${interrupteur('jlibre')}`:'';
+  if(court){$('pjb').innerHTML=`${ico('alerte')}<span>${$t`Jeu ouvert`}</span>`;$('pjb').title=$t`No Man’s Sky est ouvert. Clique pour lire l’explication.`;$('pjm').innerHTML=`<p>${alerteJeu()}</p>${interrupteur('jlibre')}`;verre($('pjb'))}else $('pjm').innerHTML='';
+}
+function pastille(o){$('pjm').hidden=!o;$('pjb').setAttribute('aria-expanded',o)}
+async function autoriser(v){try{await api('jeu-ouvert',{libre:v});libre=v}catch(e){dire(e.message)}bandeau();if($('dlg').open&&redessiner){redessiner();$('dlibre')?.focus()}else $(jeu&&libre?'pjb':'jlibre')?.focus()}
 const noteJeu=()=>`<div class="note non">${alerteJeu()}${interrupteur('dlibre')}</div>`,noteCopie=()=>`<p class="note">${$t`Une copie de sécurité de ta partie est faite avant toute écriture. Tu pourras la restaurer depuis « Copies de sécurité ».`}</p>`;
 async function ouvrir(id,garder){
   const j=await api('partie/'+id),r=lire(j.donnees);
@@ -77,23 +83,26 @@ async function choisir(id,force){
 }
 function dessiner(){
   menuSauvegarde();
-  $('info').hidden=false;$('info').title=$t`Monnaies et réputation`;$('info').textContent=$t`${nb(S.M.unites)} unités, ${nb(S.M.nanites)} nanites, ${nb(S.M.mercure)} vif-argent, ${nb(inf.heures)} h de jeu`;
+  $('info').hidden=false;$('info').innerHTML=[['unites',$t`${nb(S.M.unites)} unités`],['nanites',$t`${nb(S.M.nanites)} nanites`],['mercure',$t`${nb(S.M.mercure)} vif-argent`]].map(([k,n])=>`<button data-mon="${k}" title="${$t`Clique pour modifier ce montant`}">${n}</button>`).join('')+`<span>${$t`${nb(inf.heures)} h de jeu`}</span>`;
   for(const p of ['lieu','vaisseaux','outils','cherche','build','buildo','fregates','escadron','avoir','savoirs','compagnons','colonies','voyages','etapes','recompenses','apparence','atelier','copies','version'])$('p_'+p).hidden=p!==page;
   dMenu();
   const n=modifs().ordres.length;$('foot').hidden=!passe.length;$('cnt').textContent=n?$t`Changements non enregistrés`:$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
   ({lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion})[page]();
 }
-const aller=(p,n)=>{page=p;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
+const aller=(p,n)=>{page=p;triOuv=false;reglages(false);$('atinfo').hidden=true;bulle();if(p!=='atelier')pleinEcran(false);if(n!=null){vu=n;onglet=0}grpOuv=groupeDe();sel=null;plan=null;edite=-1;$('q').value='';dessiner();$('main').scrollTop=0};
 
 const compter=ids=>[...ids.reduce((m,i)=>m.set(i,(m.get(i)||0)+1),new Map)].map(([i,n])=>obj(i)[0]+(obj(i)[2]?' '+obj(i)[2]:'')+(n>1?` ${$t`(${n} fois)`}`:'')).join(', '),retires=r=>r.length?`${$t`Seront retirés :`} `+compter(r.map(s=>s.id))+'.':$t`Rien n’est retiré.`;
 const classes=(l,n)=>l.k&&l.c?`<div class="seg cls" role="group" aria-label="${$t`Classe`}">${[...RANGS].map(r=>`<button data-cl="${r}" data-w="${n}" style="--c:var(--${r})" aria-pressed="${r===l.c}" aria-label="${$t`Classe ${r}`}">${r}</button>`).join('')}</div>`:rk(l.c);
 const actuel=(l,n)=>l.k!=='ship'&&l.k!=='tool'?'':(l.k==='ship'?l.i===S.cur:l.i===S.tcur)?`<span class="now">${l.k==='ship'?$t`Vaisseau actuel`:$t`Outil actuel`}</span>`:`<button class="btn" data-cu="${n}">${l.k==='ship'?$t`Utiliser ce vaisseau`:$t`Utiliser cet outil`}</button>`;
-const champNom=(l,n)=>`<form data-ren="${n}" style="display:flex;gap:8px;flex-wrap:wrap"><input id="nam" maxlength="40" value="${esc(l.nom)}" placeholder="${esc(l.sans)}" aria-label="${$t`Nom`}" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn go">${$t`Valider`}</button><button class="btn" type="button" data-a="sansnom">${$t`Annuler`}</button></form>`;
+const champNom=(l,n)=>`<form data-ren="${n}" style="display:flex;gap:8px;flex-wrap:wrap"><input id="nam" maxlength="40" value="${esc(l.nom)}" placeholder="${esc(l.sans)}" aria-label="${$t`Nom`}" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn go">${$t`Valider`}</button>${l.k==='veh'?'':boutonNom('nomhasard',n)}<button class="btn" type="button" data-a="sansnom">${$t`Annuler`}</button></form>`;
+const boutonNom=(a,n,seul)=>`<button class="btn nomh" type="button" data-a="${a}" data-n="${n}" ${seul?`aria-label="${$t`Proposer un nom`}"`:''} title="${$t`Tire un nom au sort, avec les mots du jeu. Rien ne change tant que tu ne valides pas.`}">${ico('de')}${seul?'':`<span>${$t`Proposer un nom`}</span>`}</button>`;
+/* Écrit une proposition dans un champ, sans rien enregistrer. */
+const proposer=async(id,genre)=>{try{await chargerTirage()}catch{return dire($t`L’éditeur n’a pas pu lire les mots du jeu.`)}const e=$(id);if(e)e.value=tirerNom(genre,e.value)};
 const viser=()=>{if(edite>=0&&document.activeElement!==$('nam')){$('nam')?.focus();$('nam')?.select()}};
 /* On garde toujours un vaisseau et un multi-outil. Une corvette est aussi une base : seul le jeu sait la défaire. */
 const supprimable=l=>(l.k==='ship'||l.k==='tool')&&(l.sous!=='Corvette'||l.creation)&&S.L.filter(x=>x.k===l.k).length>1;
 function dListe(k){
-  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${$t`Créer une corvette`}</button><button class="btn" data-p="build">${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();
+  $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${$t`Créer une corvette`}</button><button class="btn" data-p="build">${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp">${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2>${esc(nomDe(l))}${numero(l)}</h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div><button class="btn" data-re="${n}">${$t`Renommer`}</button>`}${classes(l,n)}${actuel(l,n)}<button class="btn" data-l="${n}">${$t`Ouvrir`}</button>${supprimable(l)?`<button class="btn" data-a="supprimer" data-n="${n}" aria-label="${$t`Supprimer`} : ${esc(nomDe(l))}">${$t`Supprimer`}</button>`:''}</div>`).join('');viser();
 }
 
 /* ---- Menu : peu de lignes, des groupes dont un seul est ouvert, une seule ligne pour les coffres ---- */
@@ -109,8 +118,10 @@ const estCoffre=l=>l.sous==='Rangement',CREER=['buildo','build','corvetteNeuve']
 let grpOuv='',coffreVu='',majVue='';
 const surLieuPage=()=>page==='lieu'||page==='atelier';
 const groupeDe=()=>GROUPES().find(g=>surLieuPage()?g.l(L()):g.p.includes(page)||g.plus?.some(x=>x[0]===page))?.k||'';
+/* Deux vaisseaux ou outils de même nom, souvent sans nom, se distinguent par leur rang dans la liste. */
+const numero=l=>{const r=l.k==='ship'||l.k==='tool'?rang(l,S.L):'';return r?` <small class="num">${r.trim().slice(1,-1)}</small>`:''};
 const boutonLieu=(l,i,c='sub')=>{const act=l.k==='ship'&&l.i===S.cur||l.k==='tool'&&l.i===S.tcur;
-  return`<button data-l="${i}" class="${c}" ${surLieuPage()&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`};
+  return`<button data-l="${i}" class="${c}" ${surLieuPage()&&i===vu?'aria-current="page"':''}>${rk(l.c)}<span>${esc(nomDe(l))}${numero(l)}</span>${act?`<i>${$t`Actuel`}</i>`:''}</button>`};
 function dMenu(){
   if(surLieuPage()&&estCoffre(L()))coffreVu=cleLieu(L());
   const ici=groupeDe(),b=(k,n)=>k==='corvetteNeuve'?`<button class="sub creer" data-a="${k}">${ico('ajouter')}<span>${n}</span></button>`:`<button class="sub${CREER.includes(k)?' creer':''}" data-p="${k}" ${page===k?'aria-current="page"':''}>${CREER.includes(k)?ico('ajouter'):''}<span>${n}</span></button>`;
@@ -168,7 +179,7 @@ const PAGES=()=>[
 function trouverPages(w){
   if(!w.length)return'';const va=t=>{const n=norm(t);return w.every(q=>n.includes(q))};
   const P=PAGES().filter(p=>va(p[1]+' '+p[2])).map(([k,n])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${n}</button>`),
-    Q=S.L.map((l,i)=>va(nomDe(l)+' '+(l.sous?$t(l.sous):l.sec))?`<button class="btn" data-l="${i}">${esc(nomDe(l))}</button>`:'').filter(Boolean);
+    Q=S.L.map((l,i)=>va(nomDe(l)+' '+(l.sous?$t(l.sous):l.sec))?`<button class="btn" data-l="${i}">${esc(nomDe(l))}${numero(l)}</button>`:'').filter(Boolean);
   return[...P,...Q].slice(0,16).join('');
 }
 
@@ -183,7 +194,7 @@ function finSurvol(){clearTimeout(minuteur);survol='';if(S)dMenu()}
 /* ---- Un lieu : technologies, soute, caractéristiques ---- */
 function dLieu(){
   const l=L(),stats=l.k&&Object.keys(l.st).length?1:0,corv=l.corv?.length?1:0;if(onglet>=l.inv.length+stats+corv)onglet=0;
-  $('titre').innerHTML=(edite===vu?champNom(l,vu):`<h1>${esc(nomDe(l))}</h1>`+(l.k?`<button class="btn" data-re="${vu}">${$t`Renommer`}</button>`:''))+(l.sous&&!nomDe(l).startsWith($t(l.sous))?`<p>${$t(l.sous)}</p>`:'')+classes(l,vu)+actuel(l,vu)+(corv?`<button class="btn" data-a="atelier">${$t`Modifier les pièces`}</button>`:'')+(formable(l)?`<button class="btn" data-a="modifier">${$t`Modifier l’apparence`}</button>`:'');dHero(l);
+  $('titre').innerHTML=(edite===vu?champNom(l,vu):`<h1>${esc(nomDe(l))}${numero(l)}</h1>`+(l.k?`<button class="btn" data-re="${vu}">${$t`Renommer`}</button>${l.k==='veh'?'':boutonNom('nomhasard',vu,true)}`:''))+(l.sous&&!nomDe(l).startsWith($t(l.sous))?`<p>${$t(l.sous)}</p>`:'')+classes(l,vu)+actuel(l,vu)+(corv?`<button class="btn" data-a="atelier">${$t`Modifier les pièces`}</button>`:'')+(formable(l)?`<button class="btn" data-a="modifier">${$t`Modifier l’apparence`}</button>`:'');dHero(l);
   dCoffres(l);
   const O=l.inv.map(v=>[v.nom,$t`${v.a.filter(Boolean).length} sur ${v.on.filter(Boolean).length}`]);if(stats)O.push([$t`Caractéristiques`,'']);if(corv)O.push([$t`Pièces`,l.corv.length]);
   $('tabs').innerHTML=O.map(([n,c],i)=>`<button role="tab" data-o="${i}" aria-selected="${i===onglet}">${n} <small>${c}</small></button>`).join('');
@@ -214,7 +225,7 @@ function dGrille(){
     :deux?`<div class="alert"><p><b>${$t`Ce vaisseau risque de ne plus décoller.`}</b> ${$t`Deux systèmes de décollage sont installés en même temps.`}</p><button class="btn" data-a="decol">${$t`Retirer le système avancé`}</button></div>`
     :nx.size?`<div class="alert"><p><b>${$t`Plus de trois modules d’une même famille.`}</b> ${$t`Le jeu les bloque alors tous : retires-en pour revenir à trois.`}</p></div>`:'';
   const kit=l.k==='tool'||l.k==='ship'&&!['Vaisseau vivant','Intercepteur sentinelle','Corvette','Modèle inconnu'].includes(l.sous),ro=v.fige;
-  $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${$t`Tout ranger`}</button>`:`<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
+  $('outils').innerHTML=ro?'':T?(kit?`<div class="seg" role="group" aria-label="${$t`Priorité`}">${Object.entries({mix:$t`Équilibré`,war:$t`Combat`,far:l.k==='tool'?$t`Exploration`:$t`Distance`}).map(([k,x])=>`<button data-g="${k}" aria-pressed="${k===but}">${x}</button>`).join('')}</div><button class="btn go" data-a="equiper">${$t`Équiper au mieux`}</button>`:'')+`<button class="btn" data-a="optimiser" title="${l.sous==='Corvette'?$t`Place les technologies au mieux. Les modules apportés par les pièces gardent leur rang.`:$t`Garde tes équipements, passe leurs modules au meilleur rang et les place au mieux`}">${$t`Optimiser`}</button>${kitDe(l,v)?`<button class="btn od" data-a="overdrive" title="${$t`Installe tout ce qui peut l’être, au meilleur rang, et met les caractéristiques au maximum`}">${$t`Overdrive`}</button>`:''}<button class="btn" data-a="ranger">${$t`Tout ranger`}</button>`:`${boutonTri()}<button class="btn" data-a="piles">${$t`Remplir les piles`}</button>`;
   const on=v.on.filter(Boolean).length,su=v.sup.filter((x,i)=>x&&v.on[i]).length,G=grand(v);
   $('cells').innerHTML=plan||ro?'':`${G?`<button class="btn" data-a="agrandir">${$t`Agrandir à ${G[0]} × ${G[1]}`}</button>`:''}<button class="btn" data-a="ouvrir" ${on<n?'':'disabled'}>${$t`Activer tous les emplacements`}</button>`+(T?`<button class="btn" data-a="surtout" ${su<n?'':'disabled'}>${$t`Surcharger tous les emplacements`}</button>`+(a.some(x=>x&&(x.abime&&x.q==null&&x.de!=null||/SLOT_DMG/.test(x.id)))?`<button class="btn" data-a="toutreparer">${$t`Tout réparer`}</button>`:''):'')+`<span>${$t`${on} actifs sur ${n}${T?', '+su+` ${$t`surchargés`}`:''}`}</span>`;
   $('grid').style.setProperty('--w',v.w);bulle();
@@ -225,6 +236,21 @@ function dGrille(){
   const c={};if(T)a.forEach(s=>{if(s&&couleur(s.id)){const g=famille(s.id);(c[g]??=[couleur(s.id),DON.familles[g]?.n||obj(s.id)[0],0])[2]++}});
   $('sum').innerHTML=Object.values(c).sort((x,y)=>y[2]-x[2]).map(([k,x,q])=>`<div style="--l:${k}"><i></i>${esc(x)}<b>${q}</b></div>`).join('');
   dDetail();dAjout();
+}
+/* ---- Trier : les quatre tris du jeu, trois autres, et la réunion des piles. Le calcul est dans tri.js. ---- */
+let triOuv=false;
+const LISTE_TRI=()=>[[$t`Comme dans le jeu`,[['nom',$t`Nom`,$t`De A à Z`],['type',$t`Type`,$t`Matières premières, composants, consommables, marchandises…`],['valeur',$t`Valeur`,$t`L’objet le plus cher d’abord, au prix de l’unité`],['couleur',$t`Couleur`,$t`Selon la couleur de fond de l’objet`]]],
+  [$t`En plus`,[['rarete',$t`Rareté`,$t`Du plus rare au plus commun`],['quantite',$t`Quantité`,$t`Ce que tu as en plus grand nombre d’abord`],['utilite',$t`Utilité`,$t`Ce qui sert à fabriquer, puis à recharger, puis à raffiner`]]]];
+function boutonTri(){
+  const it=(d,n,x)=>`<button class="it" ${d}><b>${n}</b><span>${x}</span></button>`;
+  return`<div id="tri"><button class="btn" id="btri" data-a="tri" aria-haspopup="true" aria-expanded="${triOuv}" aria-controls="trim">${$t`Trier`}${ico('bas')}</button><div id="trim" ${triOuv?'':'hidden'}>${LISTE_TRI().map(([t,l])=>`<h3>${t}</h3>`+l.map(([k,n,x])=>it(`data-tri="${k}"`,n,x)).join('')).join('')}<hr>${it('data-a="reunir"',$t`Réunir les piles`,$t`Sans déplacer le reste`)}<p>${$t`Trier réunit aussi les piles d’un même objet, sans dépasser la limite du jeu.`}</p></div></div>`;
+}
+function menuTri(o){triOuv=o;if($('trim')){$('trim').hidden=!o;$('btri').setAttribute('aria-expanded',o)}}
+async function trierPar(k){
+  menuTri(false);const l=vu,o=onglet;try{await chargerTri()}catch{return dire($t`L’éditeur n’a pas pu lire les données du tri.`)}if(page!=='lieu'||l!==vu||o!==onglet||plan||I().fige||I().t)return;
+  const v=I(),r=trier(v,k),n=LISTE_TRI().flatMap(x=>x[1]).find(x=>x[0]===k)[1];if(!r)return dire($t`Il y a plus d’objets que de cases actives.`);
+  if(r.a.every((s,i)=>s?.id===v.a[i]?.id&&s?.num===v.a[i]?.num&&s?.q===v.a[i]?.q))return dire($t`Cet inventaire est déjà trié ainsi.`);
+  change(()=>{inv().a=r.a;sel=null});dire(`${$t`Inventaire trié : ${n}.`} ${r.n?$p(r.n,$q`pile réunie`,$q`piles réunies`)+'. ':''}${$t`« Annuler » remet tout comme avant.`}`);
 }
 // Un inventaire ne peut que grandir, jusqu'à la taille normale du jeu.
 function grand(v){if(v.fige||/_Cargo$/.test(v.ou)||!/^(Inventory|ShipOwnership|Multitools)/.test(v.ou))return null;const W=10,H=/(^|\.)Inventory$/.test(v.ou)?12:6;return v.w<W||v.h<H?[Math.max(v.w,W),Math.max(v.h,H)]:null}
@@ -334,7 +360,7 @@ function dCherche(){
     const m=M.get(s.id)||{s,x,ou:new Map};const c=i+'.'+o;if(!m.ou.has(c))m.ou.set(c,[i,o,k,0]);m.ou.get(c)[3]+=s.q??1;M.set(s.id,m)})));
   const l=[...M.values()].sort((a,b)=>a.x[0].localeCompare(b.x[0],LG));$('nbr').textContent=$p(l.length,$q`objet`,$q`objets différents`);
   const pg=trouverPages(w);$('respg').innerHTML=pg;$('respg').hidden=!pg;
-  $('reso').innerHTML=l.map(m=>`<div class="row">${icone(m.x[1])}<div><b>${esc(m.x[0])} ${rk(m.x[2])}</b><div class="ou">${[...m.ou.values()].map(([i,o,k,q])=>`<button data-l="${i}" data-oo="${o}" data-k="${k}">${esc(nomDe(S.L[i]))}${m.s.q!=null||q>1?` <small>× ${nb(q)}</small>`:''}</button>`).join('')}</div></div></div>`).join('')||(pg?'':`<p class="hint">${$t`Rien ne correspond dans cette partie.`}</p>`);
+  $('reso').innerHTML=l.map(m=>`<div class="row">${icone(m.x[1])}<div><b>${esc(m.x[0])} ${rk(m.x[2])}</b><div class="ou">${[...m.ou.values()].map(([i,o,k,q])=>`<button data-l="${i}" data-oo="${o}" data-k="${k}">${esc(nomDe(S.L[i]))}${numero(S.L[i])}${m.s.q!=null||q>1?` <small>× ${nb(q)}</small>`:''}</button>`).join('')}</div></div></div>`).join('')||(pg?'':`<p class="hint">${$t`Rien ne correspond dans cette partie.`}</p>`);
 }
 
 /* ---- Constructeur de vaisseau ---- */
@@ -402,7 +428,7 @@ function dFregates(){
   if(fr>=S.F.length)fr=S.F.length-1;const {min,max}=DON.fregates,place=30-S.F.length;
   $('l_fr').innerHTML=S.F.map((f,n)=>{const libre=!!DON.fregates.depart[f.type]&&!fixes(f.type),ouv=n===fr;return`<div class="shp"><div class="nom" style="padding-left:8px"><h2>${rk(f.c)} ${esc(nomF(f))}</h2><p>${$t`${TYPEF[f.type]?$t(TYPEF[f.type]):esc(f.type)}, équipage ${RACEF[f.race]?$t(RACEF[f.race]):esc(f.race)}, ${$p(f.exp,$q`expédition`,$q`expéditions`)}${f.abime?`. <b>${$t`Endommagée`}</b>`:''}`}</p></div><span style="color:var(--soft)">${STATF.slice(0,4).map((x,k)=>`${$t(x)} ${f.st[k]}`).join(', ')}</span>${f.abime?`<button class="btn" data-a="reparer" data-n="${n}">${$t`Réparer`}</button>`:''}<button class="btn" data-fr="${n}" aria-expanded="${ouv}">${ouv?$t`Fermer`:$t`Modifier`}</button>
     ${!ouv?'':!f.ok?`<p class="hint">${$t`Cette frégate a une forme que l’éditeur ne connaît pas : elle n’est pas modifiable.`}</p>`:`<div class="fre"><div class="sbox"><div class="sh"><h2>${$t`Statistiques`}</h2><button class="btn go" data-a="fmax" ${f.st.slice(0,4).every(x=>x>=max)?'disabled':''}>${$t`Mettre au max`}</button></div>
-      <div class="line"><label for="fnom">${$t`Nom`}</label><input id="fnom" maxlength="40" value="${esc(f.nom)}" placeholder="${$t`Nom choisi par le jeu`}" autocomplete="off"></div>
+      <div class="line"><label for="fnom">${$t`Nom`}</label><input id="fnom" maxlength="40" value="${esc(f.nom)}" placeholder="${$t`Nom choisi par le jeu`}" autocomplete="off"><button class="btn go" id="fnomok" data-a="fnomok" hidden>${$t`Valider`}</button>${boutonNom('nomFregate',n,true)}</div>
       ${DON.fregates.depart[f.type]?`<div class="line" style="flex-wrap:wrap"><label for="ftype">${$t`Type`}</label><select id="ftype">${opts(Object.keys(DON.fregates.depart).map(k=>[k,TYPEF[k]]),f.type)}</select><label for="frace">${$t`Équipage`}</label><select id="frace">${opts(Object.entries(RACEF),f.race)}</select></div>`:''}
       ${STATF.map((x,k)=>`<div class="st"><label for="f_${k}">${$t(x)}</label><input type="range" data-fs="${k}" min="${Math.min(0,f.st[k])}" max="${max}" step="1" value="${f.st[k]}" aria-label="${$t(x)}"><span class="nu"><input type="number" id="f_${k}" data-fs="${k}" min="${min}" max="${max}" step="1" value="${f.st[k]}"></span>${k===4?`<small>${$t`Plus il est bas, mieux c’est`}</small>`:''}</div>`).join('')}
       <p class="hint">${$t`Le jeu limite chaque statistique à ${max}. L’effet des traits est déjà compté dedans.`}</p></div>
@@ -649,6 +675,7 @@ const IC={ajouter:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 6 6 6-6 6"
   suppr:'<path d="M3 6h11.5l6.5 6-6.5 6H3zM7 9.5l5 5M12 9.5l-5 5"/>',
   oeil:'<path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/><path d="M8.5 20v-5.5h4V20M15 13h1.5"/>',haut:'<path d="m6 14.5 6-6 6 6"/>',bas:'<path d="m6 9.5 6 6 6-6"/>',
   sgauche:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v7M6.5 10h11"/><path d="M7.3 9.3V8.5A4.7 4.7 0 0 1 11.2 4v5.3z" fill="currentColor"/>',sdroite:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v7M6.5 10h11"/><path d="M16.7 9.3V8.5A4.7 4.7 0 0 0 12.8 4v5.3z" fill="currentColor"/>',molette:'<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 6.5v4" stroke-width="3"/>'};
+IC.de='<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1" stroke-width="2.4"/>';
 const ico=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 let plein=false;
 /* Plein écran : la fenêtre de l'éditeur s'en charge. Dans Edge, c'est le navigateur, à qui l'on demande de nous laisser Échap. */
@@ -872,6 +899,10 @@ const act={
   annuler(){if(page==='atelier'){AT.pose=null;AT.ids=null;AT.sel=[]}if(plan){plan=null}else garderLieu(()=>S=passe.pop());sel=null;edite=-1;dessiner()},revoir,fermer,ecrire,installerMaj,quitter(){hote.postMessage('fin')},
   chercherMaj(){maj=null;majErr='';dessiner();chercherMaj()},
   sansnom(){edite=-1;dessiner()},
+  async nomhasard(b){const n=+b.dataset.n;if(edite!==n){edite=n;dessiner()}await proposer('nam',genreNom(S.L[n]));$('nam')?.focus()},
+  async nomFregate(){await proposer('fnom','fregate');if($('fnomok'))$('fnomok').hidden=false},fnomok(){const v=$('fnom').value.trim();if(!v)return dire($t`Il faut un nom.`);if(v!==S.F[fr].nom)change(()=>S.F[fr].nom=v);else dFregates()},
+  nomOutil(){return proposer('tname',/^staff/.test(K.m)?'baton':'outil')},
+  tri(){menuTri(!triOuv)},reunir(){menuTri(false);const r=reunir(I().a);if(!r.n)return dire($t`Rien à réunir : les piles de cet inventaire sont déjà regroupées.`);change(()=>{inv().a=r.a;sel=null});dire(`${$p(r.n,$q`pile réunie`,$q`piles réunies`)}. ${$t`« Annuler » remet tout comme avant.`}`)},
   equiper(){const r=equiper(L(),I(),but);if(r.manque)return dire($t`Il faut ${r.manque} cases actives, il y en a ${r.place}.`);const n=[...new Set(r.retire.map(s=>obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')))];plan={a:r.a,note:n.length?`${$t`Seront retirés :`} `+n.join(', ')+'.':$t`Rien n’est retiré.`};apercu()},
   ranger(){const v=I(),i=v.a.filter(Boolean);if(i.length>v.on.filter(Boolean).length)return dire($t`Il y a plus d’objets que de cases actives.`);plan={a:ranger(v,i,PRIO[L().k]?.[but]||{}),note:$t`Rien n’est ajouté ni retiré, tout est seulement rangé.`};apercu()},
   optimiser(){const r=optimiser(L(),I());if(r.manque)return dire($t`Il y a plus d’objets que de cases actives.`);
@@ -935,12 +966,17 @@ Object.assign(act,actAtelier);
 document.addEventListener('click',e=>{
   if(!e.target.closest('#sv')&&!$('svm').hidden)menu(false);
   if(!e.target.closest('#reg')&&!$('regm').hidden)reglages(false);
+  if(!e.target.closest('#pj')&&!$('pjm').hidden)pastille(false);
+  if(!e.target.closest('#tri')&&triOuv)menuTri(false);
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.a)act[d.a](b);
   else if(b.id==='svb')menu($('svm').hidden);else if(b.id==='re')demarrer();
   else if(b.id==='btreg')reglages($('regm').hidden);
   else if(d.groupe)ouvrirGroupe(d.groupe);
   else if(d.sv)choisir(d.sv,d.f);
+  else if(d.mon){aller('avoir');$('m_'+d.mon).focus();$('m_'+d.mon).select()}
+  else if(d.tri)trierPar(d.tri);
+  else if(b.id==='pjb')pastille($('pjm').hidden);
   else if(d.p){aller(d.p);if(d.p==='cherche')$('qo').focus()}
   else if(d.l){aller('lieu',+d.l);if(d.oo){onglet=+d.oo;sel=+d.k;dessiner();$('grid').children[sel].scrollIntoView({block:'center'})}}
   else if(d.o){onglet=+d.o;sel=null;plan=null;$('q').value='';dessiner()}
@@ -991,7 +1027,7 @@ document.addEventListener('keydown',e=>{
     if(AT.dedans&&(k==='pageup'||k==='pagedown')){e.preventDefault();return changerEtage(k==='pageup'?1:-1)}
     if(k==='r'&&AT.pose)return tournerPiece();if(k==='escape'&&$('svm').hidden){if(AT.pose)return arreter();if(AT.sel.length){AT.sel=[];return dAtelier()}if(plein)return pleinEcran(false)}
     if((k==='delete'||k==='backspace')&&AT.sel.length&&!AT.pose){e.preventDefault();return actAtelier.at_retirer()}}
-  if(e.key==='Escape'){if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
+  if(e.key==='Escape'){if(!$('pjm').hidden){pastille(false);$('pjb').focus()}else if(triOuv){menuTri(false);$('btri')?.focus()}else if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
   else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}
   else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)&&!e.target.matches?.('input')&&passe.length&&!$('dlg').open){e.preventDefault();act.annuler()}
 });
@@ -1062,7 +1098,7 @@ G.addEventListener('drop',e=>{e.preventDefault();const s=e.target.closest('.slot
 const hote=window.chrome?.webview;
 if(hote){
   const bar=$('top');bar.classList.add('propre');document.querySelectorAll('.win').forEach(b=>b.hidden=false);let max=false;
-  const libre=e=>!e.target.closest('button,#svm,#regm');
+  const libre=e=>!e.target.closest('button,#svm,#regm,#pjm');
   bar.addEventListener('mousedown',e=>{if(e.button||!libre(e))return;e.preventDefault();document.activeElement?.blur?.();menu(false);hote.postMessage(e.clientY<5&&!max?'haut':e.detail===2?'agrandir':'glisser')});
   bar.addEventListener('mousemove',e=>{bar.style.cursor=e.clientY<5&&libre(e)&&!max?'ns-resize':''});
   hote.addEventListener('message',({data:m})=>{
