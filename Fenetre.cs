@@ -19,7 +19,7 @@ static class Fenetre
     static readonly string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EditeurSauvegardeNMS");
     static readonly Color Fond = Color.FromArgb(0x12, 0x3b, 0x40);
 
-    static IntPtr h; static CoreWebView2Controller? vue; static bool montree; static bool? agrandie; static string adresse = "";
+    static IntPtr h; static CoreWebView2Controller? vue; static bool montree; static int essaisClavier; static bool? agrandie; static string adresse = "";
     static readonly Procedure procedure = Message; // gardé ici : Windows l'appelle tant que la fenêtre existe
 
     /// <summary>Ouvre la fenêtre sur son propre fil. Rend faux si WebView2 manque : il faut alors passer par Edge.</summary>
@@ -150,9 +150,13 @@ static class Fenetre
                     double e = Math.Max(96, GetDpiForWindow(f)) / 96.0; Marshal.WriteInt32(l, 24, (int)(MinL * e)); Marshal.WriteInt32(l, 28, (int)(MinH * e)); return 0;
                 case 0x0005: if (w != 1) { Ajuster(); Taille(false); } return 0;
                 case 0x0003: vue?.NotifyParentWindowPositionChanged(); return 0;
-                case 0x0007: PostMessageW(f, Clavier, 0, 0); return 0;
+                case 0x0007: essaisClavier = 0; PostMessageW(f, Clavier, 0, 0); return 0;
                 case Clavier: // le clavier va à la page, une fois que Windows a fini d'activer la fenêtre
-                    if (montree && GetForegroundWindow() == f) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); return 0;
+                    if (montree && GetForegroundWindow() == f) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+                    // Au premier démarrage, la page n'est pas toujours prête à le recevoir : on redemande tant qu'il reste sur le cadre, 10 s au plus.
+                    if (GetFocus() == f && essaisClavier++ < 40) SetTimer(f, 3, 250, 0);
+                    return 0;
+                case 0x0113 when w == 3: KillTimer(f, 3); if (GetFocus() == f) PostMessageW(f, Clavier, 0, 0); return 0;
                 case 0x02E0: var n = Marshal.PtrToStructure<Cadre>(l); SetWindowPos(f, 0, n.G, n.H, n.D - n.G, n.B - n.H, 0x14); return 0;
                 case 0x0113: KillTimer(f, w); if (w == 1) Montrer(); else { Retenir(); DestroyWindow(f); } return 0;
                 case Fermeture: // la page peut avoir des changements à enregistrer : elle décide. Sans réponse, on ferme.
@@ -215,6 +219,7 @@ static class Fenetre
     [DllImport(U)] static extern IntPtr SetTimer(IntPtr h, IntPtr i, uint t, IntPtr f);
     [DllImport(U)] static extern bool KillTimer(IntPtr h, IntPtr i);
     [DllImport(U)] static extern IntPtr GetForegroundWindow();
+    [DllImport(U)] static extern IntPtr GetFocus();
     [DllImport(U)] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport(U)] static extern void PostQuitMessage(int c);
     [DllImport(U)] static extern int GetMessageW(out Msg m, IntPtr h, uint a, uint b);
