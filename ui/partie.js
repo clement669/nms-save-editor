@@ -39,13 +39,16 @@ const perso=(P,i)=>P.CharacterCustomisationData?.[i<6?i+3:i+11]?.CustomData;
 const TEINTES={paint:'Paint Primary',detail1:'Paint Primary',accent:'Undercoat Alternative1',detail2:'Undercoat Alternative1',accent2:'Paint Alternative4',voile:'SailShip_Sails Primary'};
 function lireTeintes(l){const m={},r={};for(const c of l||[])m[c.Palette?.Palette+' '+c.Palette?.ColourAlt]=c.Colour;
   for(const k in TEINTES){const c=m[TEINTES[k]];if(Array.isArray(c)&&c.slice(0,3).every(Number.isFinite))r[k]=c.slice(0,3)}return Object.keys(r).length?r:undefined}
-const VAISSEAUX=[['FIGHTER','Chasseur'],['DROPSHIP','Transporteur'],['SCIENTIFIC','Explorateur'],['SAILSHIP','Solaire'],['SHUTTLE','Navette'],['S-CLASS','Exotique'],['ROYAL','Exotique'],['SENTINEL','Intercepteur sentinelle'],['BIO','Vaisseau vivant'],['BIGGS','Corvette']];
+/* Le premier qui correspond l'emporte : BIOFIGHTER (le Spectre) et VINTAGEINTERCEPTOR contiennent « FIGHTER », dans leur nom ou leur dossier. */
+const VAISSEAUX=[['BIO','Vaisseau vivant'],['VINTAGEINTERCEPTOR','Intercepteur sentinelle'],['FIGHTER','Chasseur'],['DROPSHIP','Transporteur'],['SCIENTIFIC','Explorateur'],['SAILSHIP','Solaire'],['SHUTTLE','Navette'],['S-CLASS','Exotique'],['ROYAL','Exotique'],['SENTINEL','Intercepteur sentinelle'],['BIGGS','Corvette']];
 /* Les modèles de multi-outil : fichier du jeu, nom, puis type qui fixe les limites des caractéristiques. */
 const MODELES={classic:['MULTITOOL','Classique','rifle'],royal:['ROYALMULTITOOL','Royal','royal'],sentinel:['SENTINELMULTITOOL','Sentinelle','sentinel'],switch:['SWITCHMULTITOOL','Commutateur','rifle'],atlas:['ATLASMULTITOOL','Atlantide','atlas'],
   staff:['STAFFMULTITOOL','Bâton','staff'],staffatlas:['STAFFMULTITOOLATLAS','Bâton voltaïque','staff'],staffruin:['STAFFMULTITOOLRUIN','Bâton de ruine','staff'],staffbone:['STAFFMULTITOOLBONE','Bâton d’os','staff'],
   swarm:['SWARMMULTITOOL','Désintégrateur','rifle'],retro:['RETROMULTITOOL','Starbound','pistol'],grub:['GRUBCANNONMULTITOOL','Canon à larves','alien']};
 const modeleDe=f=>Object.keys(MODELES).find(k=>f.toUpperCase().endsWith('/'+MODELES[k][0]+'.SCENE.MBIN'))||'';
 const TYPES={'Chasseur':'Fighter','Transporteur':'Dropship','Explorateur':'Scientific','Solaire':'Sail','Navette':'Shuttle','Exotique':'Royal','Vaisseau vivant':'Alien','Intercepteur sentinelle':'Robot'};
+/* Les catégories de technologies que chaque type de vaisseau accepte. */
+const catsVaisseau=g=>g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
 /* Types entre lesquels un vaisseau peut passer : ils partagent les mêmes technologies. Les autres ont les leurs. */
 const TYPES_LIBRES=['Chasseur','Transporteur','Explorateur','Solaire','Navette','Exotique'];
 const TYPESC={Tiny:'Minuscule',Small:'Petit',Normal:'Normal',Capital:'Capital',Pirate:'Pirate'},FICHC={FREIGHTERTINY_PROC:'Tiny',FREIGHTERSMALL_PROC:'Small',FREIGHTER_PROC:'Normal',CAPITALFREIGHTER_PROC:'Capital',PIRATEFREIGHTER:'Pirate'};
@@ -87,7 +90,7 @@ function lire(d){
   lieu($t`Exocombinaison`,'',0,$t`Exocombinaison`,'','','',{},[inventaire(P.Inventory,'Inventory',$t`Soute`),inventaire(P.Inventory_TechOnly,'Inventory_TechOnly',$t`Technologies`,['Suit']),inventaire(P.Inventory_Cargo,'Inventory_Cargo',$t`Cargaison`)]);
   P.Multitools.forEach((t,i)=>{if(!t.Seed?.[0])return;const m=modeleDe(t.Resource?.Filename||''),g=MODELES[m]?.[1]||'Modèle inconnu';lieu($t`Multi-outils`,'tool',i,t.Name||'',anonyme(g),g,cl(t.Store),st(t.Store),[inventaire(t.Store,`Multitools.${i}.Store`,$t`Technologies`,['Weapon'])],{fam:MODELES[m]?.[2]||'',look:{modele:m,graine:t.Seed[1],pieces:(t.CustomisationData?.DescriptorGroups||[]).map(x=>String(x).replace('^',''))}})});
   P.ShipOwnership.forEach((s,i)=>{if(!s.Resource?.Seed?.[0])return;const g=genre(VAISSEAUX,s.Resource.Filename),o='ShipOwnership.'+i+'.';
-    const cats=g==='Vaisseau vivant'?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien',...(g==='Corvette'?['Corvette']:g==='Intercepteur sentinelle'?['RobotShip']:[])];
+    const cats=catsVaisseau(g);
     lieu($t`Vaisseaux`,'ship',i,s.Name||'',anonyme(g),g,cl(s.Inventory),st(s.Inventory),[inventaire(s.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,cats),inventaire(s.Inventory,o+'Inventory',$t`Soute`),inventaire(s.Inventory_Cargo,o+'Inventory_Cargo',$t`Cargaison`)],{mod:{graine:s.Resource?.Seed?.[1]||''},...(/BIOFIGHTER/i.test(s.Resource.Filename)?{spectre:true}:{}),...COQUES[g]?{look:{pieces:(perso(P,i)?.DescriptorGroups||[]).map(x=>String(x).replace('^','')),graine:s.Resource?.Seed?.[1]||'',teintes:lireTeintes(perso(P,i)?.Colours)}}:{},...g==='Corvette'?{corv:lireCorvette(P,i)}:{}})});
   if(P.CurrentFreighter?.Filename)lieu($t`Cargo et coffres`,'cargo',0,P.PlayerFreighterName||'',$t`Cargo sans nom`,'Cargo',cl(P.FreighterInventory),st(P.FreighterInventory),[inventaire(P.FreighterInventory,'FreighterInventory',$t`Soute`),inventaire(P.FreighterInventory_TechOnly,'FreighterInventory_TechOnly',$t`Technologies`,['Freighter']),inventaire(P.FreighterInventory_Cargo,'FreighterInventory_Cargo',$t`Cargaison`)],{fam:'Freighter',mod:{type:FICHC[fichier(P.CurrentFreighter.Filename)]||'',graine:P.CurrentFreighter.Seed?.[1]||'',race:raceDe(P.CurrentFreighterNPC?.Filename)}});
   const coffre=(k,n)=>lieu($t`Cargo et coffres`,'',0,n,'','Rangement','',{},[inventaire(P[k],k,$t`Contenu`)]);
@@ -216,7 +219,7 @@ function outilNeuf(i,nom,c,fam,look){
 /* Un vaisseau tout neuf, vide : toutes les cases ouvertes et les caractéristiques maximales de sa classe.
    Un exotique ou un vaisseau vivant n'a pas de pièces : le jeu tire sa forme de son numéro. Le spectre est un vaisseau vivant qui a toujours la même forme. */
 function vaisseauNeuf(i,nom,c,sous,graine,pieces=[],spectre=false){
-  const vivant=sous==='Vaisseau vivant',v=(ou,nom,t,h,g)=>{const n=10*h;return{ou:`ShipOwnership.${i}.${ou}`,nom,t,cats:!t?[]:vivant?['AlienShip','AllShips']:['Ship','AllShips','AllShipsExceptAlien'],w:10,h,g,a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}};
+  const v=(ou,nom,t,h,g)=>{const n=10*h;return{ou:`ShipOwnership.${i}.${ou}`,nom,t,cats:t?catsVaisseau(sous):[],w:10,h,g,a:Array(n).fill(null),on:Array(n).fill(true),sup:Array(n).fill(false),fige:false}};
   const l={sec:$t`Vaisseaux`,k:'ship',i,nom,sans:anonyme(sous),sous,c,st:{SHIP_DAMAGE:0,SHIP_SHIELD:0,SHIP_HYPERDRIVE:0,SHIP_AGILE:0},fam:TYPES[sous],creation:true,mod:{graine},...(spectre?{spectre}:{}),...(COQUES[sous]?{look:{pieces,graine}}:{}),
     inv:[v('Inventory_TechOnly',$t`Technologies`,true,6,'Default'),v('Inventory',$t`Soute`,false,12,'Ship')]};
   for(const [k,,b] of limites(l))l.st[k]=b??0;return l;

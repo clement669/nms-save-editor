@@ -1,5 +1,19 @@
 # Nouveautés
 
+## 1.0.1
+
+- The Wraith, the living ship from an expedition, is now recognized as a living ship and no longer as a fighter: its "Add" list only offers the organic technologies it accepts. The Vintage Interceptor is recognized as a Sentinel interceptor.
+- The "Add" list no longer shows modules that come from corvette parts on other ships, or damage entries that are not technologies.
+- Living ship, exocraft, Minotaur and Sentinel modules now have their in-game name in every language, instead of an English one.
+- "Best equipment", "Tidy up" and the two slot buttons explain what they do when you point at them.
+
+En français :
+
+- Le Spectre, le vaisseau vivant d'une expédition, est maintenant reconnu comme un vaisseau vivant et non plus comme un chasseur : sa liste « Ajouter » ne propose que les technologies organiques qu'il accepte. L'intercepteur « Vintage Interceptor » est reconnu comme un intercepteur sentinelle.
+- La liste « Ajouter » ne montre plus, sur les autres vaisseaux, les modules qui viennent des pièces de corvette, ni les dégâts, qui ne sont pas des technologies.
+- Les modules des vaisseaux vivants, des exonefs, du Minotaure et des Sentinelles portent leur nom du jeu dans toutes les langues, au lieu d'un nom anglais.
+- « Équiper au mieux », « Tout ranger » et les deux boutons des emplacements expliquent leur effet quand tu passes la souris dessus.
+
 ## 1.0.0
 
 - The editor now has a name, Starwright, and a new logo. Nothing else to do: your backups, settings and updates stay where they were.
