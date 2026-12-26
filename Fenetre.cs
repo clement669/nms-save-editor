@@ -15,7 +15,7 @@ static class Fenetre
     /// <summary>Vrai si l'éditeur a sa propre fenêtre, faux s'il s'affiche dans Edge.</summary>
     public static bool Propre { get; private set; }
     const int MinL = 860, MinH = 560;
-    const uint Fermeture = 0x0010, Reveil = 0x8001;
+    const uint Fermeture = 0x0010, Reveil = 0x8001, Clavier = 0x8002;
     static readonly string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EditeurSauvegardeNMS");
     static readonly Color Fond = Color.FromArgb(0x12, 0x3b, 0x40);
 
@@ -86,7 +86,7 @@ static class Fenetre
     {
         if (montree) return; montree = true; KillTimer(h, 1);
         ShowWindow(h, agrandirAuDepart ? 3 : 1); SetForegroundWindow(h);
-        if (vue == null) return; vue.IsVisible = true; Ajuster(); vue.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+        if (vue == null) return; vue.IsVisible = true; Ajuster(); PostMessageW(h, Clavier, 0, 0);
     }
     static void Ajuster() { if (vue != null && GetClientRect(h, out var r)) vue.Bounds = new Rectangle(0, 0, r.D, r.B); }
     static void Taille(bool toujours) { bool z = IsZoomed(h); if (vue == null || !toujours && z == agrandie) return; agrandie = z; vue.CoreWebView2.PostWebMessageAsString(z ? "agrandie" : "normale"); }
@@ -145,7 +145,9 @@ static class Fenetre
                     double e = Math.Max(96, GetDpiForWindow(f)) / 96.0; Marshal.WriteInt32(l, 24, (int)(MinL * e)); Marshal.WriteInt32(l, 28, (int)(MinH * e)); return 0;
                 case 0x0005: if (w != 1) { Ajuster(); Taille(false); } return 0;
                 case 0x0003: vue?.NotifyParentWindowPositionChanged(); return 0;
-                case 0x0007: if (montree) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); return 0;
+                case 0x0007: PostMessageW(f, Clavier, 0, 0); return 0;
+                case Clavier: // le clavier va à la page, une fois que Windows a fini d'activer la fenêtre
+                    if (montree && GetForegroundWindow() == f) vue?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); return 0;
                 case 0x02E0: var n = Marshal.PtrToStructure<Cadre>(l); SetWindowPos(f, 0, n.G, n.H, n.D - n.G, n.B - n.H, 0x14); return 0;
                 case 0x0113: KillTimer(f, w); if (w == 1) Montrer(); else { Retenir(); DestroyWindow(f); } return 0;
                 case Fermeture: // la page peut avoir des changements à enregistrer : elle décide. Sans réponse, on ferme.
@@ -207,6 +209,7 @@ static class Fenetre
     [DllImport(U)] static extern IntPtr LoadCursorW(IntPtr i, IntPtr n);
     [DllImport(U)] static extern IntPtr SetTimer(IntPtr h, IntPtr i, uint t, IntPtr f);
     [DllImport(U)] static extern bool KillTimer(IntPtr h, IntPtr i);
+    [DllImport(U)] static extern IntPtr GetForegroundWindow();
     [DllImport(U)] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport(U)] static extern void PostQuitMessage(int c);
     [DllImport(U)] static extern int GetMessageW(out Msg m, IntPtr h, uint a, uint b);

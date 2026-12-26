@@ -26,6 +26,7 @@ jobs:
         run: |
           foreach ($d in 'pub','suivante') { Push-Location $d; tar -a -c -f "../$d.zip" EditeurSauvegardeNMS.exe LISEZMOI.md LICENSE donnees; Pop-Location }
       - run: node essais/maj-windows.mjs pub suivante.zip fenetre captures
+        env: { SIX: 1 }
       - run: node essais/maj-windows.mjs pub suivante.zip edge captures
       - if: always()
         uses: actions/upload-artifact@v4
