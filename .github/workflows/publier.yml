@@ -2,7 +2,7 @@ name: Publier
 # Essaie chaque changement sous Windows. Publie une version quand le numéro change dans Editeur.csproj.
 on:
   push:
-    branches: [main, 'essai/**', 'claude/project-thread-lqamfy']
+    branches: [main, 'essai/**']
 permissions:
   contents: write
 jobs:
@@ -26,7 +26,6 @@ jobs:
         run: |
           foreach ($d in 'pub','suivante') { Push-Location $d; tar -a -c -f "../$d.zip" EditeurSauvegardeNMS.exe LISEZMOI.md LICENSE donnees; Pop-Location }
       - run: node essais/maj-windows.mjs pub suivante.zip fenetre captures
-        env: { SIX: 1 }
       - run: node essais/maj-windows.mjs pub suivante.zip edge captures
       - if: always()
         uses: actions/upload-artifact@v4
