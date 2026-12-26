@@ -649,7 +649,7 @@ const verrerie=new ResizeObserver(l=>l.forEach(x=>verre(x.target)));
 $('p_atelier').addEventListener('pointermove',e=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const a=$('p_atelier').firstElementChild,b=a.getBoundingClientRect();a.style.setProperty('--lum',Math.round(135+50*((e.clientX-b.left)/b.width-.5)-30*((e.clientY-b.top)/b.height-.5))+'deg')},{passive:true});
 
 /* ---- L'atelier de corvettes : poser, déplacer, peindre et retirer des pièces en 3D. Les règles sont dans corvette.js, l'affichage dans vue3d.js. ---- */
-const AT={cat:0,sel:[],pose:null,sym:true,teinte:null,vue:null,lieu:'',ferme:false,ouvre:'',aide:true,masque:false,vise:null,jauges:innerHeight>=760,repere:{nombre:100,mod:null},dedans:false,etage:0};
+const AT={cat:0,sel:[],pose:null,sym:true,teinte:null,vue:null,lieu:'',ferme:false,ouvre:'',aide:true,masque:false,vise:null,jauges:innerHeight>=760,repere:{nombre:100,mod:null},dedans:false,etage:0,portee:''};
 /* Icônes de l'atelier, dessinées sur une grille de 24. */
 const IC={ajouter:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 6 6 6-6 6"/>',loupe:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',maj:'<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 19.5h15"/>',
   reglages:'<circle cx="12" cy="12" r="2.9"/><path d="M10.4 5.5L10.4 2.7L13.6 2.7L13.6 5.5L15.5 6.3L17.4 4.3L19.7 6.6L17.7 8.5L18.5 10.4L21.3 10.4L21.3 13.6L18.5 13.6L17.7 15.5L19.7 17.4L17.4 19.7L15.5 17.7L13.6 18.5L13.6 21.3L10.4 21.3L10.4 18.5L8.5 17.7L6.6 19.7L4.3 17.4L6.3 15.5L5.5 13.6L2.7 13.6L2.7 10.4L5.5 10.4L6.3 8.5L4.3 6.6L6.6 4.3L8.5 6.3z"/>',flip:'<path d="M12 3v2.5M12 9v2M12 14.5v2M12 20v1"/><path d="M8.5 7v10L3 17zM15.5 7v10l5.5 0z"/>',cadre:'<path d="M4 8.5V5a1 1 0 0 1 1-1h3.5M15.5 4H19a1 1 0 0 1 1 1v3.5M20 15.5V19a1 1 0 0 1-1 1h-3.5M8.5 20H5a1 1 0 0 1-1-1v-3.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
@@ -711,11 +711,12 @@ function arreter(){AT.pose=null;AT.ids=null;dAtelier()}
 function fantome(){
   const o=AT.pose,x=o?.pts[o.i];if(!x){o&&(o.fin=null);AT.vue.fantome(null)}
   else{const l=x.l[o.tour%x.l.length];o.fin=AT.sym&&!o.garde?enMiroir(o.reste,l.N):l.N;AT.vue.fantome(o.fin,o.reste)}
-  AT.vue.peindre();dJauges();const c=$('at_n');if(c){const seul=x?.l.length===1;c.classList.toggle('warn',seul);c.innerHTML=(seul?ico('alerte'):x?ico('tourner'):ico('sgauche'))+`<span>${x?seul?$t`Une seule orientation ici`:$t`Orientation ${o.tour%x.l.length+1} sur ${x.l.length}`:$t`Approche la souris d’un point`}</span>`}
+  AT.vue.peindre();dJauges();const vb=$('at_vue'),f=o?.fin?.find(x=>genreI(x.id)==='F');if(vb){vb.innerHTML=f?vueBouchee(f,o.reste):'';vitrer()}const c=$('at_n');if(c){const seul=x?.l.length===1;c.classList.toggle('warn',seul);c.innerHTML=(seul?ico('alerte'):x?ico('tourner'):ico('sgauche'))+`<span>${x?seul?$t`Une seule orientation ici`:$t`Orientation ${o.tour%x.l.length+1} sur ${x.l.length}`:$t`Approche la souris d’un point`}</span>`}
 }
 const tournerPiece=()=>{if(AT.pose){AT.pose.tour++;fantome()}};
 const suivi={
   /* Place prise à gauche, en bas et à droite : la corvette se centre dans le reste. */
+  clicDroit(x,y){if(AT.vue.sous(x,y)<0)renoncer()},
   sorte:x=>CV.i[x.id]?'piece':/^B_(COK|ALK)_/.test(x.id)?'acces':genreI(x.id)==='S'?'escalier':genreI(x.id)?'meuble':'dehors',
   zone:()=>innerWidth<820?[0,60,0]:[AT.ferme?0:258,60,150],
   survol(x,y){const o=AT.pose;if(!o)return;let b=-1,m=80,z=9;
@@ -725,8 +726,11 @@ const suivi={
     if(o){suivi.survol(x,y);if(!o.fin)return;const N=[...o.reste,...o.fin],n=o.fin.length;
       if(o.garde){AT.pose=null;refaire(N,Array.from({length:n},(_,i)=>o.reste.length+i));return}
       AT.pose=null;const suite=o.variantes;if(suite[0].some(x=>unique(x.id))){AT.ids=null;return refaire(N,[o.reste.length])}refaire(N);const t=o.tour;if(page==='atelier'){commencer(suite,piecesC());if(AT.pose){AT.pose.tour=t;suivi.survol(x,y)}}return}
-    const i=AT.vue.sous(x,y);AT.sel=i<0?[]:plus?AT.sel.includes(i)?AT.sel.filter(j=>j!==i):[...AT.sel,i]:[i];if(AT.sel.length)AT.aide=false;const c=i>=0&&piecesC()[i];if(c&&/[MS]/.test(genreI(c.id))&&!AT.dedans){AT.dedans=true;AT.etage=c.p[1]}dAtelier()}};
+    const i=AT.vue.sous(x,y);if(i>=0&&!plus&&AT.sel.includes(i)){actAtelier.at_deplacer();return suivi.survol(x,y)}
+    if(AT.portee==='tout'||i<0)AT.portee='';AT.sel=i<0?[]:plus?AT.sel.includes(i)?AT.sel.filter(j=>j!==i):[...AT.sel,i]:[i];if(AT.sel.length)AT.aide=false;const c=i>=0&&piecesC()[i];if(c&&/[MS]/.test(genreI(c.id))&&!AT.dedans){AT.dedans=true;AT.etage=c.p[1]}dAtelier()}};
 
+/* Annule la pose en cours, sinon oublie la sélection. Rend false quand il n'y a rien à annuler. */
+function renoncer(){if(AT.pose)arreter();else if(AT.sel.length){AT.sel=[];AT.portee='';dAtelier()}else return false;return true}
 const pieceNeuve=([id,p,u,a])=>({id,p:p.map(net),u:u.map(net),a:a.map(net),c:teinteCourante()});
 const actAtelier={
   async corvetteNeuve(){
@@ -741,7 +745,7 @@ const actAtelier={
     const c=P[AT.sel[0]];if(AT.dedans){AT.etage=pres(Y,c?c.p[1]:AT.etage);if(AT.pose&&AT.pose.variantes[0].some(connue))AT.pose=AT.ids=null;AT.sel=c&&suivi.sorte(c)==='dehors'?[]:AT.sel}
     if(AT.pose)AT.pose.i=-1;dAtelier()},
   at_haut(){changerEtage(1)},at_bas(){changerEtage(-1)},
-  at_couleurs(){AT.ouvre=AT.ouvre==='c'?'':'c';dAtelier()},at_modules(){AT.ouvre=AT.ouvre==='m'?'':'m';dAtelier()},at_jauges(){AT.jauges=!AT.jauges;dAtelier()},at_autres(){AT.ouvre=AT.ouvre==='r'?'':'r';dAtelier()},
+  at_couleurs(){AT.ouvre=AT.ouvre==='c'?'':'c';AT.portee='';dAtelier()},at_tout(){AT.portee='tout';dAtelier()},at_choisies(){AT.portee='sel';dAtelier()},at_modules(){AT.ouvre=AT.ouvre==='m'?'':'m';dAtelier()},at_jauges(){AT.jauges=!AT.jauges;dAtelier()},at_autres(){AT.ouvre=AT.ouvre==='r'?'':'r';dAtelier()},
   atelier(){page='atelier';AT.aide=true;AT.sel=[];AT.pose=null;AT.ids=null;AT.dedans=false;dessiner();$('main').scrollTop=0},
   fiche(){page='lieu';AT.pose=null;pleinEcran(false);dessiner()},
   at_tourner:tournerPiece,at_stop:arreter,
@@ -753,7 +757,9 @@ const actAtelier={
   at_base(){const P=piecesC();refaire([...P.filter(x=>x.id==='U_PARAGON'),...CV.base.filter(x=>x[0]!=='U_PARAGON').map(pieceNeuve)]);AT.vue.cadrer();AT.vue.peindre();dire($t`Il ne reste qu’une petite corvette complète. « Annuler » remet l’ancienne.`,7000)},
   at_cadrer(){AT.vue.cadrer();AT.vue.peindre()}
 };
-function peindreC(f){const P=piecesC(),C=AT.sel.length?new Set(AT.sel):null;const N=P.map((x,i)=>peinteC(x)&&(!C||C.has(i))?{...x,c:f(x.c)}:x);AT.teinte=f(teinteCourante());if(JSON.stringify(N)!==JSON.stringify(P))refaire(N,AT.sel);else dAtelier()}
+/* Ce que l'on peint : toute la corvette, ou seulement les pièces choisies. */
+const porteeC=()=>AT.portee||(AT.sel.length?'sel':'tout');
+function peindreC(f){const P=piecesC(),C=porteeC()==='sel'?new Set(AT.sel):null;if(C&&!C.size)return dire($t`Clique d’abord sur les pièces à peindre.`);const N=P.map((x,i)=>peinteC(x)&&(!C||C.has(i))?{...x,c:f(x.c)}:x);if(!C)AT.teinte=f(teinteCourante());if(JSON.stringify(N)!==JSON.stringify(P))refaire(N,AT.sel);else dAtelier()}
 
 /* ---- Affichage ---- */
 /* Au survol ou au clavier, la description de la pièce, celle du jeu. */
@@ -772,7 +778,8 @@ function dCatalogueC(){
   const M=modulesDe(piecesC()),lim=ids=>chiffree(ids[0])&&aLaLimite(moduleC(ids[0]),M),V=AT.masque?K.filter(ids=>!lim(ids)):K;$('atm').checked=AT.masque;
   $('atk').innerHTML=V.map(ids=>carteC(ids,`data-atp="${ids.join(' ')}" aria-pressed="${AT.ids?.[0]===ids[0]}"`,lim(ids)||porteBagages(piecesC(),ids[0]))).join('')||`<p class="hint">${K.length?$t`Ces pièces ont toutes atteint leur limite de performance.`:$t`Aucune pièce ne porte ce nom.`}</p>`;
 }
-const couleursC=()=>{const s=AT.sel.map(i=>piecesC()[i]).filter(peinteC),c=s.length?s[0].c:teinteCourante();return`<section><h2>${AT.sel.length?$t`Couleur de la sélection`:$t`Couleur de toute la corvette`}</h2><div class="seg fin" role="group" aria-label="${$t`Finition`}">${FINITIONS.map((f,i)=>`<button data-atf="${i}" aria-pressed="${(c>>>24&3)===i}">${$t(f)}</button>`).join('')}</div><div class="tnc">${[...DON.teintesJeu,...DON.teintesJeu.includes(c&255)?[]:[c&255]].map((k,i)=>`<button data-att="${k}" aria-pressed="${(c&255)===k}" aria-label="${$t`Teinte ${i+1}`}" title="${$t`Teinte ${i+1}`}" style="--a:${DON.teintes[k][0]};--b:${DON.teintes[k][1]}"></button>`).join('')}</div></section>`};
+const porteeH=()=>{const k=porteeC();return`<div class="tete"><h2>${$t`Couleurs`}</h2><div class="seg fin por" role="group" aria-label="${$t`Ce qui change de couleur`}"><button data-a="at_tout" aria-pressed="${k==='tout'}">${$t`Toute la corvette`}</button><button data-a="at_choisies" aria-pressed="${k==='sel'}">${$t`Pièces choisies`}</button></div>${k==='sel'?`<p class="hint">${AT.sel.length?$p(AT.sel.length,$q`pièce choisie`,$q`pièces choisies`)+'. '+$t`Maj + clic pour en ajouter.`:$t`Clique sur une pièce de la corvette. Maj + clic en choisit plusieurs.`}</p>`:''}</div>`};
+const couleursC=()=>{const k=porteeC(),s=k==='sel'?AT.sel.map(i=>piecesC()[i]).filter(peinteC):[],c=s.length?s[0].c:teinteCourante();return`<section><div class="seg fin" role="group" aria-label="${$t`Finition`}">${FINITIONS.map((f,i)=>`<button data-atf="${i}" aria-pressed="${(c>>>24&3)===i}">${$t(f)}</button>`).join('')}</div><div class="tnc">${[...DON.teintesJeu,...DON.teintesJeu.includes(c&255)?[]:[c&255]].map((k,i)=>`<button data-att="${k}" aria-pressed="${(c&255)===k}" aria-label="${$t`Teinte ${i+1}`}" title="${$t`Teinte ${i+1}`}" style="--a:${DON.teintes[k][0]};--b:${DON.teintes[k][1]}"></button>`).join('')}</div></section>`};
 function reglesC(P){
   const {err}=verifierCorvette(P);return{seules:err.find(e=>e.seules)?.seules||[],err:err.map(e=>e.manque?$t`Il manque : ${bas($t(e.manque))}.`:e.cockpits?$t`Une corvette n’a qu’un seul cockpit.`:e.train?$t`Il faut un train d’atterrissage au point de départ.`:$t`Des pièces ne tiennent plus au reste (${e.seules.length}, en rouge).`)};
 }
@@ -796,6 +803,8 @@ function compteurC(P){
   const n=P.filter(compte).length,m=AT.repere.nombre,h=n<=m?145-110*n/m:Math.max(0,35-35*(n-m)/m);
   return`<div class="gl pil cpt" id="at_nb" tabindex="0" style="--cc:hsl(${Math.round(h)} 90% 68%)" data-bulle="${$t`Au-delà de ${m} pièces, le jeu prévient que la corvette peut ralentir l’affichage. Les fenêtres ne comptent pas.`}${AT.repere.mod?' '+$t`Repère changé par le mod ${esc(AT.repere.mod)}.`:''}">${ico('cube')}<span>${$p(n,$q`pièce`,$q`pièces`)}</span></div>`;
 }
+/* Une fenêtre peut donner sur une aile ou une arme : on le dit, sans l'interdire. */
+const vueBouchee=(x,P)=>{const i=AT.vue.bouche(x,hoteI(P,x));return i<0?'':`<div class="gl pil info" role="status">${ico('alerte')}<div>${$t`Vue bouchée par : ${esc(nomPieceC(P[i].id))}. Tu peux poser la fenêtre quand même.`}</div></div>`};
 /* La phrase du jeu, quand une pièce de plus ne change que l'allure. */
 const limiteC=(m,M,id)=>aLaLimite(m,M)?`<div class="gl pil info" id="at_lim" role="status">${ico('aide')}<div>${limiteTexte(id,m)}${M[familleCV(m)].some(x=>x<m)&&chiffree(id)?' '+$t`Pour qu’elle compte, mets ensuite les meilleures en premier (Modules).`:''}</div></div>`:'';
 /* Les pièces telles qu'elles seraient après le geste en cours : pose, survol du catalogue, d'un remplacement ou de « Retirer ». */
@@ -832,20 +841,21 @@ async function dAtelier(){
   if(o)o.pts=AT.dedans?o.tous.filter(x=>auNiveau(x,AT.etage)):o.tous;
   if(o){AT.vue.montrer(o.reste);AT.vue.points(o.pts.map(p=>p.q))}else{AT.vue.montrer(P,AT.sel,r.seules);AT.vue.points(null);AT.vue.fantome(null)}
   if(neuve||AT.neuf)AT.vue.interieur(null);AT.vue.interieur(AT.dedans?AT.etage:null);if(AT.neuf||neuve){AT.vue.cadrer();AT.neuf=false;AT.lieu=pid+cleLieu(l)}AT.vue.peindre();
-  const carte=(h,x='')=>`<section class="gl carte ${x}">${h}</section>`,bascule=(a,k,i,t)=>pil(a,i,t,`aria-expanded="${AT.ouvre===k}"`);
+  // le cadre reste fixe, seul son contenu défile
+  const carte=(h,x='',tete='')=>x==='defile'?`<section class="gl carte cdr">${tete}<div class="defile">${h}</div></section>`:`<section class="gl carte ${x}">${h}</section>`,vueF=(x,P)=>genreI(x.id)==='F'?vueBouchee(x,P):'',bascule=(a,k,i,t)=>pil(a,i,t,`aria-expanded="${AT.ouvre===k}"`);
   const ennui=r.err.length?`<div class="gl pil faute" role="status">${ico('alerte')}<div><b>${$t`À corriger avant d’enregistrer`}</b><br>${r.err.join('<br>')}</div></div>`:'';
   let h='';
   if(o){const n=o.variantes[0].length;
     h=carte(`<h2>${esc(n>1?$p(n,$q`pièce à poser`,$q`pièces à poser`):nomPieceC(o.variantes[0][0].id))}</h2><p class="hint">${$t`Les points montrent où elle peut s’accrocher. Approche la souris, puis clique pour poser.`}</p>`)
-      +limiteC(moduleC(o.variantes[0][0].id),modulesDe(o.reste),o.variantes[0][0].id)+`<div class="gl pil" id="at_n" role="status"></div>`+touche('at_tourner','tourner',$t`Tourner (R)`,'R')+touche('at_stop',o.garde?'non':'fini',o.garde?$t`Annuler (Échap)`:$t`Terminer (Échap)`,'Esc')+compteurC(o.reste)+jaugesC()}
+      +limiteC(moduleC(o.variantes[0][0].id),modulesDe(o.reste),o.variantes[0][0].id)+`<div class="gl pil" id="at_n" role="status"></div><div id="at_vue" class="avu"></div>`+touche('at_tourner','tourner',$t`Tourner (R)`,'R')+touche('at_stop',o.garde?'non':'fini',o.garde?$t`Annuler (Échap)`:$t`Terminer (Échap)`,'Esc')+compteurC(o.reste)+jaugesC()}
   else if(AT.sel.length){const S1=AT.sel.map(i=>P[i]),x=S1[0],m=moduleC(x.id),pareil=S1.length===1&&connue(x)?CV.k.flatMap(k=>k[1]).filter(ids=>ids.length===1&&ids[0]!==x.id&&CV.o[ids[0]]?.[0]===CV.o[x.id][0]&&ids[0].split('_')[1]===x.id.split('_')[1]):S1.length===1&&/[FM]/.test(genreI(x.id))?CV.k.flatMap(k=>k[1]).filter(([i])=>genreI(i)===genreI(x.id)&&i!==x.id&&!porteBagages(P,i)):[];
     h=carte(`<h2>${esc(S1.length>1?$p(S1.length,$q`pièce choisie`,$q`pièces choisies`):nomPieceC(x.id))}</h2>${S1.length===1&&m?`<p class="hint">${rk(obj(m)[2])} ${roleC(m)}</p>`:''}`)
       +(S1.length===1&&m&&P.slice(0,AT.sel[0]).filter(y=>familleCV(moduleC(y.id))===familleCV(m)).length>=plafond(familleCV(m))?limiteC(m,modulesDe(P),P[AT.sel[0]].id):'')
-      +pil('at_deplacer','bouger',$t`Déplacer`)+(AT.sel.every(i=>unique(P[i].id))?'':pil('at_copier','copier',$t`Dupliquer`))+touche('at_retirer','jeter',$t`Retirer (Suppr)`,ico('suppr'))+bascule('at_couleurs','c','couleurs',$t`Couleurs`)+(pareil.length?bascule('at_autres','r','echange',$t`Remplacer par`):'')
-      +(AT.ouvre==='c'?carte(couleursC(),'defile'):AT.ouvre==='r'&&pareil.length?carte(`<div class="pcv">${pareil.map(ids=>carteC(ids,`data-atr="${ids[0]}"`)).join('')}</div>`,'defile'):'')+ennui+compteurC(P)+jaugesC()}
+      +(S1.length===1?vueF(x,P):'')+pil('at_deplacer','bouger',$t`Déplacer`)+(AT.sel.every(i=>unique(P[i].id))?'':pil('at_copier','copier',$t`Dupliquer`))+touche('at_retirer','jeter',$t`Retirer (Suppr)`,ico('suppr'))+bascule('at_couleurs','c','couleurs',$t`Couleurs`)+(pareil.length?bascule('at_autres','r','echange',$t`Remplacer par`):'')
+      +(AT.ouvre==='c'?carte(couleursC(),'defile',porteeH()):AT.ouvre==='r'&&pareil.length?carte(`<div class="pcv">${pareil.map(ids=>carteC(ids,`data-atr="${ids[0]}"`)).join('')}</div>`,'defile'):'')+ennui+compteurC(P)+jaugesC()}
   else{const M=modulesDe(P),mieux=JSON.stringify(modulesDe(meilleursDabord(P)))!==JSON.stringify(M);
-    h=(AT.aide?carte(`<p class="hint" style="margin:0">${$t`Choisis une pièce à gauche pour l’ajouter, ou clique sur une pièce de la corvette pour la déplacer, la repeindre ou la retirer. Maj + clic en choisit plusieurs.`}</p>`):'')+bascule('at_couleurs','c','couleurs',$t`Couleurs`)+bascule('at_modules','m','puce',$t`Modules`)
-      +(AT.ouvre==='c'?carte(couleursC(),'defile'):AT.ouvre==='m'?carte(`<h2>${$t`Modules apportés par les pièces`}</h2><ul class="mcv">${Object.values(M).map(l=>`<li><span>${roleC(l[0])}</span><b>${l.map(m=>rk(obj(m)[2])).join('')}</b></li>`).join('')}</ul><p class="hint">${$t`Le jeu ne compte que trois pièces par famille : les premières de la liste.`}</p>${mieux?`<button class="btn" data-a="at_ordre">${$t`Mettre les meilleures en premier`}</button>`:''}`,'defile'):'')
+    h=(AT.aide?carte(`<p class="hint" style="margin:0">${$t`Choisis une pièce à gauche pour l’ajouter, ou clique sur une pièce de la corvette pour la repeindre ou la retirer. Un second clic la déplace. Maj + clic en choisit plusieurs, un clic droit dans le vide annule.`}</p>`):'')+bascule('at_couleurs','c','couleurs',$t`Couleurs`)+bascule('at_modules','m','puce',$t`Modules`)
+      +(AT.ouvre==='c'?carte(couleursC(),'defile',porteeH()):AT.ouvre==='m'?carte(`<h2>${$t`Modules apportés par les pièces`}</h2><ul class="mcv">${Object.values(M).map(l=>`<li><span>${roleC(l[0])}</span><b>${l.map(m=>rk(obj(m)[2])).join('')}</b></li>`).join('')}</ul><p class="hint">${$t`Le jeu ne compte que trois pièces par famille : les premières de la liste.`}</p>${mieux?`<button class="btn" data-a="at_ordre">${$t`Mettre les meilleures en premier`}</button>`:''}`,'defile'):'')
       +pil('at_base','tourner',$t`Repartir d’une petite corvette`)+ennui+compteurC(P)+jaugesC()}
   const y=$('atd').querySelector('.defile')?.scrollTop||0;$('atd').innerHTML=h;const d=$('atd').querySelector('.defile');if(d)d.scrollTop=y;
   AT.vise=null;dOutilsC();if(o)fantome();else dJauges();
@@ -1001,7 +1011,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='F11'){e.preventDefault();return pleinEcran(!plein)}
   if(page==='atelier'&&!e.target.matches?.('input[type=search],select')&&!$('dlg').open&&!e.ctrlKey&&!e.metaKey){const k=e.key.toLowerCase();
     if(AT.dedans&&(k==='pageup'||k==='pagedown')){e.preventDefault();return changerEtage(k==='pageup'?1:-1)}
-    if(k==='r'&&AT.pose)return tournerPiece();if(k==='escape'&&$('svm').hidden){if(AT.pose)return arreter();if(AT.sel.length){AT.sel=[];return dAtelier()}if(plein)return pleinEcran(false)}
+    if(k==='r'&&AT.pose)return tournerPiece();if(k==='escape'&&$('svm').hidden){if(renoncer())return;if(plein)return pleinEcran(false)}
     if((k==='delete'||k==='backspace')&&AT.sel.length&&!AT.pose){e.preventDefault();return actAtelier.at_retirer()}}
   if(e.key==='Escape'){if(!$('regm').hidden){reglages(false);$('btreg').focus()}else if(!$('svm').hidden){menu(false);$('svb').focus()}else if(edite>=0){edite=-1;dessiner()}}
   else if(e.key==='Delete'&&e.target.matches?.('.slot')&&!plan&&!I().fige&&I().a[+e.target.dataset.i]){sel=+e.target.dataset.i;act.retirer()}

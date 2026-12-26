@@ -66,6 +66,10 @@ function placesI(P,G,v){
   return logis(P,g).flatMap(w=>{const m=produit(w,inv).map(net),N=G.map(x=>poser(m,x));if(!N.every(x=>!genreI(x.id)||libre(x)))return[];
     const k=g==='F'?-1:g==='M'?1:0;return[{v,m,N,t:[w[3],w[7]+1.5,w[11]],n:[w[2]*k,0,w[10]*k]}]});
 }
+/* L'habitacle qui porte cette fenêtre ou ce meuble, ou -1. */
+const hoteI=(P,x)=>P.findIndex(y=>{const l=CV.i[y.id];if(!l)return false;const m=matrice(y);return l.some(([k,a,b,c])=>k!=='S'&&lieuP(point(m,[a,b,c]))===lieuP(x.p))&&contient(y,x)});
+/* Une paroi commune à deux habitacles : c'est celui vers lequel regarde l'objet qui le porte. */
+const contient=(y,x)=>{const m=matrice(y),q=x.p.map((v,i)=>v+x.a[i]*1.5+(i===1?1.5:0));return CV.s[CV.o[y.id][0]][1].some(c=>point(m,c).every((v,i)=>Math.abs(v-q[i])<3.1))};
 /* Un escalier sans habitacle au-dessus ne mène plus nulle part. */
 const escaliersPerdus=P=>{const h=new Set(P.flatMap(x=>{const m=matrice(x);return(CV.i[x.id]||[]).filter(l=>l[0]==='S').map(l=>lieuP(point(m,l.slice(1,4))))}));return P.filter(x=>genreI(x.id)==='S'&&!h.has(lieuP([x.p[0],x.p[1]+3,x.p[2]])))};
 /* D'un groupe, ce qui peut bouger ensemble : l'aménagement d'une pièce qui reste ne suit pas. */
