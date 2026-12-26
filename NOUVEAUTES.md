@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 0.19.0
+
+- Pin your own shortcuts to the home page: any page, ship, multi-tool, vehicle or storage container. Use the pin next to a page's title, or "Pin a shortcut" on the home page.
+- Give each shortcut its own name, icon and color, and drag it where you want it. A ship or a multi-tool can keep its picture.
+- Shortcuts are kept on your PC, outside your save. Those to a ship or a multi-tool only show in the save they belong to.
+
+En français :
+
+- Épingle tes propres raccourcis sur l'accueil : une page, un vaisseau, un multi-outil, un véhicule ou un coffre. Sers-toi de la punaise à côté du titre d'une page, ou de « Épingler un raccourci » sur l'accueil.
+- Donne à chaque raccourci son nom, son icône et sa couleur, et fais-le glisser où tu veux. Un vaisseau ou un multi-outil peut garder son image.
+- Les raccourcis sont gardés sur ton PC, en dehors de ta sauvegarde. Ceux qui mènent à un vaisseau ou à un multi-outil ne s'affichent que dans la partie concernée.
+
 ## 0.18.0
 
 - The editor now opens on a home page: your current ship and your character in 3D, your current multi-tool, your currencies and a few shortcuts.

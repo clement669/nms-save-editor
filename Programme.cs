@@ -155,6 +155,37 @@ app.MapPost("/api/theme", async (HttpRequest r) =>
     if (t is not ("auto" or "clair" or "sombre")) throw new Refus("Thème inconnu.");
     Directory.CreateDirectory(Path.GetDirectoryName(theme)!); File.WriteAllText(theme, t); return Json("{}");
 });
+// Raccourcis épinglés sur l'accueil. Sans fichier lisible, la page propose les siens. On ne garde que des textes courts, sous des noms connus.
+string raccourcis = Path.Combine(Path.GetDirectoryName(vues)!, "raccourcis.json");
+static string? Raccourcis(JsonElement liste)
+{
+    if (liste.ValueKind != JsonValueKind.Array || liste.GetArrayLength() > 300) return null;
+    var l = new List<string>();
+    foreach (var x in liste.EnumerateArray())
+    {
+        if (x.ValueKind != JsonValueKind.Object) return null;
+        var c = new List<string>();
+        foreach (var y in x.EnumerateObject())
+        {
+            if (y.Name is not ("p" or "l" or "m" or "g" or "s" or "nom" or "ic" or "co") || y.Value.ValueKind != JsonValueKind.String || y.Value.GetString()!.Length > 120) return null;
+            c.Add(Texte(y.Name) + ":" + Texte(y.Value.GetString()!));
+        }
+        l.Add("{" + string.Join(",", c) + "}");
+    }
+    return "[" + string.Join(",", l) + "]";
+}
+app.MapGet("/api/raccourcis", () =>
+{
+    string? l = null;
+    try { if (File.Exists(raccourcis)) using (var q = JsonDocument.Parse(File.ReadAllText(raccourcis))) l = Raccourcis(q.RootElement); } catch (Exception e) when (e is System.Text.Json.JsonException or IOException) { }
+    return Json("{\"liste\":" + (l ?? "null") + "}");
+});
+app.MapPost("/api/raccourcis", async (HttpRequest r) =>
+{
+    using var q = await JsonDocument.ParseAsync(r.Body); string l = Raccourcis(q.RootElement.GetProperty("liste")) ?? throw new Refus("Ces raccourcis ne peuvent pas être gardés.");
+    lock (verrou) { Directory.CreateDirectory(Path.GetDirectoryName(raccourcis)!); File.WriteAllText(raccourcis, l); }
+    return Json("{}");
+});
 app.MapPost("/api/jeu-ouvert", async (HttpRequest r) =>
 {
     using var q = await JsonDocument.ParseAsync(r.Body);

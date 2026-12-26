@@ -45,7 +45,7 @@ function bloquer(t,p){document.body.classList.remove('ouvert');$('sv').hidden=$(
 async function demarrer(){
   $('re').hidden=true;api('theme').then(j=>vetirPage(j.theme),()=>{});
   try{
-    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));HORS=new Set(DON.hors);VUES=await api('apercus').catch(()=>({}));await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
+    if(!DON.familles){[CAT,DON]=await Promise.all(['catalogue.json','donnees.json'].map(f=>fetch(f).then(r=>r.json())));HORS=new Set(DON.hors);VUES=await api('apercus').catch(()=>({}));RAC=(await api('raccourcis').catch(()=>({}))).liste??RAC_DEPART;await chargerLangue((await api('langue').catch(()=>({}))).langue);nommerModules();preparerFamilles();options();if(majErr)chercherMaj()}
     $('at').textContent=$t`Ouverture de ta partie`;$('ap').textContent='';
     const j=await lister();
     if(!j.dossiers)return bloquer($t`Aucune sauvegarde trouvée`,$t`Le dossier des sauvegardes de No Man’s Sky (version Steam) n’existe pas sur ce PC.`);
@@ -88,7 +88,7 @@ function dessiner(){
   const m=modifs(),n=m.ordres.length;touches=lieuxTouches(m.ordres);dMenu();
   $('foot').hidden=!passe.length&&!futur.length;$('cnt').textContent=n?$p(Math.max(1,m.texte.reduce((s,x)=>s+x[1].length,0)),$q`changement non enregistré`,$q`changements non enregistrés`):$t`Rien à enregistrer`;$('foot').querySelector('.go').disabled=!n;
   $('foot').querySelector('[data-a=annuler]').disabled=!passe.length;$('foot').querySelector('[data-a=retablir]').disabled=!futur.length;
-  ({accueil:dAccueil,lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();
+  ({accueil:dAccueil,lieu:dLieu,vaisseaux:()=>dListe('ship'),outils:()=>dListe('tool'),cherche:dCherche,build:dBuild,buildo:dBuildO,fregates:dFregates,escadron:dEscadron,avoir:dAvoir,savoirs:dSavoirs,compagnons:dCompagnons,colonies:dColonies,voyages:dVoyages,missions:dMissions,etapes:dEtapes,recompenses:dRecompenses,apparence:dApparence,atelier:dAtelier,copies:dCopies,version:dVersion,apropos:dApropos})[page]();epingle();
 }
 /* Ce qui a changé depuis l'ouverture, d'après la liste des changements à enregistrer : des pages, et des lieux. */
 let touches=new Set;
@@ -129,14 +129,14 @@ async function dessinerVignettes(){
   if(vigEnCours)return;vigEnCours=true;let vue=null;
   try{for(;;){
     // seulement ce qui est à l'écran : changer de page arrête la suite
-    const e=[...document.querySelectorAll('main .vig[data-vig]:empty,main .vig[data-vig]>small:only-child')].map(x=>x.closest('.vig')).find(x=>x.offsetParent);if(!e)break;
+    const e=[...document.querySelectorAll(':is(main,dialog) .vig[data-vig]:empty,:is(main,dialog) .vig[data-vig]>small:only-child')].map(x=>x.closest('.vig')).find(x=>x.offsetParent);if(!e)break;
     const g=VIG.get(e.dataset.vig),{ty,ids,teintes}=g.v;await new Promise(r=>setTimeout(r));
     try{vue??=creerVue();g.url=await vue.vignette(ty,ids,teintes,...g.t)}catch{g.non=true}
     document.querySelectorAll('.vig[data-vig]').forEach(x=>{if(x.dataset.vig===e.dataset.vig&&!x.querySelector('img,svg'))x.insertAdjacentHTML('afterbegin',dansVig(g))});
   }}finally{vigEnCours=false;vue?.fermer()}
 }
 /* Les actions plus rares d'une ligne, rangées derrière un bouton « … ». */
-const menuLigne=(l,n)=>`<div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${esc(nomDe(l))}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden><button class="it" data-re="${n}">${ico('crayon')}${$t`Renommer`}</button>${supprimable(l)?`<button class="it" data-a="supprimer" data-n="${n}">${ico('supprimer')}${$t`Supprimer`}</button>`:''}</div></div>`;
+const menuLigne=(l,n)=>`<div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${esc(nomDe(l))}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden><button class="it" data-re="${n}">${ico('crayon')}${$t`Renommer`}</button><button class="it" data-a="racBasc" data-v="l${n}">${ico('epingle')}${rangR('',l)<0?$t`Épingler à l’accueil`:$t`Retirer de l’accueil`}</button>${supprimable(l)?`<button class="it" data-a="supprimer" data-n="${n}">${ico('supprimer')}${$t`Supprimer`}</button>`:''}</div></div>`;
 function menusLigne(sauf){document.querySelectorAll('.pm').forEach(m=>{const b=m.previousElementSibling,o=b===sauf&&m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',o)})}
 function dListe(k){
   $('l_'+k).innerHTML=(k==='tool'?`<div class="line"><button class="btn go" data-p="buildo">${ico('ajouter')}${$t`Construire un multi-outil`}</button><span>${$t`${S.libres.length?$p(S.libres.length,$q`place libre`,$q`places libres`):$t`Aucune place libre`} dans ta collection`}</span></div>`:`<div class="line"><button class="btn go" data-a="corvetteNeuve" ${S.libresV.length?'':'disabled'}>${ico('ajouter')}${$t`Créer une corvette`}</button><button class="btn" data-p="build">${ico('ajouter')}${$t`Construire un vaisseau`}</button><span>${S.libresV.length?$t`Elle démarre avec quelques pièces, et tu ajoutes les autres en 3D, sans rien acheter.`:$t`Les 12 places de vaisseau sont prises.`}</span></div>`)+S.L.map((l,n)=>l.k!==k?'':`<div class="shp${edite===n?'':' lig'}">${apercuListe(vueDe(l))}${edite===n?`<div class="nom">${champNom(l,n)}</div>`:`<div class="nom"><h2><button class="nl" data-l="${n}">${esc(nomDe(l))}${numero(l)}</button></h2><p>${$t`${$t(l.sous)}, ${l.inv.find(v=>v.t)?.a.filter(Boolean).length||0} technologies`}${l.corv?.length?', '+$p(l.corv.length,$q`pièce`,$q`pièces`):''}</p></div>`}${classes(l,n)}${actuel(l,n)}${edite===n?'':menuLigne(l,n)}</div>`).join('');viser();dessinerVignettes();
@@ -758,7 +758,7 @@ function dAccueil(){
   if(V){$('ac_vl').innerHTML=leg(V,v,$t`Vaisseau actuel`);$('ac_ex').hidden=!vv?.ex;if(vv)view3d($('ac_v3'),vv.ty,vv.ids,vv.teintes);else $('ac_v3').innerHTML=`<span class="sil fixe">${ico('vaisseaux')}</span>`}
   if(O){$('ac_ol').innerHTML=leg(O,o,$t`Outil actuel`);const h=apercuListe(vueDe(O),[640,400]);if(dAccueil.o!==h||!$('ac_o3').firstChild){$('ac_o3').innerHTML=h;dAccueil.o=h}}
   $('ac_pl').innerHTML=`<div class="nom"><small>${$t`Personnage`}</small><h2><button class="nl" data-p="apparence">${$t`Apparence`}</button></h2></div>${ico('chevron')}`;
-  $('ac_r').innerHTML=[['cherche',$t`Rechercher un objet`,'loupe'],...S.libresV.length?[['corvetteNeuve',$t`Créer une corvette`,'ajouter']]:[],['savoirs',$t`Connaissances`],['missions',$t`Missions`],['voyages',$t`Bases et voyages`],['copies',$t`Copies de sécurité`]].map(([k,n,i])=>`<button class="btn" ${k==='corvetteNeuve'?'data-a':'data-p'}="${k}">${ico(i||k)}${n}</button>`).join('');
+  dRaccourcis();
   // le vaisseau d'abord ; le personnage et l'outil se dessinent ensuite, sans retarder l'affichage
   clearTimeout(dAccueil.t);dAccueil.t=setTimeout(async()=>{if(page!=='accueil')return;await apercuAccueil();if(page==='accueil')dessinerVignettes()},60);
 }
@@ -766,6 +766,82 @@ async function apercuAccueil(){
   const b=$('ac_p3'),non=()=>b.innerHTML=`<span class="sil fixe">${ico('personnage')}</span>`;if(!b.firstChild)b.innerHTML=silhouette('personnage');
   try{await chargerParcours();const a=S.A,r=a&&peuple(a);if(!r)return non();await(vueP??=creerVue()).personnage(b,a,r)}catch(e){console.warn(e);non()}
 }
+
+/* ---- Raccourcis épinglés sur l'accueil ----
+   Un raccourci : p = une page, ou l = un lieu (vaisseau, outil, coffre…) ; nom, ic et co = nom, icône et couleur choisis par le joueur.
+   Un vaisseau ou un outil n'existe que dans une partie : m = son emplacement de sauvegarde, g = son numéro d'apparence, s = son type, pour le retrouver. */
+let RAC=[],fileR=Promise.resolve(),RE=null,qr='';
+const RAC_DEPART=['cherche','corvetteNeuve','savoirs','missions','voyages','copies'].map(p=>({p}));
+const RAC_ICONES=['etoile','coeur','drapeau','couronne','diamant','trophee','epees','cible','crane','feuille','fantome','nuit','alien','feu','eclair','mieux','cle','vaisseaux','outils','escadron','fregates','cargo','vehicules','coffres','exo','personnage','monde','voyages','colonies','compagnons','avoir','savoirs','missions','recompenses','loupe','ajouter'];
+const RAC_COULEURS={mer:'#1d7f78',bleu:'#2a6fb8',violet:'#7d49ad',rose:'#b03f78',rouge:'#b53a36',orange:'#b85a14',or:'#94690f',vert:'#35804f',gris:'#53676c'};
+const pagesR=()=>[['cherche',$t`Rechercher un objet`],...PAGES().filter(x=>x[0]!=='accueil')],iconeP=p=>({cherche:'loupe',version:'maj',apropos:'infos'})[p]||(CREER.includes(p)?'ajouter':p);
+const couleurP=p=>({cherche:'bleu',corvetteNeuve:'vert',build:'vert',buildo:'vert',vaisseaux:'bleu',outils:'violet',avoir:'or',recompenses:'or',missions:'orange',savoirs:'violet',voyages:'rouge',copies:'mer'})[p]||'gris';
+const propre=l=>l.k==='ship'||l.k==='tool',graineDe=l=>l.look?.graine||l.mod?.graine||'',emplacement=()=>{const p=parties.find(x=>x.id===pid);return p?place(p)+'':''};
+const nouveauR=(p,l)=>p?{p}:{l:cleLieu(l),...propre(l)?{m:emplacement(),g:graineDe(l),s:l.sous||''}:{}};
+/* Ce que vise un raccourci dans la partie ouverte. Un vaisseau peut avoir changé de place, ou d'apparence, mais pas les deux. */
+function viseR(r){
+  if(r.p){const x=pagesR().find(x=>x[0]===r.p);return x?{p:r.p,n:x[1]}:null}
+  if(r.m&&r.m!==emplacement())return null;
+  const la=S.L.find(l=>cleLieu(l)===r.l),l=!r.m?la:la&&r.g&&graineDe(la)===r.g?la:r.g&&S.L.find(l=>r.l.startsWith(l.k||'?')&&graineDe(l)===r.g)||(la?.sous===r.s?la:null);
+  return l?{l}:null}
+const rangR=(p,l)=>RAC.findIndex(r=>{const v=viseR(r);return!!v&&(p?v.p===p:v.l===l)});
+const iconeL=l=>({ship:'vaisseaux',tool:'outils',veh:'vehicules',cargo:'cargo'})[l.k]||(estCoffre(l)?'coffres':'exo'),couleurL=l=>({ship:'bleu',tool:'violet',veh:'orange',cargo:'rouge'})[l.k]||'mer';
+const imageR=v=>v.l&&propre(v.l)?vueDe(v.l):null,iconeR=v=>v.p?iconeP(v.p):iconeL(v.l),couleurR=(r,v)=>RAC_COULEURS[r.co]?r.co:v.p?couleurP(v.p):couleurL(v.l);
+const nomR=v=>v.p?v.n:esc(nomDe(v.l))+numero(v.l);
+const vignetteR=(r,v)=>{const w=!RAC_ICONES.includes(r.ic)&&imageR(v);return`<span class="rci" style="--rc:${RAC_COULEURS[couleurR(r,v)]}">${w?apercuListe(w):ico(RAC_ICONES.includes(r.ic)?r.ic:iconeR(v))}</span>`};
+const sousR=(r,v)=>{const t=[r.nom&&nomR(v),v.l&&v.l.sous&&!estCoffre(v.l)&&!nomDe(v.l).startsWith($t(v.l.sous))&&$t(v.l.sous)].filter(Boolean).join(', '),c=v.l?.k&&v.l.c?rk(v.l.c):'';return t||c?`<p>${c}${t}</p>`:''};
+const visiblesR=()=>RAC.map((r,i)=>({r,i,v:viseR(r)})).filter(x=>x.v||x.r.m&&x.r.m===emplacement());
+function dRaccourcis(){
+  const V=visiblesR(),it=(a,i,ic,t)=>`<button class="it" data-a="${a}" data-n="${i}">${ico(ic)}${t}</button>`;
+  $('ac_r').innerHTML=V.map(({r,i,v},k)=>{const n=v?r.nom?esc(r.nom):nomR(v):esc(r.nom||$t`Introuvable`),b=!v?n:`<button class="nl" ${v.p==='corvetteNeuve'?'data-a="corvetteNeuve"':v.p?`data-p="${v.p}"`:`data-l="${S.L.indexOf(v.l)}"`}>${n}</button>`;
+    return`<div class="rac lig${v?'':' perdu'}" role="listitem" data-rac="${i}" draggable="true">${v?vignetteR(r,v):`<span class="rci" style="--rc:${RAC_COULEURS.gris}">${ico('alerte')}</span>`}<div class="nom"><h3>${b}</h3>${v?sousR(r,v):`<p>${$t`N’est plus dans cette partie.`}</p>`}</div><div class="plus"><button class="btn" data-plus aria-haspopup="true" aria-expanded="false" aria-label="${$t`Autres actions`} : ${n.replace(/<[^>]*>/g,'')}" title="${$t`Autres actions`}">${ico('points')}</button><div class="pm" hidden>${v?it('racPerso',i,'palette',$t`Personnaliser`):''}${k?it('racAvant',i,'avant',$t`Déplacer avant`):''}${k<V.length-1?it('racApres',i,'apres',$t`Déplacer après`):''}${it('racRetirer',i,'supprimer',$t`Retirer de l’accueil`)}</div></div></div>`}).join('')
+    +`<div role="listitem" style="display:grid"><button class="rac neuf" data-a="racAjouter">${ico('epingle')}<span>${$t`Épingler un raccourci`}</span></button></div>`;
+}
+/* Les raccourcis sont gardés à côté de l'éditeur, tout de suite, sans toucher à la sauvegarde. */
+function garderR(N){
+  const av=RAC;RAC=N;if(['accueil','vaisseaux','outils'].includes(page))dessiner();else epingle();
+  return fileR=fileR.then(()=>api('raccourcis',{liste:N})).catch(e=>{if(RAC===N){RAC=av;dessiner()}dire(e.message)})}
+/* Le bouton en forme de punaise, à droite du titre de chaque page. */
+function epingle(){
+  $('epb')?.remove();const lieu=page==='lieu',h=$('p_'+page).querySelector('.head');if(!h||!lieu&&!pagesR().some(x=>x[0]===page))return;
+  const o=rangR(lieu?'':page,L())>=0,t=o?$t`Retirer de l’accueil`:$t`Épingler à l’accueil`;
+  h.insertAdjacentHTML('beforeend',`<button class="btn epb" id="epb" data-a="racBasc" data-v="${lieu?'l'+vu:'p'+page}" aria-pressed="${o}" aria-label="${$t`Épingler à l’accueil`}" title="${t}">${ico('epingle')}</button>`)}
+const deplacerR=(de,vers,apres)=>{if(de===vers)return;const N=[...RAC],[x]=N.splice(de,1);N.splice(vers-(de<vers)+(apres?1:0),0,x);garderR(N);const i=RAC.indexOf(x);$('ac_r').querySelector(`[data-rac="${i}"] [data-plus]`)?.focus({preventScroll:true})};
+const voisinR=(b,d)=>{const V=visiblesR(),k=V.findIndex(x=>x.i===+b.dataset.n);if(V[k+d])deplacerR(V[k].i,V[k+d].i,d>0)};
+function listeR(){
+  const w=mots(qr),va=t=>{const n=norm(t);return w.every(q=>n.includes(q))},ligne=(v,cle)=>{const o=rangR(v.p,v.l)>=0;return`<button class="it" data-a="racBasc" data-v="${cle}" aria-pressed="${o}">${vignetteR({},v)}<b>${nomR(v)}</b>${v.l?.k&&v.l.c?rk(v.l.c):''}${ico('epingle')}</button>`};
+  const lieux=f=>S.L.map((l,i)=>f(l)&&va(nomDe(l)+' '+(l.sous?$t(l.sous):''))?ligne({l},'l'+i):'').join('');
+  const G=[[$t`Pages`,pagesR().filter(x=>va(x[1]+' '+(x[2]||''))).map(x=>ligne({p:x[0],n:x[1]},'p'+x[0])).join('')],[$t`Vaisseaux`,lieux(l=>l.k==='ship')],[$t`Multi-outils`,lieux(l=>l.k==='tool')],[$t`Autres inventaires`,lieux(l=>!propre(l))]].filter(g=>g[1]);
+  const e=$('rl'),y=e.scrollTop;e.innerHTML=G.map(([n,h])=>`<h3>${n}</h3>${h}`).join('')||`<p class="hint">${$t`Rien ne porte ce nom.`}</p>`;e.scrollTop=y;dessinerVignettes();
+}
+/* La fenêtre où l'on choisit le nom, l'icône et la couleur. */
+function dPersoR(){
+  const v=viseR(RE),img=imageR(v),ic=RAC_ICONES.includes(RE.ic)?RE.ic:'',def=iconeR(v),co=couleurR(RE,v),I=RAC_ICONES.includes(def)?RAC_ICONES:[def,...RAC_ICONES];
+  $('rx').innerHTML=vignetteR(RE,v)+`<div class="nom"><h3>${RE.nom?esc(RE.nom):nomR(v)}</h3>${sousR(RE,v)}</div>`;
+  $('ri').innerHTML=(img?`<button type="button" data-a="racIcone" data-v="" aria-pressed="${!ic}" aria-label="${$t`Image`}" title="${$t`Image`}">${vignetteR({co:RE.co},v)}</button>`:'')+I.map((k,i)=>`<button type="button" data-a="racIcone" data-v="${k}" aria-pressed="${ic?ic===k:!img&&k===def}" aria-label="${$t`Icône ${i+1}`}">${ico(k)}</button>`).join('');
+  $('rt').innerHTML=Object.entries(RAC_COULEURS).map(([k,c],i)=>`<button type="button" data-a="racTeinte" data-v="${k}" aria-pressed="${k===co}" aria-label="${$t`Teinte ${i+1}`}"><i style="--rc:${c}"></i></button>`).join('');dessinerVignettes();
+}
+const refocus=(a,v)=>$('dlg').querySelector(`[data-a="${a}"][data-v="${v}"]`)?.focus({preventScroll:true});
+const actRaccourcis={
+  racAjouter(){qr='';redessiner=null;dialogue($t`Épingler un raccourci`,`<p>${$t`Clique sur une ligne pour l’épingler à l’accueil, ou l’en retirer.`}</p><input type="search" id="rq" placeholder="${$t`Chercher`}" aria-label="${$t`Chercher`}" autocomplete="off"><div id="rl"></div>`,`<button class="btn go" data-a="fermer">${$t`Terminé`}</button>`);
+    $('rq').oninput=e=>{qr=e.target.value;listeR();$('rl').scrollTop=0};listeR();$('rq').focus()},
+  racBasc(b){const v=b.dataset.v,p=v[0]==='p'?v.slice(1):'',l=p?null:S.L[+v.slice(1)],i=rangR(p,l),dlg=$('dlg').open,tete=b.id==='epb';
+    garderR(i<0?[...RAC,nouveauR(p,l)]:RAC.filter((_,j)=>j!==i));if(dlg){listeR();refocus('racBasc',v)}else{dire(i<0?$t`Épinglé à l’accueil.`:$t`Retiré de l’accueil.`);if(tete)$('epb')?.focus()}},
+  racRetirer(b){garderR(RAC.filter((_,j)=>j!==+b.dataset.n));dire($t`Retiré de l’accueil.`)},
+  racAvant(b){voisinR(b,-1)},racApres(b){voisinR(b,1)},
+  racPerso(b){const r=RAC[+b.dataset.n],v=viseR(r);if(!v)return;RE={...r};RE.de=r;redessiner=null;
+    dialogue($t`Personnaliser ce raccourci`,`<form id="rf"><div class="rac essai" id="rx"></div><h3><label for="rn">${$t`Nom`}</label></h3><input type="text" id="rn" maxlength="40" autocomplete="off" value="${esc(r.nom||'')}" placeholder="${v.p?v.n:esc(nomDe(v.l))}"><h3>${$t`Icône`}</h3><div class="rcg" id="ri" role="group" aria-label="${$t`Icône`}"></div><h3>${$t`Couleur`}</h3><div class="rcg tns" id="rt" role="group" aria-label="${$t`Couleur`}"></div></form>`,`<button class="btn go" data-a="racOk">${$t`Valider`}</button><button class="btn" data-a="fermer">${$t`Annuler`}</button>`);
+    $('rn').oninput=e=>{RE.nom=e.target.value.trim();$('rx').querySelector('.nom').innerHTML=`<h3>${RE.nom?esc(RE.nom):nomR(v)}</h3>${sousR(RE,v)}`};dPersoR()},
+  racIcone(b){RE.ic=b.dataset.v;dPersoR();refocus('racIcone',RE.ic)},racTeinte(b){RE.co=b.dataset.v;dPersoR();refocus('racTeinte',RE.co)},
+  racOk(){const{de,...r}=RE;for(const k of['nom','ic','co'])if(!r[k])delete r[k];fermer();garderR(RAC.map(x=>x===de?r:x))}
+};
+/* Glisser un raccourci pour le changer de place. */
+{ let tire=null;const z=$('ac_r'),net=()=>z.querySelectorAll('.ins-av,.ins-ap').forEach(x=>x.classList.remove('ins-av','ins-ap')),sur=e=>{const t=e.target.closest('[data-rac]');if(!t)return null;const r=t.getBoundingClientRect();return{t,i:+t.dataset.rac,ap:e.clientX>r.left+r.width/2}};
+  z.addEventListener('dragstart',e=>{const t=e.target.closest?.('[data-rac]');if(!t)return;tire=+t.dataset.rac;menusLigne();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text','x');t.classList.add('tire')});
+  z.addEventListener('dragover',e=>{if(tire==null)return;e.preventDefault();net();const s=sur(e);if(s&&s.i!==tire)s.t.classList.add(s.ap?'ins-ap':'ins-av')});
+  z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))net()});
+  z.addEventListener('drop',e=>{if(tire==null)return;e.preventDefault();const s=sur(e),d=tire;tire=null;net();if(s)deplacerR(d,s.i,s.ap)});
+  z.addEventListener('dragend',()=>{tire=null;net();z.querySelector('.tire')?.classList.remove('tire')}) }
 
 /* ---- Verre ----
    Chaque élément .gl est une lentille : plate au centre, bombée sur les bords. Une carte dit, pixel par pixel, de combien
@@ -1114,7 +1190,7 @@ const act={
   envoyer(){const [i,o]=B.dest.split('.').map(Number),ids=[...pieces(),'SHIP_CORE_'+B.c],n=soutes().find(x=>x.k===B.dest).n;
     change(()=>{const v=S.L[i].inv[o];ids.forEach(id=>{const j=v.a.findIndex((s,k)=>!s&&v.on[k]);v.a[j]={id,q:1,max:maxi(id,v.g)}})});dire(`${$t`4 pièces ajoutées :`} `+n+`. ${$t`Il reste à enregistrer.`}`)}
 };
-Object.assign(act,actAtelier);
+Object.assign(act,actAtelier,actRaccourcis);
 document.addEventListener('click',e=>{
   if(!e.target.closest('#sv')&&!$('svm').hidden)menu(false);
   if(!e.target.closest('#reg')&&!$('regm').hidden)reglages(false);
@@ -1174,7 +1250,7 @@ document.addEventListener('click',e=>{
   else if(d.cop)restaurer(d.cop);
   else if(d.ok){b.disabled=true;(async()=>{try{const r=await api('copies',{nom:d.ok,ecranTitre:jeu&&libre});await lister();await ouvrir(r.id);fermer();dire($t`Copie restaurée.`)}catch(x){dialogue($t`Rien n’a été restauré`,`<p>${esc(x.message)}</p>`,`<button class="btn go" data-a="fermer">${$t`Compris`}</button>`)}})()}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.ba)return document.activeElement.blur();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='rf')return actRaccourcis.racOk();if(e.target.dataset.ba)return document.activeElement.blur();const n=+e.target.dataset.ren,v=$('nam').value.trim();if(!v)return dire($t`Il faut un nom.`);edite=-1;v===S.L[n].nom?dessiner():change(()=>S.L[n].nom=v)});
 document.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey)&&S&&!$('dlg').open){e.preventDefault();aller('cherche');$('qo').focus();return $('qo').select()}
   if(e.key==='F11'){e.preventDefault();return pleinEcran(!plein)}
