@@ -1,5 +1,21 @@
 # Nouveautés
 
+## 0.11.0
+
+- Corvette workshop: a short right-click in empty space cancels, like Esc. Holding the right button still moves the view.
+- Click a selected part a second time to move it.
+- Colors: choose between the whole corvette and the selected parts only, for colors as well as finishes. Painting a few parts no longer changes the color of the next ones you add.
+- Inside view: what is attached outside the walls (wings, weapons...) shows as a see-through wireframe. When you place a window, the editor tells you if something blocks its view, without forbidding it.
+- The Modules panel is wider and its ranks are aligned.
+
+En français :
+
+- Atelier de corvettes : un clic droit bref dans le vide annule, comme Échap. Maintenu, il déplace toujours la vue.
+- Clique une seconde fois sur une pièce choisie pour la déplacer.
+- Couleurs : choisis entre toute la corvette et les pièces choisies seulement, pour les couleurs comme pour les finitions. Peindre quelques pièces ne change plus la couleur des suivantes.
+- Vue intérieure : ce qui est accroché derrière les parois (ailes, armes...) apparaît en fil de fer transparent. Quand tu poses une fenêtre, l'éditeur te dit si sa vue est bouchée, sans l'interdire.
+- Le panneau Modules est plus large et ses rangs sont alignés.
+
 ## 0.10.1
 
 - Adding technology: choose All, Technologies or Modules. Technologies come first, and the rank buttons (C, B, A, S, X) only filter modules: they no longer hide technologies.
