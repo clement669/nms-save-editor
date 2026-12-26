@@ -10,7 +10,7 @@ p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()==='error'&&e
 const seul=process.argv[3];let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},shot=n=>p.screenshot({path:`/tmp/e-${n}.png`}),empr=()=>fs.readFileSync(path.join(D,'save5.hg')).toString('base64');
 const enreg=async()=>{await p.click('[data-a=revoir]');await p.waitForSelector('dialog[open]');const t=await p.innerText('dialog');await p.click('[data-a=ecrire]');await p.waitForFunction(()=>!document.getElementById('dlg').open||/Rien|relue/.test(document.getElementById('dt').textContent),null,{timeout:30000});return t};
 try{
-await p.goto(url);await p.waitForSelector('body.ouvert',{timeout:20000});ok('partie ouverte',await p.locator('.slot').count()>10);ok('icônes servies',await p.evaluate(async()=>(await Promise.all([0,1,2,3,4,5].map(i=>fetch('icones-'+i+'.webp')))).every(r=>r.ok)));await shot(1);
+await p.goto(url);await p.waitForSelector('body.ouvert',{timeout:20000});ok('partie ouverte',await p.locator('#p_accueil').isVisible());ok('icônes servies',await p.evaluate(async()=>(await Promise.all([0,1,2,3,4,5].map(i=>fetch('icones-'+i+'.webp')))).every(r=>r.ok)));await shot(1);
 if(seul!=='outils'){
 const av=empr();
 // nom, classe, stats
@@ -40,11 +40,11 @@ await p.locator('#reso .ou button').first().click();ok('case ouverte',await p.lo
 await p.locator('#nav [data-groupe=outils]').click();await p.locator('#l_tool [data-l]').first().click();await p.fill('#q','scanner s');await shot(7);
 // objets de soute, filtres, retrait, annulation
 await p.locator('#nav [data-l]').first().click();const so=p.locator('#tabs button').first();await so.click();await p.fill('#q','antimat');ok('ajout objet',await p.locator('#res [data-add]').count()>0);await p.locator('#res [data-add]').first().click();
-await p.click('[data-a=retirer]');await p.click('[data-a=annuler]');await p.click('[data-a=annuler]');ok('annulé',await p.locator('#foot').isHidden());
+await p.click('[data-a=retirer]');await p.click('[data-a=annuler]');await p.click('[data-a=annuler]');ok('annulé',await p.locator('#foot .go').isDisabled());
 await p.fill('#q','');await p.locator('#flt select').first().selectOption('4');ok('filtre',await p.evaluate(()=>{const l=[...document.querySelectorAll('#res .row small')];return l.length>0&&l.every(x=>x.textContent.startsWith('Matière première'))}));await shot(8);
 // tous les lieux s'affichent et aucun changement fantôme
 const N=await p.locator('#nav [data-l]').count();for(let i=0;i<N;i++){await p.locator('#nav [data-l]').nth(i).click();const m=await p.locator('#tabs button').count();for(let j=0;j<m;j++)await p.locator('#tabs button').nth(j).click();if((await p.innerText('#alerte')).includes('lecture seule'))console.log('figé',i)}
-ok('aucun changement fantôme',await p.locator('#foot').isHidden());
+ok('aucun changement fantôme',await p.locator('#foot .go').isDisabled());
 // restauration
 await p.click('#btcop');await p.waitForSelector('[data-cop]');await shot(9);await p.locator('[data-cop]').last().click();await p.click('[data-ok]');await p.waitForFunction(()=>!document.getElementById('dlg').open,null,{timeout:20000});ok('restauré à l’identique',empr()===av);
 // partie modifiée par le jeu pendant l'édition
@@ -79,7 +79,7 @@ await p.fill('#kgr','zz');await p.keyboard.press('Tab');ok('numéro faux refusé
 for(const m of ['royal','sentinel','switch','atlas','staffatlas','staffruin','staffbone','swarm','retro','grub']){await p.click(`[data-km=${m}]`);await p.waitForSelector('#stageo canvas',{timeout:20000})}
 await p.click('[data-km=staff]');await image3d();await p.click('[data-j=STAFF_HEAD4B]');await p.click('[data-j=STAFF_CORE4]');await p.click('[data-j=STAFF_POLE6]');await p.waitForTimeout(500);await shot(12);
 await p.fill('#tname','Bâton d’essai');await p.click('[data-a=forger]');ok('ajout visible',(await p.innerText('#nav')).includes('Bâton d’essai'));
-await p.click('[data-a=annuler]');ok('ajout annulé',!(await p.innerText('#nav')).includes('Bâton d’essai')&&await p.locator('#foot').isHidden());
+await p.click('[data-a=annuler]');ok('ajout annulé',!(await p.innerText('#nav')).includes('Bâton d’essai')&&await p.locator('#foot .go').isDisabled());
 await p.selectOption('#kto','neuf');await p.fill('#tname','Bâton d’essai');await p.click('[data-a=forger]');
 await p.selectOption('#kto','0');await p.click('[data-km=royal]');await p.click('[data-kc=A]');await p.click('[data-a=forger]');await p.click('#nav [data-groupe=outils]');ok('un outil de plus',await p.locator('#l_tool .shp').count()===nt+1);await shot(13);
 await p.locator('#l_tool .shp',{hasText:'Bâton d’essai'}).locator('[data-cu]').click();await p.locator('#l_tool .shp',{hasText:'Bâton d’essai'}).locator('[data-l]').click();ok('technologies de départ',await p.locator('.slot:not(.vide)').count()===5);await shot(14);
@@ -87,7 +87,7 @@ const t4=await enreg();console.log(t4.replace(/\n+/g,' | ').slice(0,1200));ok('r
 await p.click('#nav [data-groupe=outils]');const lt=await p.innerText('#l_tool');ok('relu après enregistrement',lt.includes('Bâton d’essai')&&lt.includes('Royal')&&lt.includes(nomT)&&await p.locator('#foot').isHidden());
 while(await p.locator('#kto option').first().evaluate(o=>!o.disabled).catch(()=>false)){await p.click('#nav [data-p=buildo]');await p.selectOption('#kto','neuf').catch(()=>{});if(await p.locator('#knom').isHidden())break;await p.click('[data-a=forger]')}
 await p.click('#nav [data-p=buildo]');ok('collection pleine : plus d’ajout',await p.locator('#kto option').first().isDisabled()&&await p.locator('#knom').isHidden());await shot(15);
-if(await p.locator('#foot').isVisible())await enreg();await p.click('#nav [data-groupe=outils]');ok('six outils relus',await p.locator('#l_tool .shp').count()===6);
+if(await p.locator('#foot').isVisible()&&await p.locator('#foot .go').isEnabled())await enreg();await p.click('#nav [data-groupe=outils]');ok('six outils relus',await p.locator('#l_tool .shp').count()===6);
 }
 }catch(e){ko++;console.log('ARRÊT',e.message.slice(0,500));await shot('err')}
 console.log('erreurs page',err);console.log('échecs',ko);await b.close();s.kill();fs.rmSync(T,{recursive:true})})();

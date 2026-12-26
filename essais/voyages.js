@@ -9,7 +9,7 @@ let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)},poser=async
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');await p.click('#nav [data-p=voyages]');ok('rien à enregistrer',await p.locator('#foot').isHidden());
 const bases=await p.locator('#l_ba .shp').count(),dest=await p.locator('#l_te .shp').count();ok('bases et destinations',bases>0&&dest>0);await p.screenshot({path:'/tmp/voy.png',fullPage:true});
-await p.locator('#l_ba input').first().fill('Base d’essai');await p.locator('#l_ba input').first().press('Enter');ok('renommer une base',/non enregistrés/.test(await p.innerText('#cnt'))&&await p.locator('#l_ba input').first().inputValue()==='Base d’essai');
+await p.locator('#l_ba input').first().fill('Base d’essai');await p.locator('#l_ba input').first().press('Enter');ok('renommer une base',/non enregistré/.test(await p.innerText('#cnt'))&&await p.locator('#l_ba input').first().inputValue()==='Base d’essai');
 await p.locator('[data-a=tfav]').first().click();await p.locator('#l_te [data-vt]').first().click();ok('partir vers une destination',await p.locator('[data-a=vrester]').count()===1);await p.click('[data-a=vrester]');
 for(const x of'10AB0C1D2E3F')await p.click(`[data-vg="${x}"]`);ok('douze glyphes',await p.inputValue('#vcode')==='10AB0C1D2E3F'&&await p.locator('[data-vg]:not([disabled])').count()===0);await p.selectOption('#vgal','9');await p.click('[data-a=valler]');ok('adresse affichée',await p.locator('#vo_c .adr').getAttribute('aria-label')==='00AB0C1D2E3F'&&/Eissentam/.test(await p.innerText('#vo_c')));
 await p.fill('#vcode','abc');await p.press('#vcode','Tab');ok('adresse incomplète refusée',await p.locator('[data-a=valler]').isDisabled());

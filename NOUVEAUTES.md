@@ -1,5 +1,25 @@
 # Nouveautés
 
+## 0.18.0
+
+- The editor now opens on a home page: your current ship and your character in 3D, your current multi-tool, your currencies and a few shortcuts.
+- The lists of ships and multi-tools are calmer: click anywhere on a line to open it. "Rename" and "Delete" are now behind the "…" button.
+- The bar at the bottom says how many changes are waiting to be saved, and an orange dot in the menu marks every page you changed.
+- "Redo" joins "Undo" (Ctrl+Y or Ctrl+Shift+Z).
+- Each backup now tells you what restoring it would change: play time, currencies, ships and multi-tools that would come back or disappear.
+- You can choose a light or dark theme in the settings. By default, the editor still follows Windows.
+- Pages appear smoothly, and a grey silhouette holds the place of 3D models while they load.
+
+En français :
+
+- L'éditeur s'ouvre maintenant sur une page d'accueil : ton vaisseau actuel et ton personnage en 3D, ton multi-outil actuel, tes monnaies et quelques raccourcis.
+- Les listes de vaisseaux et de multi-outils sont plus calmes : clique n'importe où sur une ligne pour l'ouvrir. « Renommer » et « Supprimer » se trouvent derrière le bouton « … ».
+- La barre du bas dit combien de changements attendent d'être enregistrés, et un point orange dans le menu signale chaque page modifiée.
+- « Rétablir » rejoint « Annuler » (Ctrl+Y ou Ctrl+Maj+Z).
+- Chaque copie de sécurité dit ce que sa restauration changerait : temps de jeu, monnaies, vaisseaux et multi-outils qui reviendraient ou disparaîtraient.
+- Tu peux choisir un thème clair ou sombre dans les paramètres. Par défaut, l'éditeur suit toujours Windows.
+- Les pages apparaissent en douceur, et une silhouette grise tient la place des modèles 3D pendant leur chargement.
+
 ## 0.17.0
 
 - The lists of multi-tools, ships and squadron pilots now show a small picture next to each name.

@@ -1,2 +1,2 @@
-// Les séries de fonctions passent par tous les lieux : on déplie le menu pour elles. Le menu lui-même est vérifié par navigation.js.
-module.exports=p=>p.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.grp .ss{display:block!important}.tabs.un{display:flex!important}@media(max-width:820px){.grp .ss{display:flex!important}}';document.head.append(s)}));
+// Les séries de fonctions passent par tous les lieux : on déplie pour elles le menu, et les actions « … » des listes. Le vrai comportement est vérifié par navigation.js et accueil.js.
+module.exports=p=>p.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.pm{display:flex!important;position:static!important}.grp .ss{display:block!important}.tabs.un{display:flex!important}@media(max-width:820px){.grp .ss{display:flex!important}}';document.head.append(s)}));

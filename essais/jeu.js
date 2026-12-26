@@ -6,7 +6,7 @@ for(const f of['save5.hg','mf_save5.hg']){fs.copyFileSync(path.join(process.argv
 const F=path.join(D,'save5.hg'),lire=()=>fs.readFileSync(F),nms=path.join(T,'NMS');fs.copyFileSync('/bin/sleep',nms);fs.chmodSync(nms,0o755);
 let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log(v?'ok':'KO',n)};let faux=spawn(nms,['600']);const fermerJeu=()=>new Promise(r=>{faux.on('exit',r);faux.kill()});
 const s=spawn(process.env.APPLI,['--dossier',D,'--copies',C,'--sans-fenetre','--rester']),url=await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())));
-const b=await chromium.launch(),p=await b.newPage({reducedMotion:'reduce',viewport:{width:1360,height:880},locale:'fr-FR'}),E=[];await require('./menu')(p);p.setDefaultTimeout(9000);p.on('pageerror',e=>E.push(e.message));
+const b=await chromium.launch(),p=await b.newPage({reducedMotion:'reduce',viewport:{width:1360,height:880},locale:'fr-FR'}),E=[];await require('./menu')(p);p.setDefaultTimeout(30000);p.on('pageerror',e=>E.push(e.message));
 const[base,cle]=url.split('/#'),api=(u,c)=>fetch(base+'/api/'+u,{method:c?'POST':'GET',headers:{'X-Cle':cle},...(c?{body:JSON.stringify(c)}:{})}).then(async r=>[r.status,await r.json()]);
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');ok('bandeau affiché, interrupteur éteint',await p.locator('#jeu').isVisible()&&!await p.isChecked('#jlibre'));

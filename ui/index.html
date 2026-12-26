@@ -6,6 +6,11 @@
 <main id="attente"><h1 id="at">Ouverture de ta partie</h1><p id="ap"></p><button class="btn go" id="re" hidden>Réessayer</button></main>
 <nav id="nav" aria-label="Contenu de la partie"></nav>
 <main id="main" tabindex="-1">
+<section id="p_accueil" hidden><div class="head" id="ac_t"></div><div id="ac_m"></div>
+ <div class="acc"><div class="tuile" id="ac_v"><div class="v3" id="ac_v3"></div><small class="exm" id="ac_ex" hidden>Exemple du même modèle</small><div class="leg" id="ac_vl"></div></div>
+  <div class="tuile" id="ac_p"><div class="v3" id="ac_p3"></div><div class="leg" id="ac_pl"></div></div>
+  <div class="tuile" id="ac_o"><div id="ac_o3"></div><div class="leg" id="ac_ol"></div></div></div>
+ <h2>Raccourcis</h2><div id="ac_r"></div></section>
 <section id="p_lieu" hidden>
  <div class="head" id="titre"></div>
  <div id="hship" class="v3" hidden><div id="hero3d"></div><div class="ht" id="hnom"></div></div>
@@ -73,7 +78,7 @@
 <section id="p_apropos" hidden><div class="head"><h1>À propos</h1></div><div id="apr_c"></div></section>
 <section id="p_version" hidden><div class="head"><h1>Version et mises à jour</h1></div><div class="sbox" id="vers_c"></div><p class="hint">À l’ouverture, l’éditeur demande à GitHub s’il existe une version plus récente. Rien de ta partie n’est envoyé, et rien ne s’installe sans ton accord. Ta sauvegarde et tes copies de sécurité ne sont pas touchées.</p></section>
 </main>
-<div id="foot" hidden><span id="cnt"></span><button class="btn" data-a="annuler">Annuler</button><button class="btn go" data-a="revoir">Enregistrer</button></div>
+<div id="foot" hidden><span id="cnt"></span><button class="btn" data-a="annuler" title="Annuler">Annuler</button><button class="btn" data-a="retablir" title="Rétablir">Rétablir</button><button class="btn go" data-a="revoir">Enregistrer</button></div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs id="verres"></defs></svg>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <div id="msg" role="status" hidden></div><div id="atinfo" role="tooltip" hidden></div><div id="obinfo" class="bulle" role="tooltip" hidden></div>

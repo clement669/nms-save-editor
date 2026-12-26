@@ -27,6 +27,8 @@ const CV_ZONES={trim:[[.125,.25,0,0],[.25,.375,1,1],[.375,.486,1,0]],ext:[[0,.03
 const multiplier=(a,b)=>[0,4,8].flatMap(i=>[0,1,2,3].map(j=>a[i]*b[j]+a[i+1]*b[4+j]+a[i+2]*b[8+j]+(j===3?a[i+3]:0)));
 /* Un fichier de modèles n'est chargé qu'une fois, même si deux vues le demandent. */
 const chargements={},chargerModeles=ty=>chargements[ty]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=(ty==='Perso'?'':DON.pieces[ty]||ty==='Corvette'?'ship-':'tool-')+ty.toLowerCase()+'.js';s.onload=()=>MESH[ty]?ok():no();s.onerror=no;document.head.append(s)});
+/* En attendant un modèle : une silhouette grise. Si la 3D manque, on montre les images des pièces. */
+const silhouette=n=>`<span class="sil"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg></span>`;
 /* Une vue a son propre rendu : la grande, que l'on tourne à la souris, et celle qui dessine les petites images des listes. */
 const creerVue=()=>{
  const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,geo={},
@@ -43,7 +45,9 @@ const creerVue=()=>{
   const sun=new THREE.DirectionalLight(0xffe2bd,1.12);sun.position.set(5,7,6);scene.add(sun);const rim=new THREE.DirectionalLight(0x7fd8e0,.7);rim.position.set(-6,3,-6);scene.add(rim);lumieres=[scene.children[0],sun,rim];mats={};if(!fixe)ecoute()}
  /* Images en route : une petite image attend qu'elles soient toutes là. Une image introuvable ne bloque rien. */
  let enRoute=0,attentes=[];const lue=()=>{if(!--enRoute){attentes.forEach(f=>f());attentes=[]}},imagesLues=()=>enRoute?new Promise(f=>attentes.push(f)):null;
- const charge=new THREE.TextureLoader,image=(n,couleur)=>{enRoute++;const t=charge.load('tex-'+n+'.webp',()=>{lue();host&&paint()},undefined,lue);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(couleur)t.encoding=THREE.sRGBEncoding;return t};
+ /* Plusieurs images arrivent souvent ensemble : on ne redessine qu'une fois. */
+ let prevu=0;const bientot=()=>{prevu||=requestAnimationFrame(()=>{prevu=0;if(host&&ship)paint()})};
+ const charge=new THREE.TextureLoader,image=(n,couleur)=>{enRoute++;const t=charge.load('tex-'+n+'.webp',()=>{lue();bientot()},undefined,lue);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(couleur)t.encoding=THREE.sRGBEncoding;return t};
  /* Corvette : les zones à peindre de l'image du jeu prennent la teinte de la pièce. f = finition : 0 brillante, 1 brillante inversée, 2 patinée, 3 métallique. */
  const GRAIN=.88;/* laisse aux teintes claires de quoi montrer leur grain et leurs joints */
  const peinte=(n,f,p)=>{const c=document.createElement('canvas');c.width=c.height=4;const t=new THREE.CanvasTexture(c);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.encoding=THREE.sRGBEncoding;
@@ -56,7 +60,7 @@ const creerVue=()=>{
    else
    for(const [y0,y1,g,d] of CV_ZONES[n])[[0,.5,g],[.5,1,d]].forEach(([a,b,z])=>{if(z===null)return;if(n==='trim'&&f===1)z=1-z;const [r,v,l]=[1,3,5].map(k=>parseInt(T[z].slice(k,k+2),16)),X=a*c.width|0,Y=Math.round(y0*c.height),W=b*c.width-X|0,H=Math.round(y1*c.height)-Y,D=x.getImageData(X,Y,W,H),q=D.data;
     let s=0;for(let k=0;k<q.length;k+=4)s+=Math.max(q[k],q[k+1],q[k+2]);s/=q.length/4;for(let k=0;k<q.length;k+=4){const e=GRAIN*Math.max(q[k],q[k+1],q[k+2])/s;q[k]=r*e;q[k+1]=v*e;q[k+2]=l*e}x.putImageData(D,X,Y)});
-   t.dispose();t.needsUpdate=true;lue();host&&paint()};i.onload=pret;i.onerror=lue;if(mq){mq.onload=pret;mq.onerror=lue;mq.src='tex-cv-ext-teinte.webp'}i.src='tex-cv-'+n+(n==='trim'&&f!==2?0:f)+'.webp';return t};
+   t.dispose();t.needsUpdate=true;lue();bientot()};i.onload=pret;i.onerror=lue;if(mq){mq.onload=pret;mq.onerror=lue;mq.src='tex-cv-ext-teinte.webp'}i.src='tex-cv-'+n+(n==='trim'&&f!==2?0:f)+'.webp';return t};
  /* Ce qui brille : deux images du jeu par finition, l'une dit où la surface est lisse ou métallique, l'autre son relief. Toutes les teintes les partagent. */
  const communes={},commune=n=>communes[n]??=image(n),reflet=(n,f)=>{const r=n==='trim'&&f>1?f:0,m=commune('cv-'+n+r+'-reflet');return{roughnessMap:m,metalnessMap:m,roughness:1,metalness:1,normalMap:commune('cv-'+n+(n==='trim'&&f===2?2:0)+'-relief')}};
  /* Ce qui se reflète : un ciel d'espace, un soleil chaud et une lueur froide. Le décor est calculé une seule fois, en petit. */
@@ -161,7 +165,7 @@ const creerVue=()=>{
   if(genre===3)o.opacity=.6;return new THREE.MeshStandardMaterial(o)}
  /* de = 'tete' pour voir la tête de près, sinon le personnage en pied. La caméra ne se recadre que si l'on change de cadre ou de peuple (sujet). */
  async function personnage(box,a,sujet='',de=''){
-  if(typeof THREE==='undefined')throw 0;const tour=++tourP;if(!MESH.Perso)await load('Perso');const l=await Personnage.habiller(a),T=Personnage.matieres(),im=await Promise.all(l.map(([,m])=>Promise.all([2,3].map(k=>T[m][k]>=0?lisse(T[m][k]):null))));if(tour!==tourP||!box.offsetParent)return;
+  if(typeof THREE==='undefined')throw 0;const tour=++tourP;if(!MESH.Perso&&!box.firstChild)box.innerHTML=silhouette('personnage');if(!MESH.Perso)await load('Perso');const l=await Personnage.habiller(a),T=Personnage.matieres(),im=await Promise.all(l.map(([,m])=>Promise.all([2,3].map(k=>T[m][k]>=0?lisse(T[m][k]):null))));if(tour!==tourP||!box.offsetParent)return;
   if(!R)init();at=null;if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);cadreP=''}
   if(type!=='Perso'){yaw=.45;pitch=.08}type='Perso';tool=false;key='';if(peint){peint='';teintes=undefined}mats={};
   retirer();
@@ -192,7 +196,7 @@ const creerVue=()=>{
  const fermer=()=>{if(R){R.dispose();R.forceContextLoss()}};
  return Object.assign((box,ty,ids,couleurs)=>{at=null;const pt=JSON.stringify(couleurs||''),nk=ty+JSON.stringify(ids)+pt;ask.set(box,nk);
   if(typeof THREE==='undefined')return flat(box,ids);
-  if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>{})}
+  if(!MESH[ty]){box.innerHTML=silhouette(DON.pieces[ty]||ty==='Corvette'?'vaisseaux':'outils');if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>flat(box,ids))}
   try{if(!R)init()}catch{return flat(box,ids)}
   if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);dist=1}
   if(nk!==key){key=nk;monter(ty,ids,couleurs)}

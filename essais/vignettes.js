@@ -16,7 +16,7 @@ for(const g of ['outils','vaisseaux']){await p.click(`[data-groupe=${g}]`);await
 await p.click('[data-groupe=outils]');ok('déjà dessinées au retour',await p.locator('#l_tool .vig:not(:has(img,svg))').count()===0);
 ok('la grande vue marche toujours',await (async()=>{const n=await p.locator('#l_tool [data-l]').count();for(let i=0;i<n;i++){await p.click('[data-groupe=outils]');await p.locator('#l_tool [data-l]').nth(i).click();if(await p.locator('#hship').isVisible()){await p.waitForSelector('#hero3d canvas');return true}}return true})());
 // Renommer et changer de classe gardent l'image
-await p.click('[data-groupe=outils]');await p.locator('#l_tool [data-re]').first().click();ok('aperçu pendant le renommage',await p.locator('#l_tool .shp').first().locator('.vig img,.vig svg').count()===1);await p.close();
+await p.click('[data-groupe=outils]');await p.locator('#l_tool [data-plus]').first().click();await p.locator('#l_tool [data-re]').first().click();ok('aperçu pendant le renommage',await p.locator('#l_tool .shp').first().locator('.vig img,.vig svg').count()===1);await p.close();
 // Un modèle introuvable laisse une icône, et la liste reste utilisable
 p=await b.newPage({locale:'fr-FR'});await p.route(/(tool|ship)-.*\.js$/,r=>r.abort());await p.goto(url);await p.waitForSelector('body.ouvert');await p.click('[data-groupe=outils]');await pretes(p);ok('sans modèles : des icônes',await p.locator('#l_tool .vig img').count()===0&&await p.locator('#l_tool .vig svg').count()>0);
 await p.locator('#l_tool [data-l]').first().click();ok('la page s’ouvre quand même',await p.locator('#p_lieu').isVisible());
