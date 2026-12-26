@@ -8,7 +8,7 @@ const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'copies'),
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({reducedMotion:'reduce',locale:'fr-FR',viewport:{width:1440,height:960}}),err=[];await require('./menu')(p);p.setDefaultTimeout(9000);p.on('pageerror',e=>err.push(e.message));
 let ko=0;const ok=(n,v,x)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n+(v||x==null?'':' : '+x))},shot=n=>p.screenshot({path:`/tmp/i-${n}.png`});
 const lignes=()=>p.evaluate(()=>[...document.querySelectorAll('#res .row')].map(r=>[r.dataset.obj,r.querySelector('small').textContent])),onglet=n=>p.locator('#tabs button',{hasText:n}).first().click();
-const survol=async q=>{await p.mouse.move(2,2);await p.locator(q).first().hover();await p.waitForSelector('#obinfo:not([hidden])');return p.innerText('#obinfo')};
+const survol=async q=>{await p.mouse.move(2,2);await p.locator(q).first().scrollIntoViewIfNeeded();await p.waitForTimeout(80);await p.locator(q).first().hover();await p.waitForSelector('#obinfo:not([hidden])');return p.innerText('#obinfo')};
 // tous les objets du fichier, avec leur numéro et leur pile, lus par l'éditeur sans passer par la page
 const[base,cle]=url.split('/#'),api=async q=>(await fetch(base+'/api/'+q,{headers:{'X-Cle':cle}})).json(),partout=(o,ou='')=>o&&typeof o==='object'?[...(Array.isArray(o.Slots)?o.Slots.map(x=>[ou,x.Id,x.Amount+'/'+x.MaxAmount]):[]),...Object.entries(o).filter(([k])=>k!=='Slots').flatMap(([k,v])=>partout(v,ou+'.'+k))]:[];
 const objets=async()=>partout((await api('partie/'+(await api('parties')).parties[0].id)).donnees.BaseContext),ids=l=>l.map(x=>x[1]+' '+x[2]).sort()+'';

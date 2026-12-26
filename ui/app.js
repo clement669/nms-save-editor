@@ -805,7 +805,7 @@ function dJauges(){
 const jaugesC=()=>`<section class="gl carte jau"><button data-a="at_jauges" aria-expanded="${AT.jauges}">${ico('puce')}<span>${$t`Apport des pièces`}</span></button>${AT.jauges?`<ul id="at_jauges" title="${$t`Estimation : le bonus exact de chaque module vient d’un tirage du jeu. La barre pleine est le mieux que les pièces permettent.`}"></ul>`:''}</section>`;
 const viserC=v=>{if(JSON.stringify(v)===JSON.stringify(AT.vise))return;AT.vise=v;dJauges()};
 $('p_atelier').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('[data-atp],[data-atr],[data-a=at_retirer]'),d=b?.dataset;viserC(!b?null:d.atp?{t:'p',ids:d.atp.split(' ')}:d.atr?{t:'r',ids:[d.atr]}:{t:'x'})});
-$('inv').addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('[data-obj]');if(b!==bulleB)bulle(b)});
+$('inv').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('[data-obj]');if(b!==bulleB)bulle(b)});
 $('inv').addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))bulle(e.target.closest('[data-obj]'))});
 for(const z of['pointerleave','focusout','dragstart','pointerdown'])$('inv').addEventListener(z,()=>bulle());$('main').addEventListener('scroll',()=>bulle(),true);
 $('p_atelier').addEventListener('pointerleave',()=>viserC(null));

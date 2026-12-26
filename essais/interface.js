@@ -41,7 +41,7 @@ await p.locator('#nav [data-groupe=outils]').click();await p.locator('#l_tool [d
 // objets de soute, filtres, retrait, annulation
 await p.locator('#nav [data-l]').first().click();const so=p.locator('#tabs button').first();await so.click();await p.fill('#q','antimat');ok('ajout objet',await p.locator('#res [data-add]').count()>0);await p.locator('#res [data-add]').first().click();
 await p.click('[data-a=retirer]');await p.click('[data-a=annuler]');await p.click('[data-a=annuler]');ok('annulé',await p.locator('#foot').isHidden());
-await p.locator('#flt select').first().selectOption('4');ok('filtre',await p.evaluate(()=>{const l=[...document.querySelectorAll('#res .row small')];return l.length>0&&l.every(x=>x.textContent.startsWith('Matière première'))}));await shot(8);
+await p.fill('#q','');await p.locator('#flt select').first().selectOption('4');ok('filtre',await p.evaluate(()=>{const l=[...document.querySelectorAll('#res .row small')];return l.length>0&&l.every(x=>x.textContent.startsWith('Matière première'))}));await shot(8);
 // tous les lieux s'affichent et aucun changement fantôme
 const N=await p.locator('#nav [data-l]').count();for(let i=0;i<N;i++){await p.locator('#nav [data-l]').nth(i).click();const m=await p.locator('#tabs button').count();for(let j=0;j<m;j++)await p.locator('#tabs button').nth(j).click();if((await p.innerText('#alerte')).includes('lecture seule'))console.log('figé',i)}
 ok('aucun changement fantôme',await p.locator('#foot').isHidden());
