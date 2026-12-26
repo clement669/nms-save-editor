@@ -47,12 +47,15 @@ function grappe(P,sel){
   if(racine(P)>=0&&!G.has(racine(P)))for(const i of tout)if(!reste.has(i))G.add(i);
   for(const i of contenu(P,G))G.add(i);return[...G].sort((a,b)=>a-b);
 }
+/* Armes, décorations, boucliers et propulseurs se fixent par leur base sur une autre pièce, jamais l'inverse ni l'un sur l'autre :
+   c'est le cas dans toutes les corvettes vérifiées. Le jeu les garde droits dans la sauvegarde et bascule leur modèle contre la paroi. */
+const POSEE=/^B_(TUR|DECO|SHL|TRU)_/;
 /* Toutes les places possibles d'un groupe de pièces (souvent une seule) contre les autres. variantes = plusieurs groupes au choix. */
 function places(P,variantes){
   const R=reseau(P),par=new Map,L=[],vus=new Set;
-  P.forEach((x,i)=>R.T[i].forEach(t=>{if(!t.s&&R.O.has(t.cle))return;const k=t.n+'|'+t.s;par.has(k)?par.get(k).push(t):par.set(k,[t])}));
+  P.forEach((x,i)=>POSEE.test(x.id)||R.T[i].forEach(t=>{if(!t.s&&R.O.has(t.cle))return;const k=t.n+'|'+t.s;par.has(k)?par.get(k).push(t):par.set(k,[t])}));
   variantes.forEach((G,v)=>{
-    const S=G.flatMap(prises),I=new Map;for(const s of S){const inv=inverse(s.w);for(const t of par.get(s.n+'|'+(1-s.s))||[]){
+    const S=G.flatMap(x=>prises(x).filter(t=>t.s||!POSEE.test(x.id))),I=new Map;for(const s of S){const inv=inverse(s.w);for(const t of par.get(s.n+'|'+(1-s.s))||[]){
       const m=produit(t.w,inv).map(net);if(m[5]<.9)continue; // le jeu garde toujours les pièces debout
       const k=v+'|'+m.join();if(vus.has(k))continue;vus.add(k);const N=G.map(x=>poser(m,x));if(tient(P,R,N))L.push({v,m,N,t:t.t,n:normale(t)})}}
   });

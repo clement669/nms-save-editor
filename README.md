@@ -63,7 +63,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 - Your character isn't shown in 3D, and the difficulty settings aren't in the editor yet. NMSE does the latter.
 - A corvette must keep its required parts (cockpit, habitation, access, landing gear, reactor, engine and weapon) and hold together as one piece. The editor tells you what's missing before saving. A corvette can only be deleted in the game.
 - The save doesn't always say what a ship looks like, so some have no 3D preview until you tell the editor which parts they have.
-- It follows the language of Windows. You can pick another one at the bottom of the menu. The translations haven't been proofread by native speakers yet, so corrections are welcome.
+- It follows the language of Windows. You can pick another one in the settings, at the top right. The translations haven't been proofread by native speakers yet, so corrections are welcome.
 - The tool is young. If something looks wrong, [tell me here](https://github.com/clement669/nms-save-editor/issues).
 
 ## You may also like

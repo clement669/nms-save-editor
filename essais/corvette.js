@@ -4,7 +4,7 @@ const{chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=r
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'cv-')),D=path.join(T,'st_1');fs.mkdirSync(D);
 for(const f of fs.readdirSync(process.argv[2]).filter(f=>/^(mf_)?save\d*\.hg$/.test(f))){fs.copyFileSync(path.join(process.argv[2],f),path.join(D,f));fs.chmodSync(path.join(D,f),0o644)}
 const s=spawn(process.env.APPLI,['--dossier',D,'--copies',path.join(T,'copies'),'--sans-fenetre','--rester']),url=await new Promise(r=>s.stdout.on('data',d=>r(String(d).trim())));
-const b=await chromium.launch(),p=await b.newPage({locale:'fr-FR',reducedMotion:'reduce',viewport:{width:1360,height:880}}),err=[];p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(20000);
+const b=await chromium.launch(),p=await b.newPage({locale:'fr-FR',reducedMotion:'reduce',viewport:{width:1360,height:880}}),err=[];await require('./menu')(p);p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(20000);
 let ko=0;const ok=(n,v)=>{if(!v)ko++;console.log((v?'ok ':'KO ')+n)};
 try{
 await p.goto(url);await p.waitForSelector('body.ouvert');

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Éditeur de sauvegarde</title><link rel="icon" href="icone.ico"><link rel="stylesheet" href="style.css"></head><body>
-<div id="top"><b>Éditeur de sauvegarde</b><div id="sv" hidden><button id="svb" aria-haspopup="true" aria-expanded="false" aria-controls="svm"></button><div id="svm" hidden></div></div><span class="r" id="info"></span><button id="wmin" class="win" data-w="reduire" aria-label="Réduire" title="Réduire" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9"/></svg></button><button id="wmax" class="win" data-w="agrandir" aria-label="Agrandir" title="Agrandir" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2h8v8H2z"/></svg></button><button id="wclose" class="win" data-w="fermer" aria-label="Fermer" title="Fermer" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
+<div id="top"><b>Éditeur de sauvegarde</b><div id="sv" hidden><button id="svb" aria-haspopup="true" aria-expanded="false" aria-controls="svm"></button><div id="svm" hidden></div></div><button class="r" id="info" data-p="avoir" hidden></button><button id="btmaj" class="tt" data-p="version" hidden></button><div id="reg"><button id="btreg" class="tt" aria-haspopup="true" aria-expanded="false" aria-controls="regm" hidden></button><div id="regm" hidden></div></div><button id="wmin" class="win" data-w="reduire" aria-label="Réduire" title="Réduire" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9"/></svg></button><button id="wmax" class="win" data-w="agrandir" aria-label="Agrandir" title="Agrandir" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2h8v8H2z"/></svg></button><button id="wclose" class="win" data-w="fermer" aria-label="Fermer" title="Fermer" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
 <div id="jeu" hidden></div>
 <main id="attente"><h1 id="at">Ouverture de ta partie</h1><p id="ap"></p><button class="btn go" id="re" hidden>Réessayer</button></main>
 <nav id="nav" aria-label="Contenu de la partie"></nav>
@@ -9,6 +9,7 @@
 <section id="p_lieu" hidden>
  <div class="head" id="titre"></div>
  <div id="hship" class="v3" hidden><div id="hero3d"></div><div class="ht" id="hnom"></div></div>
+ <div id="coffres" role="tablist" hidden></div>
  <div class="tabs" role="tablist" id="tabs"></div>
  <div id="alerte"></div>
  <div class="work" id="inv"><section>
@@ -26,7 +27,7 @@
 </section>
 <section id="p_vaisseaux" hidden><div class="head"><h1>Vaisseaux</h1><p>Le vaisseau actuel est celui que tu pilotes en ouvrant la partie.</p></div><div class="list" id="l_ship"></div></section>
 <section id="p_outils" hidden><div class="head"><h1>Multi-outils</h1><p>L’outil actuel est celui que tu tiens en main en ouvrant la partie.</p></div><div class="list" id="l_tool"></div></section>
-<section id="p_cherche" hidden><div class="head"><h1>Où est mon objet ?</h1></div><div style="max-width:760px;margin-top:16px"><input type="search" id="qo" placeholder="Nom, ou nom et rang : bouclier S" aria-label="Chercher dans toute la partie" autocomplete="off"><p class="hint" id="nbr"></p><div id="reso"></div></div></section>
+<section id="p_cherche" hidden><div class="head"><h1>Rechercher</h1><p>Un objet, un vaisseau, un coffre ou une page de l’éditeur.</p></div><div style="max-width:760px;margin-top:16px"><input type="search" id="qo" placeholder="Nom, ou nom et rang : bouclier S" aria-label="Chercher dans toute la partie" autocomplete="off"><div id="respg" hidden></div><p class="hint" id="nbr"></p><div id="reso"></div></div></section>
 <section id="p_build" hidden><div class="head" id="hbuild"><h1 id="btitre"></h1><div class="seg" id="types" role="group" aria-label="Type de vaisseau"></div></div>
  <div class="build"><section><div class="stage v3" id="stage"></div><div class="recap"><div id="names"></div>
   <div class="line"><label for="dest">Destination</label><select id="dest"></select></div>
@@ -71,6 +72,6 @@
 <div id="foot" hidden><span id="cnt"></span><button class="btn" data-a="annuler">Annuler</button><button class="btn go" data-a="revoir">Enregistrer</button></div>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs id="verres"></defs></svg>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
-<div id="msg" role="status" hidden></div>
+<div id="msg" role="status" hidden></div><div id="atinfo" role="tooltip" hidden></div>
 <script src="three.min.js"></script><script src="partie.js"></script><script src="placement.js"></script><script src="corvette.js"></script><script src="vue3d.js"></script><script src="app.js"></script>
 </body></html>

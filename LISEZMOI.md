@@ -11,7 +11,7 @@ Pour la version Steam sur Windows. Double-clique sur `EditeurSauvegardeNMS.exe` 
 - Dans chaque équipement, « Optimiser » garde ce que tu as, passe les modules au meilleur rang et les place au mieux. « Overdrive » installe tout ce qui peut l'être et met les caractéristiques au maximum.
 - « Modifier l'apparence », sur la page d'un vaisseau ou d'un multi-outil, change ses pièces sans toucher au reste.
 - « Envoyer vers… », ou un glisser vers le menu, déplace un objet ou un module dans un autre inventaire qui l'accepte.
-- La langue se change en bas du menu.
+- La langue se change dans les paramètres, en haut à droite.
 - « Frégates » règle le nom, les statistiques et les traits de ta flotte, et peut y ajouter une frégate.
 
 Le moteur de lecture et d'écriture vient de [NMSE](https://github.com/vectorcmdr/NMSE), par vectorcmdr, sous licence AGPL v3 (dossier `moteur`, fichiers repris sans changement, sauf `Config/AppConfig.cs` et `Models/JsonParser.cs`). L'éditeur suit la même licence : voir `LICENSE`.

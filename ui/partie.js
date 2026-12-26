@@ -23,7 +23,7 @@ async function chargerLangue(code){
   Object.keys(CAT).forEach((id,i)=>{if(j.noms[i])CAT[id][0]=j.noms[i]});
   for(const g in DON.familles){const f=DON.familles[g];f.n=CAT[f.core[0]]?.[0]||f.n}
   for(const id in j.traits)if(DON.fregates.traits[id])DON.fregates.traits[id][0]=j.traits[id];
-  for(const id in j.perks)if(DON.perks[id])DON.perks[id].splice(0,2,...j.perks[id]);Object.assign(DON.climats,j.climats);
+  for(const id in j.perks)if(DON.perks[id])DON.perks[id].splice(0,2,...j.perks[id]);Object.assign(DON.climats,j.climats);if(j.descC)DON.descC=j.descC;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),fixe=s=>s.replace(/\S[\s\S]*\S/,x=>$t(x));
   while(w.nextNode()){const n=w.currentNode;if(/[a-zà-ÿ]{2}/i.test(n.data)&&n.parentNode.tagName!=='SCRIPT')n.data=fixe(n.data)}
   document.querySelectorAll('[aria-label],[title],[placeholder]').forEach(e=>['aria-label','title','placeholder'].forEach(a=>{if(e.hasAttribute(a))e.setAttribute(a,$t(e.getAttribute(a)))}));

@@ -20,8 +20,10 @@ function assemblerCorvette(C,pieces){
  const tient=(x,[nom,sortie,v])=>v===+x.pts.some(t=>t.n===nom&&autour(x,t).some(q=>sortie?q.en.includes(sortie):t.so.some(s=>q.en.includes(s))||t.en.some(s=>q.so.includes(s))));
  const vus=[];for(const x of L)for(const [mod,loc,ou,...cs] of x.o[1]){const f=([o,...l])=>o?l.some(c=>tient(x,c)):l.every(c=>tient(x,c));if(cs.length&&!(ou?cs.some(f):cs.every(f)))continue;vus.push([mod,loc?multiplier(x.m,loc):x.m,x.c,x.n])}
  return vus}
-/* Zones à peindre des deux images de corvette : haut, bas, teinte de la moitié gauche, puis de la droite. */
-const CV_ZONES={trim:[[.125,.25,0,0],[.25,.375,1,1],[.375,.486,1,0]],ext:[[0,.03,0,0],[.03,.059,1,1],[.176,.306,0,0],[.306,.434,1,0],[.434,.704,0,0],[.75,.814,1,1]]};
+/* Zones à peindre des deux images de corvette : haut, bas, teinte de la moitié gauche, puis de la droite. Tout le reste est de la
+   tôle nue, qui garde la couleur de l'image du jeu dans toutes les finitions. Pour les détails extérieurs (ext), dont les
+   contours sont en biais, le masque du jeu dit la teinte de chaque pixel : blanc la première, gris la seconde, noir aucune. */
+const CV_ZONES={trim:[[.125,.25,0,0],[.25,.375,1,1],[.375,.486,1,0]],ext:[[0,.03,0,0],[.03,.059,1,1],[.176,.704,0,1],[.75,.814,1,1]]};
 const multiplier=(a,b)=>[0,4,8].flatMap(i=>[0,1,2,3].map(j=>a[i]*b[j]+a[i+1]*b[4+j]+a[i+2]*b[8+j]+(j===3?a[i+3]:0)));
 const view3d=(()=>{
  const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,geo={},
@@ -30,30 +32,44 @@ const view3d=(()=>{
    sci:[0xffffff,.5,.2,'sci',1],metal:[0xc4c8cc,.45,.7,'metal'],pieces:[0xffffff,.5,.5,'pieces',1],detail1:[0xd9d3c4,.5,.2,'detail',1],detail2:[0xa84a2c,.5,.2,'detail',1],
    moteurb:[0xffffff,.5,.4,'moteurb'],moteurc:[0xffffff,.5,.4,'moteurc'],marques:[0xffffff,.7,0,'marques'],voile:[0x12a3ad,.4,.3,'voile']},
   DECOUPE=['pieces','detail1','detail2','marques'];
- let R,scene,cam,ship,mats,peint='',teintes,yaw=.75,pitch=.32,dist=1,host,key,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches,rad=6,tool=false,type;
+ let R,scene,cam,ship,mats,peint='',teintes,yaw=.75,pitch=.32,dist=1,host,key,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches,rad=6,tool=false,type,lumieres;
  const flat=(box,ids)=>{box.innerHTML='<div class="pcs">'+(Array.isArray(ids)&&typeof ids[0]==='string'?ids:[]).map(id=>icone(CAT[id][1])).join('')+'</div>'};
  function init(){R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
   scene=new THREE.Scene;cam=new THREE.PerspectiveCamera(28,1,.1,200);scene.add(new THREE.HemisphereLight(0xcfeaf2,0x24403f,.75));
-  const sun=new THREE.DirectionalLight(0xffe2bd,1.12);sun.position.set(5,7,6);scene.add(sun);const rim=new THREE.DirectionalLight(0x7fd8e0,.7);rim.position.set(-6,3,-6);scene.add(rim);mats={};ecoute()}
+  const sun=new THREE.DirectionalLight(0xffe2bd,1.12);sun.position.set(5,7,6);scene.add(sun);const rim=new THREE.DirectionalLight(0x7fd8e0,.7);rim.position.set(-6,3,-6);scene.add(rim);lumieres=[scene.children[0],sun,rim];mats={};ecoute()}
  const charge=new THREE.TextureLoader,image=(n,couleur)=>{const t=charge.load('tex-'+n+'.webp',()=>host&&paint());t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(couleur)t.encoding=THREE.sRGBEncoding;return t};
- /* Corvette : les zones à peindre de l'image du jeu prennent la teinte de la pièce. f = finition : 0 brillante, 1 brillante inversée, 2 usée, 3 métallique.
-    Le métal nu reflète un décor sombre : on l'assombrit, faute de reflets dans l'aperçu. */
+ /* Corvette : les zones à peindre de l'image du jeu prennent la teinte de la pièce. f = finition : 0 brillante, 1 brillante inversée, 2 patinée, 3 métallique. */
+ const GRAIN=.88;/* laisse aux teintes claires de quoi montrer leur grain et leurs joints */
  const peinte=(n,f,p)=>{const c=document.createElement('canvas');c.width=c.height=4;const t=new THREE.CanvasTexture(c);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.encoding=THREE.sRGBEncoding;
-  const i=new Image;i.onload=()=>{c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const T=DON.teintes[p]||DON.teintes[99];
+  const i=new Image,mq=n==='ext'&&new Image,pret=()=>{if(!i.naturalWidth||mq&&!mq.naturalWidth)return;c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const T=DON.teintes[p]||DON.teintes[99];
+   if(mq){const k=document.createElement('canvas');k.width=c.width;k.height=c.height;const y=k.getContext('2d');y.imageSmoothingEnabled=false;y.drawImage(mq,0,0,k.width,k.height);const Q=y.getImageData(0,0,k.width,k.height).data,D=x.getImageData(0,0,c.width,c.height),q=D.data,C=T.map(t=>[1,3,5].map(k=>parseInt(t.slice(k,k+2),16)));
+    // chaque bande garde son grain : la clarté de l'image, rapportée à la moyenne de sa bande et de sa teinte
+    for(const [y0,y1] of CV_ZONES.ext){const a=Math.round(y0*c.height)*c.width*4,b=Math.round(y1*c.height)*c.width*4,S=[0,0],N=[0,0],z=o=>Q[o]>192?0:Q[o]>64?1:-1;for(let o=a;o<b;o+=4){const g=z(o);if(g>=0){S[g]+=Math.max(q[o],q[o+1],q[o+2]);N[g]++}}
+     for(let o=a;o<b;o+=4){const g=z(o);if(g>=0){const e=GRAIN*Math.max(q[o],q[o+1],q[o+2])/(S[g]/N[g]);for(let k=0;k<3;k++)q[o+k]=C[g][k]*e}}}
+    x.putImageData(D,0,0)}
+   else
    for(const [y0,y1,g,d] of CV_ZONES[n])[[0,.5,g],[.5,1,d]].forEach(([a,b,z])=>{if(z===null)return;if(n==='trim'&&f===1)z=1-z;const [r,v,l]=[1,3,5].map(k=>parseInt(T[z].slice(k,k+2),16)),X=a*c.width|0,Y=Math.round(y0*c.height),W=b*c.width-X|0,H=Math.round(y1*c.height)-Y,D=x.getImageData(X,Y,W,H),q=D.data;
-    const sombre=n==='trim'&&(f===3&&z===0||f===2&&z===1)?.3:1;let s=0;for(let k=0;k<q.length;k+=4)s+=Math.max(q[k],q[k+1],q[k+2]);s/=q.length/4;for(let k=0;k<q.length;k+=4){const e=Math.max(q[k],q[k+1],q[k+2])/s*sombre;q[k]=r*e;q[k+1]=v*e;q[k+2]=l*e}x.putImageData(D,X,Y)});
-   t.dispose();t.needsUpdate=true;host&&paint()};i.src='tex-cv-'+n+(n==='trim'&&f!==2?0:f)+'.webp';return t};
+    let s=0;for(let k=0;k<q.length;k+=4)s+=Math.max(q[k],q[k+1],q[k+2]);s/=q.length/4;for(let k=0;k<q.length;k+=4){const e=GRAIN*Math.max(q[k],q[k+1],q[k+2])/s;q[k]=r*e;q[k+1]=v*e;q[k+2]=l*e}x.putImageData(D,X,Y)});
+   t.dispose();t.needsUpdate=true;host&&paint()};i.onload=pret;if(mq){mq.onload=pret;mq.src='tex-cv-ext-teinte.webp'}i.src='tex-cv-'+n+(n==='trim'&&f!==2?0:f)+'.webp';return t};
+ /* Ce qui brille : deux images du jeu par finition, l'une dit où la surface est lisse ou métallique, l'autre son relief. Toutes les teintes les partagent. */
+ const communes={},commune=n=>communes[n]??=image(n),reflet=(n,f)=>{const r=n==='trim'&&f>1?f:0,m=commune('cv-'+n+r+'-reflet');return{roughnessMap:m,metalnessMap:m,roughness:1,metalness:1,normalMap:commune('cv-'+n+(n==='trim'&&f===2?2:0)+'-relief')}};
+ /* Ce qui se reflète : un ciel d'espace, un soleil chaud et une lueur froide. Le décor est calculé une seule fois, en petit. */
+ let decor;function ciel(){if(decor)return decor;const s=new THREE.Scene,pan=(c,k,w,h,p)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(...p);m.lookAt(0,0,0);s.add(m)};
+  const g=new THREE.SphereGeometry(30,32,16),P=g.attributes.position,C=[];for(let i=0;i<P.count;i++){const y=P.getY(i)/30,c=new THREE.Color(0x0b2229).lerp(new THREE.Color(y>0?0x34606d:0x05090b),Math.min(1,Math.abs(y)*1.4)).convertSRGBToLinear();C.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));s.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  pan(0xffe2bd,7,9,9,[12,16,14]);pan(0x7fd8e0,3,16,5,[-18,8,-16]);pan(0xbfe6ee,1.2,40,3,[0,3,-26]);pan(0xbfe6ee,.8,3,40,[26,4,0]);
+  const G=new THREE.PMREMGenerator(R);decor=G.fromScene(s,.02).texture;G.dispose();return decor}
  /* Une matière est fabriquée à sa première utilisation, pour ne charger que les images utiles. */
  function matiere(k){if(mats[k])return mats[k];const d=type!=='Corvette'&&MESH[type]?.m?.[k];if(d)return mats[k]=matiereOutil(d);
-  if(k.includes(':')){const [n,f,p]=k.split(':');return mats[k]=new THREE.MeshStandardMaterial({map:peinte(n,+f,p),roughness:.6,metalness:.15,side:THREE.DoubleSide})}
+  if(k.includes(':')){const [n,f,p]=k.split(':');return mats[k]=new THREE.MeshStandardMaterial({color:0xe2e2e2,map:peinte(n,+f,p),...reflet(n,+f),envMap:ciel(),envMapIntensity:.5,side:THREE.DoubleSide})}
   if(k.startsWith('lampe'))return mats[k]=new THREE.MeshBasicMaterial({map:image(k,true),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const [h,r,m,img,relief]=LAY[k]||LAY.paint,o={color:(teintes?.[k]?new THREE.Color(...teintes[k]):new THREE.Color(h)).convertSRGBToLinear()};
   // Sur une corvette, c'est un dôme de verre rouge, ombré en jeu, et non une lampe
-  if(k==='atlas'&&type==='Corvette')return mats[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(0x9e1318).convertSRGBToLinear(),emissive:new THREE.Color(0x4a0508).convertSRGBToLinear(),roughness:.55,metalness:.1,side:THREE.DoubleSide});
+  if(k==='atlas'&&type==='Corvette')return mats[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(0x9e1318).convertSRGBToLinear(),emissive:new THREE.Color(0x4a0508).convertSRGBToLinear(),roughness:.35,metalness:.1,envMap:ciel(),envMapIntensity:.5,side:THREE.DoubleSide});
   if(k==='glow'||k==='lueur'||k==='atlas')return mats[k]=new THREE.MeshBasicMaterial(o);
   Object.assign(o,{roughness:r,metalness:m*.5,side:THREE.DoubleSide});if(img)o.map=image(img,true);if(relief)o.normalMap=image(img+'-relief');
   if(DECOUPE.includes(k))Object.assign(o,{alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  if(k==='voile')Object.assign(o,{transparent:true,depthWrite:false});
+  if(type==='Corvette'){o.envMap=ciel();o.envMapIntensity=.5}if(k==='voile')Object.assign(o,{transparent:true,depthWrite:false});
   return mats[k]=new THREE.MeshStandardMaterial(o)}
  /* Multi-outils : p = couleur unie, g = lumière, t = image, d = image découpée, a et l = image lumineuse. */
  function matiereOutil([s,x,y,z]){if(s==='p'||s==='g'){const color=new THREE.Color(x).convertSRGBToLinear();return s==='g'?new THREE.MeshBasicMaterial({color}):new THREE.MeshStandardMaterial({color,roughness:y,metalness:z*.5,side:THREE.DoubleSide})}
@@ -68,10 +84,12 @@ const view3d=(()=>{
   let last=0;const loop=t=>{requestAnimationFrame(loop);if(auto&&host&&host.offsetParent&&t-last>30){yaw+=Math.min(60,t-last)*.00025;last=t;paint()}};requestAnimationFrame(loop);new ResizeObserver(()=>host&&paint()).observe(document.body)}
  function paint(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;
   const wide=host.id==='hero3d'&&w>560;const Z=at?.zone?.();cam.setViewOffset(w,h,wide?-w*.17:Z?(Z[2]-Z[0])/2:0,Z?Z[1]/2:0,w,h);const D=rad*dist*(cam.aspect<1?3.7:type==='Corvette'&&!at?2.5:3.2);cam.near=D/60;cam.far=D*4;
-  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*D,Math.sin(pitch)*D,Math.cos(yaw)*Math.cos(pitch)*D);cam.lookAt(0,0,0);cam.updateProjectionMatrix();R.render(scene,cam)}
+  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*D,Math.sin(pitch)*D,Math.cos(yaw)*Math.cos(pitch)*D);cam.lookAt(0,0,0);cam.updateProjectionMatrix();
+  // une corvette reflète déjà son décor : les lampes baissent, sinon le pont est ébloui
+  (type==='Corvette'?[.42,.72,.12]:[.75,1.12,.7]).forEach((v,i)=>lumieres[i].intensity=v);R.render(scene,cam)}
  /* ---- L'atelier de corvettes : la même vue, où l'on désigne et pose des pièces ---- */
  let at=null;const glisser=(x,y)=>{const k=rad*dist*1.25/host.clientHeight,d=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(x*k).add(new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion).multiplyScalar(-y*k));ship.position.add(d)};
- const assembler=(P,mat)=>{const g=new THREE.Group;for(const [n,m,c,i] of assemblerCorvette(MESH.Corvette,P))for(const [lay,q,...k] of MESH.Corvette.m[n]){const o=new THREE.Mesh(part('Corvette',q),mat||matiere(CV_ZONES[lay]?lay+':'+(c>>>24&3)+':'+(c&255):lay));o.matrixAutoUpdate=false;o.matrix.set(...(k.length?multiplier(m,k):m),0,0,0,1);o.userData.i=i;g.add(o)}return g};
+ const assembler=(P,mat,des=0)=>{const g=new THREE.Group;for(const [n,m,c,i] of assemblerCorvette(MESH.Corvette,P))if(i>=des)for(const [lay,q,...k] of MESH.Corvette.m[n]){const o=new THREE.Mesh(part('Corvette',q),mat||matiere(CV_ZONES[lay]?lay+':'+(c>>>24&3)+':'+(c&255):lay));o.matrixAutoUpdate=false;o.matrix.set(...(k.length?multiplier(m,k):m),0,0,0,1);o.userData.i=i;g.add(o)}return g};
  const etendue=g=>{const b=new THREE.Box3;g.children.forEach(o=>{o.geometry.boundingBox||o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix))});return b};
  function atelier(box,suivi){
   if(!R)init();if(host!==box){host=box;box.innerHTML='';box.append(R.domElement)}
@@ -85,7 +103,8 @@ const view3d=(()=>{
    /* pieces = toute la corvette, choix et fautes = rangs à mettre en couleur */
    montrer(P,choix=[],fautes=[]){mettre('corps',assembler(P));const C=new Set(choix),F=new Set(fautes);
     for(const [n,S,m] of [['choix',C,M.choix],['faute',F,M.faute]]){const g=new THREE.Group;if(S.size)for(const o of G.corps.children)if(S.has(o.userData.i)){const q=new THREE.Mesh(o.geometry,m);q.matrixAutoUpdate=false;q.matrix.copy(o.matrix);g.add(q)}mettre(n,g)}},
-   fantome(P){mettre('pose',P&&assembler(P,M.pose))},
+   /* La pièce à poser se dessine avec ses voisines en tête : une arme bascule contre la paroi avant même d'être posée. */
+   fantome(P,reste=[]){mettre('pose',P&&assembler([...reste,...P],M.pose,reste.length))},
    points(l){if(!l?.length)return mettre('points',null);const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(l.flat()),3));mettre('points',new THREE.Points(g,new THREE.PointsMaterial({map:rond,alphaTest:.4,color:0x7ff5df,size:14,sizeAttenuation:false,transparent:true,opacity:.95})))},
    cadrer(){const b=etendue(G.corps);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3);ship.position.set(-c.x,-c.y,-c.z);rad=b.getSize(new THREE.Vector3).length()/2;dist=1;
     /* Toute la corvette à l'écran, centrée : on mesure ce que l'on voit, puis on corrige. */
