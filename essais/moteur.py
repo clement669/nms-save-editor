@@ -124,7 +124,6 @@ try:
     _,P,d0=ouvrir();NF=len(P['FleetFrigates']);G='0x1234567890ABCDEF'
     occ=lambda P,k:[i for i,x in enumerate(P[k]) if (x if k=='Multitools' else x['Resource'])['Seed'][0]]
     V,O=[i for i in occ(P,'ShipOwnership') if 'BIGGS' not in P['ShipOwnership'][i]['Resource']['Filename'].upper()],occ(P,'Multitools');v1,v2,o1,o2=V[-1],V[0],O[-1],O[0]
-    libreP=next(i for i,x in enumerate(P['SquadronPilots']) if not x['NPCResource']['Seed'][0])
     for nom,c in{'type de vaisseau':[{'quoi':'vaisseau','i':v2,'modele':'X'}],'numéro':[{'quoi':'vaisseau','i':v2,'graine':'0xZZ'}],'type de cargo':[{'quoi':'cargo','modele':'X'}],'supprimer le vaisseau actuel':[{'quoi':'vaisseauActuel','i':v1},{'quoi':'supprimerVaisseau','i':v1}],'supprimer un emplacement vide':[{'quoi':'supprimerVaisseau','i':11}],'supprimer deux fois':[{'quoi':'supprimerVaisseau','i':v1}]*2,'supprimer toutes les frégates':[{'quoi':'supprimerFregate','i':i} for i in range(NF)],'pilote incomplet':[{'quoi':'pilote','i':next(i for i,x in enumerate(P['SquadronPilots']) if not x['NPCResource'].get('Filename')),'race':'Traders'}],'pilote inconnu':[{'quoi':'pilote','i':9}]}.items():
         av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
     pil={'quoi':'pilote','i':1,'ouvrir':True,'race':'Warriors','type':'Royal','graineP':G,'graineV':G,'rang':'S','traits':123456789012345}
