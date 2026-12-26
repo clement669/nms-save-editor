@@ -1,5 +1,23 @@
 # Nouveautés
 
+## 0.17.0
+
+- The lists of multi-tools, ships and squadron pilots now show a small picture next to each name.
+- When the save says exactly what the ship or tool looks like, the picture shows it. Otherwise it shows an example of the same model, marked "Example".
+- Shuttles, exotics, living ships and sentinel interceptors only have an icon for now.
+- Icons everywhere they help: in the side menu, on the tabs, in search results and on the main buttons.
+- Units, nanites and quicksilver now show the game's own symbols, at the top of the window and on the "Currencies and standing" page. Peoples and guilds have their emblem there too.
+- Backups are now one click away: a round button with a shield, right next to the save selector. They are no longer in the settings menu.
+
+En français :
+
+- Les listes de multi-outils, de vaisseaux et de pilotes d'escadron montrent maintenant une petite image à côté de chaque nom.
+- Quand la sauvegarde dit exactement à quoi ressemble le vaisseau ou l'outil, l'image le montre. Sinon, elle montre un exemple du même modèle, marqué « Exemple ».
+- Les navettes, les exotiques, les vaisseaux vivants et les intercepteurs sentinelles n'ont qu'une icône pour l'instant.
+- Des icônes partout où elles aident : dans le menu, sur les onglets, dans les résultats de recherche et sur les boutons principaux.
+- Les unités, les nanites et le vif-argent portent maintenant les symboles du jeu, en haut de la fenêtre et sur la page « Monnaies et réputation ». Les peuples et les guildes y ont aussi leur emblème.
+- Les copies de sécurité sont à un clic : un bouton rond avec un bouclier, juste à côté du choix de la sauvegarde. Elles ne sont plus dans le menu des paramètres.
+
 ## 0.16.0
 
 - The "Appearance" page now shows your character in 3D. Every change is visible at once: species, helmet, armour, cape, patterns, colours, body and face shape.

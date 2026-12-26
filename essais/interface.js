@@ -46,7 +46,7 @@ await p.fill('#q','');await p.locator('#flt select').first().selectOption('4');o
 const N=await p.locator('#nav [data-l]').count();for(let i=0;i<N;i++){await p.locator('#nav [data-l]').nth(i).click();const m=await p.locator('#tabs button').count();for(let j=0;j<m;j++)await p.locator('#tabs button').nth(j).click();if((await p.innerText('#alerte')).includes('lecture seule'))console.log('figé',i)}
 ok('aucun changement fantôme',await p.locator('#foot').isHidden());
 // restauration
-await p.click('#btreg');await p.click('#regm [data-p=copies]');await p.waitForSelector('[data-cop]');await shot(9);await p.locator('[data-cop]').last().click();await p.click('[data-ok]');await p.waitForFunction(()=>!document.getElementById('dlg').open,null,{timeout:20000});ok('restauré à l’identique',empr()===av);
+await p.click('#btcop');await p.waitForSelector('[data-cop]');await shot(9);await p.locator('[data-cop]').last().click();await p.click('[data-ok]');await p.waitForFunction(()=>!document.getElementById('dlg').open,null,{timeout:20000});ok('restauré à l’identique',empr()===av);
 // partie modifiée par le jeu pendant l'édition
 await p.locator('#nav [data-groupe=vaisseaux]').click();await p.locator('#l_ship .shp').first().locator('[data-cl=C]').click();fs.appendFileSync(path.join(D,'save5.hg'),Buffer.alloc(0));const z=fs.readFileSync(path.join(C,fs.readdirSync(C).sort()[1],'save5.hg'));fs.writeFileSync(path.join(D,'save5.hg'),z);
 const t3=await enreg();ok('refus si modifiée ailleurs',/Rien n/.test(await p.innerText('dialog'))&&fs.readFileSync(path.join(D,'save5.hg')).equals(z));await shot(10);

@@ -25,7 +25,10 @@ function assemblerCorvette(C,pieces){
    contours sont en biais, le masque du jeu dit la teinte de chaque pixel : blanc la première, gris la seconde, noir aucune. */
 const CV_ZONES={trim:[[.125,.25,0,0],[.25,.375,1,1],[.375,.486,1,0]],ext:[[0,.03,0,0],[.03,.059,1,1],[.176,.704,0,1],[.75,.814,1,1]]};
 const multiplier=(a,b)=>[0,4,8].flatMap(i=>[0,1,2,3].map(j=>a[i]*b[j]+a[i+1]*b[4+j]+a[i+2]*b[8+j]+(j===3?a[i+3]:0)));
-const view3d=(()=>{
+/* Un fichier de modèles n'est chargé qu'une fois, même si deux vues le demandent. */
+const chargements={},chargerModeles=ty=>chargements[ty]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=(ty==='Perso'?'':DON.pieces[ty]||ty==='Corvette'?'ship-':'tool-')+ty.toLowerCase()+'.js';s.onload=()=>MESH[ty]?ok():no();s.onerror=no;document.head.append(s)});
+/* Une vue a son propre rendu : la grande, que l'on tourne à la souris, et celle qui dessine les petites images des listes. */
+const creerVue=()=>{
  const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,geo={},
   /* couleur, rugosité, métal, image, relief. Les zones à repeindre du jeu sont en gris dans l'image : la couleur vient d'ici. */
   LAY={paint:[0xd9d3c4,.5,.2],accent:[0xa84a2c,.5,.2],accent2:[0x3f4d57,.5,.2],dark:[0x4a4c4f,.6,.5],glass:[0x14323f,.15,.7],sail:[0xd99a1c,.4,.3],cuivre:[0xcc8a66,.35,.8],glow:[0xb884ff,1,0],interieur:[0x8d8f8c,.6,.2],lueur:[0xffdf9e,1,0],feuille:[0x4f8a3c,.8,0],verre:[0x9fd0d8,.1,.3],
@@ -35,14 +38,16 @@ const view3d=(()=>{
   DECOUPE=['pieces','detail1','detail2','marques'];
  let R,scene,cam,ship,mats,peint='',teintes,yaw=.75,pitch=.32,dist=1,host,key,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches,rad=6,tool=false,type,lumieres;
  const flat=(box,ids)=>{box.innerHTML='<div class="pcs">'+(Array.isArray(ids)&&typeof ids[0]==='string'?ids:[]).map(id=>icone(CAT[id][1])).join('')+'</div>'};
- function init(){R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
+ function init(fixe){R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
   scene=new THREE.Scene;cam=new THREE.PerspectiveCamera(28,1,.1,200);scene.add(new THREE.HemisphereLight(0xcfeaf2,0x24403f,.75));
-  const sun=new THREE.DirectionalLight(0xffe2bd,1.12);sun.position.set(5,7,6);scene.add(sun);const rim=new THREE.DirectionalLight(0x7fd8e0,.7);rim.position.set(-6,3,-6);scene.add(rim);lumieres=[scene.children[0],sun,rim];mats={};ecoute()}
- const charge=new THREE.TextureLoader,image=(n,couleur)=>{const t=charge.load('tex-'+n+'.webp',()=>host&&paint());t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(couleur)t.encoding=THREE.sRGBEncoding;return t};
+  const sun=new THREE.DirectionalLight(0xffe2bd,1.12);sun.position.set(5,7,6);scene.add(sun);const rim=new THREE.DirectionalLight(0x7fd8e0,.7);rim.position.set(-6,3,-6);scene.add(rim);lumieres=[scene.children[0],sun,rim];mats={};if(!fixe)ecoute()}
+ /* Images en route : une petite image attend qu'elles soient toutes là. Une image introuvable ne bloque rien. */
+ let enRoute=0,attentes=[];const lue=()=>{if(!--enRoute){attentes.forEach(f=>f());attentes=[]}},imagesLues=()=>enRoute?new Promise(f=>attentes.push(f)):null;
+ const charge=new THREE.TextureLoader,image=(n,couleur)=>{enRoute++;const t=charge.load('tex-'+n+'.webp',()=>{lue();host&&paint()},undefined,lue);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(couleur)t.encoding=THREE.sRGBEncoding;return t};
  /* Corvette : les zones à peindre de l'image du jeu prennent la teinte de la pièce. f = finition : 0 brillante, 1 brillante inversée, 2 patinée, 3 métallique. */
  const GRAIN=.88;/* laisse aux teintes claires de quoi montrer leur grain et leurs joints */
  const peinte=(n,f,p)=>{const c=document.createElement('canvas');c.width=c.height=4;const t=new THREE.CanvasTexture(c);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.encoding=THREE.sRGBEncoding;
-  const i=new Image,mq=n==='ext'&&new Image,pret=()=>{if(!i.naturalWidth||mq&&!mq.naturalWidth)return;c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const T=DON.teintes[p]||DON.teintes[99];
+  enRoute++;const i=new Image,mq=n==='ext'&&new Image,pret=()=>{if(!i.naturalWidth||mq&&!mq.naturalWidth)return;c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const T=DON.teintes[p]||DON.teintes[99];
    if(mq){const k=document.createElement('canvas');k.width=c.width;k.height=c.height;const y=k.getContext('2d');y.imageSmoothingEnabled=false;y.drawImage(mq,0,0,k.width,k.height);const Q=y.getImageData(0,0,k.width,k.height).data,D=x.getImageData(0,0,c.width,c.height),q=D.data,C=T.map(t=>[1,3,5].map(k=>parseInt(t.slice(k,k+2),16)));
     // chaque bande garde son grain : la clarté de l'image, rapportée à la moyenne de sa bande et de sa teinte
     for(const [y0,y1] of CV_ZONES.ext){const a=Math.round(y0*c.height)*c.width*4,b=Math.round(y1*c.height)*c.width*4,S=[0,0],N=[0,0],z=o=>Q[o]>192?0:Q[o]>64?1:-1;for(let o=a;o<b;o+=4){const g=z(o);if(g>=0){S[g]+=Math.max(q[o],q[o+1],q[o+2]);N[g]++}}
@@ -51,7 +56,7 @@ const view3d=(()=>{
    else
    for(const [y0,y1,g,d] of CV_ZONES[n])[[0,.5,g],[.5,1,d]].forEach(([a,b,z])=>{if(z===null)return;if(n==='trim'&&f===1)z=1-z;const [r,v,l]=[1,3,5].map(k=>parseInt(T[z].slice(k,k+2),16)),X=a*c.width|0,Y=Math.round(y0*c.height),W=b*c.width-X|0,H=Math.round(y1*c.height)-Y,D=x.getImageData(X,Y,W,H),q=D.data;
     let s=0;for(let k=0;k<q.length;k+=4)s+=Math.max(q[k],q[k+1],q[k+2]);s/=q.length/4;for(let k=0;k<q.length;k+=4){const e=GRAIN*Math.max(q[k],q[k+1],q[k+2])/s;q[k]=r*e;q[k+1]=v*e;q[k+2]=l*e}x.putImageData(D,X,Y)});
-   t.dispose();t.needsUpdate=true;host&&paint()};i.onload=pret;if(mq){mq.onload=pret;mq.src='tex-cv-ext-teinte.webp'}i.src='tex-cv-'+n+(n==='trim'&&f!==2?0:f)+'.webp';return t};
+   t.dispose();t.needsUpdate=true;lue();host&&paint()};i.onload=pret;i.onerror=lue;if(mq){mq.onload=pret;mq.onerror=lue;mq.src='tex-cv-ext-teinte.webp'}i.src='tex-cv-'+n+(n==='trim'&&f!==2?0:f)+'.webp';return t};
  /* Ce qui brille : deux images du jeu par finition, l'une dit où la surface est lisse ou métallique, l'autre son relief. Toutes les teintes les partagent. */
  const communes={},commune=n=>communes[n]??=image(n),reflet=(n,f)=>{const r=n==='trim'&&f>1?f:0,m=commune('cv-'+n+r+'-reflet');return{roughnessMap:m,metalnessMap:m,roughness:1,metalness:1,normalMap:commune('cv-'+n+(n==='trim'&&f===2?2:0)+'-relief')}};
  /* Ce qui se reflète : un ciel d'espace, un soleil chaud et une lueur froide. Le décor est calculé une seule fois, en petit. */
@@ -138,7 +143,7 @@ const view3d=(()=>{
    sous(x,y){scene.updateMatrixWorld();rayon.setFromCamera({x:x/host.clientWidth*2-1,y:1-y/host.clientHeight*2},cam);const l=rayon.intersectObjects(G.corps.children.filter(o=>o.visible),false).filter(h=>etage===null||h.point.y<niveau()+HAUT&&h.point.y>niveau()+BAS);return(l.find(h=>!h.object.userData.voile)||l[0])?.object.userData.i??-1},
    ecran,peindre:()=>host===box&&paint(),pret:()=>host===box&&at===suivi,tourner(y,p){yaw=y;pitch=p}};
   return A}
- const wait={},load=ty=>wait[ty]||(wait[ty]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=(ty==='Perso'?'':DON.pieces[ty]||ty==='Corvette'?'ship-':'tool-')+ty.toLowerCase()+'.js';s.onload=()=>MESH[ty]?ok():no();s.onerror=no;document.head.append(s)}));
+ const load=chargerModeles;
  function part(ty,n){const k=ty+n;return geo[k]||(geo[k]=(()=>{const [v,i,o,u]=MESH[ty].g[n],g=new THREE.BufferGeometry,q=new Int16Array(bin(v)),f=new Float32Array(q.length);for(let n=0;n<q.length;n++)f[n]=q[n]*MESH[ty].s;
    g.setAttribute('position',new THREE.BufferAttribute(f,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(i)),1));
    const e=new Int8Array(bin(o)),N=new Float32Array(q.length);for(let a=0,b=0;a<e.length;a+=2,b+=3){let x=e[a]/127,y=e[a+1]/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=x;x=(1-Math.abs(y))*(x<0?-1:1);y=(1-Math.abs(t))*(y<0?-1:1)}const l=Math.hypot(x,y,z);N[b]=x/l;N[b+1]=y/l;N[b+2]=z/l}
@@ -166,15 +171,30 @@ const view3d=(()=>{
   if(cadre!==cadreP){cadreP=cadre;dist=1;if(de==='tete'&&!tete.isEmpty()){tete.getCenter(centreP);rad=Math.max(.34,Math.min(.5,(tete.max.y-tete.min.y)*.68))}else{centreP.set(0,(b.min.y+b.max.y)/2,0);rad=(b.max.y-b.min.y)*.5}}
   ship.position.set(0,-centreP.y,centreP.z);scene.add(ship);paint()}
  const centreP=new THREE.Vector3;
- return Object.assign((box,ty,ids,couleurs)=>{at=null;const pt=JSON.stringify(couleurs||''),nk=ty+JSON.stringify(ids)+pt;ask.set(box,nk);
-  if(typeof THREE==='undefined')return flat(box,ids);
-  if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>{})}
-  try{if(!R)init()}catch{return flat(box,ids)}
-  if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);dist=1}
-  if(nk!==key){key=nk;if(pt!==peint||(type==='Corvette')!==(ty==='Corvette')){peint=pt;teintes=couleurs;mats={}}const V=ty==='Corvette',T=!V&&!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}retirer();ship=new THREE.Group;
+ function monter(ty,ids,couleurs){const pt=JSON.stringify(couleurs||'');
+  if(pt!==peint||(type==='Corvette')!==(ty==='Corvette')){peint=pt;teintes=couleurs;mats={}}const V=ty==='Corvette',T=!V&&!DON.pieces[ty];type=ty;if(tool!==T){tool=T;yaw=T?1.05:.75;pitch=T?.18:.32}retirer();ship=new THREE.Group;
    if(V)for(const [n,m,c] of assemblerCorvette(MESH[ty],ids))for(const [lay,g,...k] of MESH[ty].m[n]){const o=new THREE.Mesh(part(ty,g),matiere(CV_ZONES[lay]?lay+':'+(c>>>24&3)+':'+(c&255):lay));o.matrixAutoUpdate=false;o.matrix.set(...(k.length?multiplier(m,k):m),0,0,0,1);ship.add(o)}
    else{const D=MESH[ty].d,A=T&&piecesOutil(ty,ids),on=new Set(T?[]:ids.flatMap((i,n)=>ty==='Scientific'&&n?D[i+(n===1?'@L':'@R')]:D[i]||[]));
    for(const [need,l] of MESH[ty].c)if(T?A.has(need):need.every(x=>on.has(x)))for(const [lay,n,...m] of l){const o=new THREE.Mesh(part(ty,n),matiere(lay));if(m.length){o.matrixAutoUpdate=false;o.matrix.set(...m,0,0,0,1)}ship.add(o)}}
    ship.updateMatrixWorld(true);const b=new THREE.Box3;ship.children.forEach(o=>{o.geometry.boundingBox||o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix.elements&&o.matrixAutoUpdate?o.matrixWorld:o.matrix))});
    const c=b.getCenter(new THREE.Vector3);ship.position.set(-c.x,-c.y,-c.z);rad=b.getSize(new THREE.Vector3).length()/2;scene.add(ship)}
-  paint()},{atelier,personnage,tourner:(y,p)=>{yaw=y;pitch=p;host&&paint()},charger:()=>MESH.Corvette?Promise.resolve():load('Corvette')})})();
+ /* Petite image fixe d'un objet, sur fond transparent, cadrée au plus juste. Rend l'adresse de l'image. */
+ async function vignette(ty,ids,couleurs,l,h){
+  if(!MESH[ty])await load(ty);if(!R)init(true);
+  monter(ty,ids,couleurs);await imagesLues();
+  R.setPixelRatio(1);R.setSize(l,h,false);cam.aspect=l/h;cam.clearViewOffset();[.75,1.12,.7].forEach((v,i)=>lumieres[i].intensity=type==='Corvette'?[.42,.72,.12][i]:v);
+  const D=rad*4,v=new THREE.Vector3,y=tool?1.35:.75,p=tool?.12:.32;cam.near=D/60;cam.far=D*4;cam.position.set(Math.sin(y)*Math.cos(p)*D,Math.sin(p)*D,Math.cos(y)*Math.cos(p)*D);cam.lookAt(0,0,0);if(ty.startsWith('staff'))cam.rotateZ(-.45);/* un bâton, tout en longueur, se voit mieux en diagonale */cam.updateProjectionMatrix();ship.updateMatrixWorld(true);cam.updateMatrixWorld(true);
+  const e=[9,9,-9,-9];for(const o of ship.children){const q=o.geometry.boundingBox;for(let k=0;k<8;k++){v.set((k&1?q.max:q.min).x,(k&2?q.max:q.min).y,(k&4?q.max:q.min).z).applyMatrix4(o.matrixWorld).project(cam);e[0]=Math.min(e[0],v.x);e[1]=Math.min(e[1],v.y);e[2]=Math.max(e[2],v.x);e[3]=Math.max(e[3],v.y)}}
+  // on agrandit la partie de l'écran que l'objet occupe
+  const k=Math.max(e[2]-e[0],e[3]-e[1])/2*1.06,L=l/k,H=h/k;cam.setViewOffset(L,H,((e[0]+e[2])/4+.5)*L-l/2,(.5-(e[1]+e[3])/4)*H-h/2,l,h);
+  R.render(scene,cam);return R.domElement.toDataURL('image/webp',.9)}
+ /* Rend la mémoire de la carte graphique. */
+ const fermer=()=>{if(R){R.dispose();R.forceContextLoss()}};
+ return Object.assign((box,ty,ids,couleurs)=>{at=null;const pt=JSON.stringify(couleurs||''),nk=ty+JSON.stringify(ids)+pt;ask.set(box,nk);
+  if(typeof THREE==='undefined')return flat(box,ids);
+  if(!MESH[ty]){flat(box,ids);if(host===box)host=null;return load(ty).then(()=>ask.get(box)===nk&&view3d(box,ty,ids,couleurs),()=>{})}
+  try{if(!R)init()}catch{return flat(box,ids)}
+  if(host!==box){host=box;box.innerHTML='';box.append(R.domElement);dist=1}
+  if(nk!==key){key=nk;monter(ty,ids,couleurs)}
+  paint()},{atelier,personnage,vignette,fermer,tourner:(y,p)=>{yaw=y;pitch=p;host&&paint()},charger:()=>MESH.Corvette?Promise.resolve():load('Corvette')})};
+const view3d=creerVue();

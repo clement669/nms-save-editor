@@ -33,7 +33,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Suggests names** for your ships, multi-tools, frigates and freighter, using the game's own words.
 - **Opens and supercharges slots**, one at a time or all together.
 - **Opens your latest save by itself**, and lets you switch to another.
-- **Lets you go back.** Every save is backed up first, and you can restore it from the backups page.
+- **Lets you go back.** Every save is backed up first, and you can restore it from the backups page: the round shield button at the top, next to the save selector.
 - **Offers its own updates**, and installs them only when you say yes.
 
 ![A ship's technologies after Overdrive](docs/equipment.png)
@@ -86,4 +86,4 @@ This editor runs on the open source engine of **[NMSE (No Man's Save Editor)](ht
 
 ---
 
-Unofficial project, not affiliated with Hello Games. No Man's Sky, its icons and its models belong to Hello Games. Fonts: Red Hat Display and Red Hat Text, under the SIL Open Font License. 3D: three.js, under the MIT licence.
+Unofficial project, not affiliated with Hello Games. No Man's Sky, its icons and its models belong to Hello Games. Fonts: Red Hat Display and Red Hat Text, under the SIL Open Font License. 3D: three.js, under the MIT licence. Icons: Tabler Icons, under the MIT licence.
