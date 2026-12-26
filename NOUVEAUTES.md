@@ -1,6 +1,6 @@
 # Nouveautés
 
-## 0.19.0
+## 1.0.0
 
 - The editor now has a name, Starwright, and a new logo. Nothing else to do: your backups, settings and updates stay where they were.
 - Pin your own shortcuts to the home page: any page, ship, multi-tool, vehicle or storage container. Use the pin next to a page's title, or "Pin a shortcut" on the home page.
