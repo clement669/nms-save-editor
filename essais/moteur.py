@@ -113,11 +113,19 @@ try:
     glob=lambda P:{x['Id'][1:]:x['Value'].get('IntValue',0) for g in P['Stats'] if g['GroupId']=='^GLOBAL_STATS' for x in g['Stats']}
     a,b=glob(P),glob(Q);ok('réputation, dont une jamais écrite',b=={**a,**rep})
     L=sorted({'/'.join(x.split('/')[3:4]) for x in diff(d0,d1)});ok('monnaies et réputation : rien d’autre n’a bougé '+str(L),set(L)<={'Units','Nanites','Specials','Stats'})
+    # Réputation locale : un seul système change
+    _,P,d0=ouvrir();ys=next(i for i,g in enumerate(P['Stats']) if g['GroupId']=='^SYSTEM_STATS');yg=next(i for i,g in enumerate(P['Stats']) if g['GroupId']=='^GLOBAL_STATS');loc={'TRA_STANDING':30,'EGUILD_STAND':15,'SP_POI_MISSIONS':5}
+    for nom,c in{'groupe général pris pour un système':[{'quoi':'reputationSysteme','i':yg,'valeurs':loc}],'système inexistant':[{'quoi':'reputationSysteme','i':9999,'valeurs':loc}],'faction absente des systèmes':[{'quoi':'reputationSysteme','i':ys,'valeurs':{'PIRATE_STAND':5}}]}.items():
+        av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
+    s,r=ecrire([{'quoi':'reputationSysteme','i':ys,'valeurs':loc}]);_,Q,d1=ouvrir();lu=lambda P:{x['Id'][1:]:x['Value'].get('IntValue',0) for x in P['Stats'][ys]['Stats']}
+    ok('réputation locale',s==200 and lu(Q)=={**lu(P),**loc} and Q['Stats'][ys]['Address']==P['Stats'][ys]['Address'] and [g for i,g in enumerate(Q['Stats']) if i!=ys]==[g for i,g in enumerate(P['Stats']) if i!=ys])
+    L=sorted({'/'.join(x.split('/')[3:4]) for x in diff(d0,d1)});ok('réputation locale : rien d’autre n’a bougé '+str(L),L==['Stats'])
     # Flotte : types, numéros, suppressions, cargo, escadron, réparations
     _,P,d0=ouvrir();NF=len(P['FleetFrigates']);G='0x1234567890ABCDEF'
     occ=lambda P,k:[i for i,x in enumerate(P[k]) if (x if k=='Multitools' else x['Resource'])['Seed'][0]]
     V,O=occ(P,'ShipOwnership'),occ(P,'Multitools');v1,v2,o1,o2=V[-1],V[0],O[-1],O[0]
-    for nom,c in{'type de vaisseau':[{'quoi':'vaisseau','i':v2,'modele':'X'}],'numéro':[{'quoi':'vaisseau','i':v2,'graine':'0xZZ'}],'type de cargo':[{'quoi':'cargo','modele':'X'}],'supprimer le vaisseau actuel':[{'quoi':'vaisseauActuel','i':v1},{'quoi':'supprimerVaisseau','i':v1}],'supprimer un emplacement vide':[{'quoi':'supprimerVaisseau','i':11}],'supprimer deux fois':[{'quoi':'supprimerVaisseau','i':v1}]*2,'supprimer toutes les frégates':[{'quoi':'supprimerFregate','i':i} for i in range(NF)],'pilote incomplet':[{'quoi':'pilote','i':0,'race':'Traders'}],'pilote inconnu':[{'quoi':'pilote','i':9}]}.items():
+    libreP=next(i for i,x in enumerate(P['SquadronPilots']) if not x['NPCResource']['Seed'][0])
+    for nom,c in{'type de vaisseau':[{'quoi':'vaisseau','i':v2,'modele':'X'}],'numéro':[{'quoi':'vaisseau','i':v2,'graine':'0xZZ'}],'type de cargo':[{'quoi':'cargo','modele':'X'}],'supprimer le vaisseau actuel':[{'quoi':'vaisseauActuel','i':v1},{'quoi':'supprimerVaisseau','i':v1}],'supprimer un emplacement vide':[{'quoi':'supprimerVaisseau','i':11}],'supprimer deux fois':[{'quoi':'supprimerVaisseau','i':v1}]*2,'supprimer toutes les frégates':[{'quoi':'supprimerFregate','i':i} for i in range(NF)],'pilote incomplet':[{'quoi':'pilote','i':libreP,'race':'Traders'}],'pilote inconnu':[{'quoi':'pilote','i':9}]}.items():
         av=open(F,'rb').read();s,r=ecrire(c);ok('refus '+nom+' : '+r['erreur'][:60],s==409 and open(F,'rb').read()==av)
     pil={'quoi':'pilote','i':1,'ouvrir':True,'race':'Warriors','type':'Royal','graineP':G,'graineV':G,'rang':'S','traits':123456789012345}
     s,r=ecrire([{'quoi':'vaisseauActuel','i':v2},{'quoi':'outilActuel','i':o2},{'quoi':'vaisseau','i':v2,'modele':'Shuttle','graine':G},{'quoi':'supprimerVaisseau','i':v1},{'quoi':'supprimerOutil','i':o1},{'quoi':'cargo','nom':'Essai','modele':'Pirate','graine':G,'race':'Traders'},

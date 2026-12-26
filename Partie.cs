@@ -66,6 +66,7 @@ public static class Partie
                 case "nouvelOutil": NouvelOutil(P, c); break;
                 case "monnaies": Monnaies(P, c); break;
                 case "reputation": Reputation(P, c); break;
+                case "reputationSysteme": ReputationSysteme(P, c); break;
                 case "connaissances": Connaissances(P, c); break;
                 case "etapes": Etapes(P, c); break;
                 case "recompenses": Recompenses(P, c); break;
@@ -276,12 +277,24 @@ public static class Partie
     static readonly HashSet<string> Factions = ["TRA_STANDING", "WAR_STANDING", "EXP_STANDING", "BUI_STANDING", "TGUILD_STAND", "WGUILD_STAND", "EGUILD_STAND", "PIRATE_STAND"];
     static void Reputation(JsonObject P, JsonElement c)
     {
-        // Le jeu tient aussi une réputation par système visité : seule la réputation générale est modifiée.
         JsonArray? stats = null; var groupes = P.GetArray("Stats");
         for (int g = 0; g < (groupes?.Length ?? 0); g++) if (groupes!.GetObject(g).GetString("GroupId") == "^GLOBAL_STATS") stats = groupes.GetObject(g).GetArray("Stats");
+        EcrireReputation(stats, Factions, c);
+    }
+    // NMSE: each visited system has its own ^SYSTEM_STATS group, keyed by the system address. Station directorship reads that one.
+    // SP_POI_MISSIONS counts the salvage and delivery contracts done in that system.
+    static readonly HashSet<string> Locales = ["TRA_STANDING", "WAR_STANDING", "EXP_STANDING", "TGUILD_STAND", "WGUILD_STAND", "EGUILD_STAND", "SP_POI_MISSIONS"];
+    static void ReputationSysteme(JsonObject P, JsonElement c)
+    {
+        var g = P.GetArray("Stats")!.GetObject(Indice(P.GetArray("Stats"), c));
+        if (g.GetString("GroupId") != "^SYSTEM_STATS") throw new Refus("Système inconnu.");
+        EcrireReputation(g.GetArray("Stats"), Locales, c);
+    }
+    static void EcrireReputation(JsonArray? stats, HashSet<string> connues, JsonElement c)
+    {
         foreach (var x in c.GetProperty("valeurs").EnumerateObject())
         {
-            if (!Factions.Contains(x.Name)) throw new Refus("Faction inconnue.");
+            if (!connues.Contains(x.Name)) throw new Refus("Faction inconnue.");
             if (!x.Value.TryGetInt32(out int v) || v < ReputationMin || v > ReputationMax) throw new Refus($"Une réputation doit être comprise entre {ReputationMin} et {ReputationMax}.");
             JsonObject? valeur = null;
             for (int i = 0; i < (stats?.Length ?? 0); i++) if (stats!.GetObject(i).GetString("Id") == "^" + x.Name) valeur = stats.GetObject(i).GetObject("Value");

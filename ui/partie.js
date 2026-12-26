@@ -97,7 +97,7 @@ function lire(d){
   (P.VehicleOwnership||[]).forEach((v,i)=>{const o='VehicleOwnership.'+i+'.';if(VE[i])lieu($t`Véhicules`,'veh',i,v.Name||'',$t(VE[i]),v.Name?VE[i]:'Exonef','',{},[inventaire(v.Inventory_TechOnly,o+'Inventory_TechOnly',$t`Technologies`,VC[i]||['Exocraft','AllVehicles']),inventaire(v.Inventory,o+'Inventory',$t`Soute`)])});
   const parties=new Set((P.FleetExpeditions||[]).flatMap(e=>e.AllFrigateIndices||[]));
   const E=(P.SquadronPilots||[]).map((p,i)=>({i,ouvert:!!P.SquadronUnlockedPilotSlots?.[i],la:!!(p.NPCResource?.Seed?.[0]&&p.ShipResource?.Seed?.[0]),race:raceDe(p.NPCResource?.Filename),type:genre(VAISSEAUX,p.ShipResource?.Filename||''),graineP:p.NPCResource?.Seed?.[1]||'',graineV:p.ShipResource?.Seed?.[1]||'',c:RANGS[p.PilotRank]||'C'}));
-  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),stats:lireStats(P),recu:lireRecompenses(P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},J:{},G:{},A:lireApparence(P),B:sansChapeau(P.BannerTitleId||''),E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i]),libresV:P.ShipOwnership.flatMap((s,i)=>s.Resource?.Seed?.[0]||!s.Inventory?[]:[i])}};
+  return{sait:lireSavoirs(P),ici:lireAdresse(P.UniverseAddress),combat:combatPret(d,P),stats:lireStats(P),recu:lireRecompenses(P),nom:d.CommonStateData?.SaveName||'',heures:(d.CommonStateData?.TotalPlayTime||0)/3600,etat:{M:{unites:P.Units>>>0,nanites:P.Nanites>>>0,mercure:P.Specials>>>0},R:lireReputation(P),Y:lireSystemes(P),K:{t:{},p:{},r:{},m:{},g:P.KnownPortalRunes&65535},C:lireCompagnons(P),O:lireColonies(d,P),Z:lireBases(P),T:lireTeleporteurs(P),V:{vers:null,combat:false},J:{},G:{},A:lireApparence(P),B:sansChapeau(P.BannerTitleId||''),E,L,F:(P.FleetFrigates||[]).map((f,i)=>({i,nom:f.CustomName||'',type:f.FrigateClass?.FrigateClass||'',race:f.Race?.AlienRace||'',c:f.InventoryClass?.InventoryClass||'C',st:[...f.Stats],tr:f.TraitIDs.map(t=>String(t).replace('^','')),abime:f.DamageTaken>0,exp:f.TotalNumberOfExpeditions||0,ok:f.Stats.length===11&&f.TraitIDs.length===5,part:parties.has(i)})),cur:P.PrimaryShip,tcur:P.ActiveMultioolIndex,libres:P.Multitools.flatMap((t,i)=>t.Seed?.[0]||!t.Store?[]:[i]),libresV:P.ShipOwnership.flatMap((s,i)=>s.Resource?.Seed?.[0]||!s.Inventory?[]:[i])}};
 }
 
 /* Monnaies et réputation. La réputation générale est rangée avec les statistiques du joueur ; une valeur absente vaut 0. */
@@ -107,6 +107,20 @@ const FACTIONS={TRA_STANDING:'Gek',WAR_STANDING:'Vy’keen',EXP_STANDING:'Korvax
 const paliers=id=>id==='PIRATE_STAND'?PALIERS_P:PALIERS;
 const lireReputation=P=>{const l=(P.Stats||[]).find(g=>g.GroupId==='^GLOBAL_STATS')?.Stats||[];
   return Object.fromEntries(Object.keys(FACTIONS).flatMap(k=>{const s=l.find(x=>x.Id==='^'+k);return s?.Value?[[k,s.Value.IntValue||0]]:[]}))};
+
+/* Le jeu tient aussi une réputation par système visité, sous l'adresse de ce système. C'est elle qui compte pour diriger une station.
+   s = ce que les stations demandent d'ordinaire. Le peuple local et la guilde présente ne sont pas dans la partie. */
+const LOCALES={TRA_STANDING:30,WAR_STANDING:30,EXP_STANDING:30,TGUILD_STAND:15,WGUILD_STAND:15,EGUILD_STAND:15,SP_POI_MISSIONS:5};
+const paliersL=k=>k==='SP_POI_MISSIONS'?[0,20]:[-5,100],nomL=k=>k==='SP_POI_MISSIONS'?$t`Contrats de récupération`:$t(FACTIONS[k]);
+function lireSystemes(P){
+  const ici=lireAdresse(P.UniverseAddress),stations=lireTeleporteurs(P).filter(t=>/^Spacestation/.test(t.type)),bases=lireBases(P);
+  return(P.Stats||[]).flatMap((g,i)=>{
+    if(g.GroupId!=='^SYSTEM_STATS')return[];const ad=lireNombre(g.Address);if(ad.p)return[];
+    const v=Object.fromEntries(Object.keys(LOCALES).flatMap(k=>{const s=g.Stats.find(x=>x.Id==='^'+k);return s?.Value?[[k,s.Value.IntValue||0]]:[]}));
+    return Object.keys(v).length?[{i,ad,ici:memeSysteme(ad,ici),nom:stations.find(t=>memeSysteme(t.ad,ad))?.nom||bases.find(b=>memeSysteme(b.ad,ad))?.nom||'',v}]:[];
+  }).sort((a,b)=>b.ici-a.ici||!a.nom-!b.nom||a.nom.localeCompare(b.nom));
+}
+const nomY=y=>y.nom||enGlyphes(y.ad);
 
 /* Compagnons et œufs. Un emplacement vide a une créature sans numéro. */
 const LISTES_C={Pets:'Compagnon',Eggs:'Œuf'},TRAITS_C=['Serviabilité','Agressivité','Indépendance'],HUMEURS_C=['Faim','Solitude'];
@@ -285,6 +299,7 @@ function changements(A,B,inf){
     if(t.length){ordres.push({quoi:'fregate',i:f.i,...c});texte.push([nomF(f),t])}});
   {const c={},t=[];for(const k in MONNAIES)if(A.M[k]!==B.M[k]){c[k]=B.M[k];t.push(`${obj(MONNAIES[k])[0]} : ${nb(A.M[k])} → ${nb(B.M[k])}`)}if(t.length){ordres.push({quoi:'monnaies',...c});texte.push([$t`Monnaies`,t])}}
   {const c={},t=[];for(const k in B.R)if(A.R[k]!==B.R[k]){c[k]=B.R[k];t.push(`${$t(FACTIONS[k])} : ${nb(A.R[k])} → ${nb(B.R[k])}`)}if(t.length){ordres.push({quoi:'reputation',valeurs:c});texte.push([$t`Réputation`,t])}}
+  B.Y.forEach((y,n)=>{const o=A.Y[n],c={},t=[];for(const k in y.v)if(y.v[k]!==o.v[k]){c[k]=y.v[k];t.push(`${nomL(k)} : ${nb(o.v[k])} → ${nb(y.v[k])}`)}if(t.length){ordres.push({quoi:'reputationSysteme',i:y.i,valeurs:c});texte.push([$t`Réputation locale : ${nomY(y)}`,t])}});
   {const c={},t=[];for(const k in SAVOIRS){const l=Object.entries(B.K[k]);if(!l.length)continue;c[k]={};
       for(const [n,oui] of [['plus',true],['moins',false]]){const ids=l.filter(x=>x[1]===oui).map(x=>x[0]);if(!ids.length)continue;c[k][n]=ids;const q=ids.length>4?'':` (${ids.map(id=>nomSavoir(k,id)).join(', ')})`;t.push(`${$t(SAVOIRS[k])} : ${oui?$t`${nb(ids.length)} à apprendre`:$t`${nb(ids.length)} à oublier`}${q}`)}}
     if(A.K.g!==B.K.g){c.glyphes=B.K.g;const n=x=>x.toString(2).replaceAll('0','').length;t.push(`${$t`Glyphes`} : ${n(A.K.g)} → ${n(B.K.g)}`)}

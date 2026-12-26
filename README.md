@@ -20,7 +20,7 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Builds corvettes in 3D.** Place, move, rotate, paint and remove parts, without buying anything or filling up your inventory. Start from your own corvette or a brand-new one: the editor shows where each part attaches, and its modules install themselves. Bars show live what each part adds, and the view can go full screen. You can furnish the inside too: windows, stairs, furniture and cargo racks, in a view without the ceiling, one floor at a time.
 - **Changes names, classes and stats** of your ships, multi-tools and freighter.
 - **Runs your whole fleet.** Frigates (type, stats, traits, repairs, new ones, unique ones), squadron pilots, freighter model and captain. Delete the ships and multi-tools you no longer want.
-- **Sets your currencies and your standing**: units, nanites, quicksilver, and every alien race, guild and the outlaws.
+- **Sets your currencies and your standing**: units, nanites, quicksilver, and every alien race, guild and the outlaws. The local standing of each system you've visited can be set too: it's what a station asks for before accepting you as its director.
 - **Teaches you what you're missing.** Technologies, blueprints, refining and cooking recipes, alien words and portal glyphs, one at a time or all together.
 - **Takes you places.** Jump straight to any system with its portal address, rename your bases, tidy up your teleporter list, or trigger a space battle.
 - **Looks after your companions and settlements**: name, mood, personality and size of your creatures, eggs made ready to hatch, stats and features of your settlements.

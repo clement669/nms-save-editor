@@ -429,7 +429,18 @@ function dAvoir(){
   $('av_c').innerHTML=`<div class="sbox"><div class="sh"><h2>${$t`Monnaies`}</h2></div>${Object.entries(MONNAIES).map(([k,id])=>`<div class="mon"><label for="m_${k}">${esc(obj(id)[0])}</label><input type="number" id="m_${k}" data-mo="${k}" min="0" max="${MONNAIE_MAX}" step="1" value="${S.M[k]}"><button class="btn" data-a="mplein" data-n="${k}" aria-label="${$t`Mettre au max`} : ${esc(obj(id)[0])}" ${S.M[k]>=MONNAIE_MAX?'disabled':''}>${$t`Mettre au max`}</button></div>`).join('')}<p class="hint">${$t`Le jeu ne peut pas compter au-delà de ${nb(MONNAIE_MAX)}.`}</p></div>
     <div class="sbox"><div class="sh"><h2>${$t`Réputation`}</h2>${ids.length?`<button class="btn go" data-a="rmax" ${plein?'disabled':''}>${$t`Mettre au max`}</button>`:''}</div>
     ${ids.map(k=>{const v=S.R[k],p=paliers(k),suite=p.find(x=>x>v),n=$t(FACTIONS[k]);return`<div class="st"><label for="r_${k}">${n}</label><input type="range" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="r_${k}" data-re="${k}" min="${p[0]}" max="${p.at(-1)}" step="1" value="${v}"></span><small>${suite==null?$t`Dernier palier atteint`:$t`Prochain palier à ${suite}`}</small></div>`}).join('')||`<p>${$t`Cette partie n’a pas encore de réputation enregistrée.`}</p>`}
-    <p class="hint">${$t`C’est ta réputation générale. Celle que le jeu garde pour certains systèmes visités ne change pas. En dessous de 0, une faction se méfie de toi.`}</p></div>`;
+    <p class="hint">${$t`C’est ta réputation générale. En dessous de 0, une faction se méfie de toi.`}</p></div>`+dLocale();
+}
+/* La réputation d'un seul système : le système actuel est choisi d'office. */
+let sy=0;
+const pretY=y=>Object.keys(y.v).every(k=>y.v[k]>=LOCALES[k]);
+function dLocale(){
+  if(!S.Y.length)return'';if(!S.Y[sy])sy=0;const y=S.Y[sy];
+  return`<div class="sbox loc"><div class="sh"><h2>${$t`Réputation locale`}</h2><button class="btn go" data-a="ydirecteur" ${pretY(y)?'disabled':''}>${$t`Atteindre le niveau de directeur`}</button></div>
+    <p class="hint">${$t`Chaque système visité a sa propre réputation. C’est elle qui compte pour devenir directeur de sa station.`}</p>
+    <div class="line"><label for="ysys">${$t`Système`}</label><select id="ysys">${S.Y.map((x,n)=>`<option value="${n}" ${n===sy?'selected':''}>${esc(nomY(x))}${x.ici?` (${$t`système actuel`})`:''}</option>`).join('')}</select>${glyphes(y.ad)}</div>
+    ${Object.keys(y.v).map(k=>{const v=y.v[k],[a,b]=paliersL(k),n=nomL(k);return`<div class="st"><label for="y_${k}">${n}</label><input type="range" data-ye="${k}" min="${a}" max="${b}" step="1" value="${v}" aria-label="${n}"><span class="nu"><input type="number" id="y_${k}" data-ye="${k}" min="${a}" max="${b}" step="1" value="${v}"></span><small>${v>=LOCALES[k]?$t`Suffisant d’ordinaire pour diriger la station`:$t`D’ordinaire, la station demande ${LOCALES[k]}`}</small></div>`}).join('')}
+    <p class="hint">${$t`Seuls comptent le peuple qui vit dans ce système et la guilde présente dans sa station. Le noyau de la station affiche les conditions exactes et le prix en unités, 1 milliard d’ordinaire. Une station qui a déjà un directeur ne peut pas être prise.`}</p></div>`;
 }
 
 /* ---- Connaissances ---- */
@@ -913,6 +924,7 @@ const act={
   gtous(){change(()=>S.K.g=65535)},splus(){svn+=400;dSavoirs()},
   mplein(b){change(()=>S.M[b.dataset.n]=MONNAIE_MAX)},
   rmax(){change(()=>{for(const k in S.R)S.R[k]=Math.max(S.R[k],paliers(k).at(-1))})},
+  ydirecteur(){change(()=>{const v=S.Y[sy].v;for(const k in v)v[k]=Math.max(v[k],LOCALES[k])})},
   fmax(){change(()=>{const f=S.F[fr];for(let k=0;k<4;k++)f.st[k]=DON.fregates.max})},
   ftraits(){change(()=>{const f=S.F[fr],m=meilleurs(f);for(let k=1;k<5;k++)changerTrait(f,k,'');m.forEach((id,k)=>changerTrait(f,k+1,id))})},
   ajouterF(){change(()=>{S.F.push(fregateNeuve(Math.max(S0.F.length,...S.F.map(f=>f.i+1)),nf.type,nf.race,'',graineSort()));fr=S.F.length-1});dire($t`Nouvelle frégate ajoutée. Il reste à enregistrer.`)},
@@ -1000,7 +1012,7 @@ $('p_atelier').addEventListener('pointerleave',()=>infoC());$('p_atelier').addEv
 $('atq').oninput=dCatalogueC;$('atm').onchange=e=>{AT.masque=e.target.checked;dCatalogueC()};$('atc').onchange=e=>{AT.cat=+e.target.value;$('atq').value='';dCatalogueC();$('atk').scrollTop=0};
 $('q').oninput=()=>{dAjout();$('res').scrollTop=0};$('qo').oninput=dCherche;$('qs').oninput=()=>{svn=200;dSavoirs()};$('qe').oninput=dEtapes;$('qr').oninput=()=>{rcn=200;dRecompenses()};$('dest').onchange=e=>{B.dest=e.target.value;viserCoque();dBuild()};
 $('l_fr').addEventListener('input',e=>{if(e.target.type==='range')$('f_'+e.target.dataset.fs).value=e.target.value});
-$('av_c').addEventListener('input',e=>{if(e.target.type==='range')$('r_'+e.target.dataset.re).value=e.target.value});
+$('av_c').addEventListener('input',e=>{const t=e.target;if(t.type==='range')t.parentNode.querySelector('[type=number]').value=t.value});
 for(const i of['l_co','l_cl','ap_c'])$(i).addEventListener('input',e=>{const t=e.target;if(t.type==='range')t.parentNode.querySelector('[type=number]').value=t.value});
 $('stats').addEventListener('input',e=>{if(e.target.type==='range')$('n_'+e.target.dataset.st).value=e.target.value});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
@@ -1028,6 +1040,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   else if(d.fs){const {min,max}=DON.fregates,v=Math.max(min,Math.min(max,Math.round(+t.value)||0));change(()=>S.F[fr].st[d.fs]=v)}
   else if(d.mo){const v=Math.max(0,Math.min(MONNAIE_MAX,Math.round(+t.value)||0));if(v!==S.M[d.mo])change(()=>S.M[d.mo]=v);else dAvoir()}
   else if(d.re){const p=paliers(d.re),v=Math.max(p[0],Math.min(p.at(-1),Math.round(+t.value)||0));if(v!==S.R[d.re])change(()=>S.R[d.re]=v);else dAvoir()}
+  else if(t.id==='ysys'){sy=+t.value;dAvoir()}
+  else if(d.ye){const[a,b]=paliersL(d.ye),v=Math.max(a,Math.min(b,Math.round(+t.value)||0)),l=S.Y[sy].v;if(v!==l[d.ye])change(()=>S.Y[sy].v[d.ye]=v);else dAvoir()}
   else if(t.id==='ftype')change(()=>changerType(S.F[fr],t.value));
   else if(t.id==='frace')change(()=>S.F[fr].race=t.value);
   else if(d.ek){if(t.value)change(()=>S.E[+d.en][d.ek]=t.value)}
