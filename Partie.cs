@@ -872,6 +872,8 @@ public static class Partie
                 if (e.TryGetProperty("q", out var n))
                 {
                     int m = Math.Max(s.GetInt("MaxAmount"), s.GetInt("Amount"));
+                    // Venu d'ailleurs, l'objet suit la limite de son nouvel inventaire, que Demenager vérifie ensuite.
+                    if (source != ici && catalogue.TryGetValue((s.GetString("Id") ?? "").TrimStart('^').Split('#')[0], out var fiche) && fiche.Max >= 0) m = Math.Max(m, fiche.Maximum(groupe));
                     if (n.GetInt32() < 1 || n.GetInt32() > m) throw new Refus("Quantité hors limites.");
                     RawNumberGuard.SetInt(s, "Amount", n.GetInt32());
                 }

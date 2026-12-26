@@ -28,6 +28,8 @@ A graphical save editor for No Man's Sky. Equip your ship in one click, build a 
 - **Unlocks the rewards you missed**: past expeditions, Twitch drops, quicksilver shop.
 - **Dresses your character.** Race, ready-made outfits, every part, pattern and color, plus your title.
 - **Finds your items.** Search every inventory at once, then drag an item from one to another.
+- **Tidies your inventories.** The game's sorts and more: rarity, quantity, use. Stacks of the same item are merged.
+- **Suggests names** for your ships, multi-tools, frigates and freighter, using the game's own words.
 - **Opens and supercharges slots**, one at a time or all together.
 - **Opens your latest save by itself**, and lets you switch to another.
 - **Lets you go back.** Every save is backed up first, and you can restore it from the backups page.
@@ -49,7 +51,7 @@ Keep the `donnees` folder next to the application: it holds the icons and the 3D
 **Windows may show a warning the first time.** The tool isn't signed, because a signing certificate costs money every year. If you downloaded it from this page, choose *More info*, then *Run anyway*. If you'd rather check first, all the code is here, and GitHub builds the file you download directly from it.
 
 - **Your save is copied before every change**, into `Documents\Éditeur de sauvegarde NMS\Copies de sécurité`.
-- **It won't save while the game is running**, unless you allow it. The switch appears at the top of the window when the game is open. Use it from the title screen only: if you are in the middle of playing, the game will wipe out your changes.
+- **It won't save while the game is running**, unless you allow it. The switch appears at the top of the window when the game is open, then shrinks to a small badge once turned on. Use it from the title screen only: if you are in the middle of playing, the game will wipe out your changes.
 - **It never overwrites a save the game has changed in the meantime.**
 - **It checks its own work.** The new save is read back before it replaces the old one.
 - **Nothing from your game is sent anywhere.** It only goes online to check GitHub for updates.

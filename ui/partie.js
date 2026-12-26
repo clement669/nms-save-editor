@@ -244,6 +244,9 @@ function changements(A,B,inf){
   // Un objet venu d'un autre inventaire garde son origine : dou = l'inventaire, de = sa place dedans.
   const lieux=new Map;for(const X of [A,B])X.L.forEach(l=>l.inv.forEach(v=>lieux.set(v.ou,{l,v,n:nomLong(l,v,X.L)})));
   const depuis=new Map(A.L.flatMap(l=>l.inv.map(v=>[v.ou,new Map(v.a.flatMap(s=>s?[[s.de,s]]:[]))]))),origine=(s,v)=>depuis.get(s.dou||v.ou).get(s.de);
+  /* Piles réunies : l'inventaire contient autant de chaque objet, en moins de piles. Ce n'est ni un retrait ni un changement de quantité. */
+  const reunies=(u,v)=>{const T=w=>{const m=new Map;w.a.forEach(s=>{if(!s||s.q==null)return;const k=s.id+'#'+s.num,x=m.get(k)||[0,0,true];x[0]+=s.q;x[1]++;x[2]&&=!s.dou&&s.de!=null;m.set(k,x)});return m},a=T(u),r=new Map;
+    for(const [k,[q,n,ici]] of T(v)){const x=a.get(k);if(x&&ici&&x[0]===q&&n<x[1])r.set(k,x[1]-n)}return r};
   const partis=new Map;B.L.forEach(l=>l.inv.forEach(v=>v.a.forEach(s=>{if(s?.dou)partis.set(s.dou+'/'+s.de,v.ou)})));
   B.L.forEach(l=>{
     const neuf=l.creation,o=neuf&&l.k==='ship'?corvetteNeuve(l.i,'',l.c):neuf?outilNeuf(l.i,'',l.c,l.fam,l.look):avant.get(cleLieu(l)),t=[],c={};if(o===l)return;
@@ -269,12 +272,12 @@ function changements(A,B,inf){
       const xy=(i,w=v.w)=>[i%w,i/w|0],liste=f=>v.on.flatMap((_,i)=>f(i)?[xy(i)]:[]);
       ordres.push({quoi:'inventaire',ou:v.ou,...(v.w!==u.w||v.h!==u.h?{taille:[v.w,v.h]}:{}),ouvertes:liste(i=>v.on[i]),surcharges:liste(i=>v.sup[i]),
         objets:v.a.flatMap((s,i)=>s?[s.de!=null?{de:s.de,...(s.dou?{dou:s.dou}:{}),en:xy(i),...(s.repare?{reparer:true}:{}),...(s.q!==origine(s,v).q?{q:s.q}:{})}:{id:s.id,en:xy(i),...(s.auto?{auto:true}:{}),...(s.q!=null?{q:s.q}:{})}]:[])});
-      const p=l.inv.length>1?v.nom+' : ':'',av=new Map(u.a.flatMap((s,i)=>s?[[s.de,[s,xy(i,u.w)+'']]]:[])),plus=[],q=[],recus=new Map,envois=new Map,range=(M,k,s)=>M.has(k)?M.get(k).push(s):M.set(k,[s]);let bouge=0,rep=0;
-      v.a.forEach((s,i)=>{if(!s)return;if(s.de==null)return plus.push(s);if(s.dou)return range(recus,s.dou,s);const [x,e]=av.get(s.de);av.delete(s.de);if(s.repare)rep++;if(xy(i)+''!==e)bouge++;if(x.q!==s.q)q.push(`${obj(s.id)[0]} ${nb(x.q)} → ${nb(s.q)}`)});
+      const p=l.inv.length>1?v.nom+' : ':'',av=new Map(u.a.flatMap((s,i)=>s?[[s.de,[s,xy(i,u.w)+'']]]:[])),plus=[],q=[],recus=new Map,envois=new Map,range=(M,k,s)=>M.has(k)?M.get(k).push(s):M.set(k,[s]);const R=reunies(u,v),estR=s=>s.q!=null&&R.has(s.id+'#'+s.num);let bouge=0,rep=0;
+      v.a.forEach((s,i)=>{if(!s)return;if(s.de==null)return plus.push(s);if(s.dou)return range(recus,s.dou,s);const [x,e]=av.get(s.de);av.delete(s.de);if(s.repare)rep++;if(xy(i)+''!==e)bouge++;if(x.q!==s.q&&!estR(s))q.push(`${obj(s.id)[0]} ${nb(x.q)} → ${nb(s.q)}`)});
       const nommer=l=>{const m=new Map;l.forEach(s=>{const n=obj(s.id)[0]+(obj(s.id)[2]?' '+obj(s.id)[2]:'')+(s.q>1?' × '+nb(s.q):'');m.set(n,(m.get(n)||0)+1)});return[...m].map(([n,k])=>n+(k>1?` ${$t`(${k} fois)`}`:'')).join(', ')};
-      const moins=[...av.values()].map(x=>x[0]).filter(s=>{const w=partis.get(v.ou+'/'+s.de);if(w)range(envois,w,s);return!w});
+      const moins=[...av.values()].map(x=>x[0]).filter(s=>{const w=partis.get(v.ou+'/'+s.de);if(w)range(envois,w,s);return!w&&!estR(s)});
       for(const [w,l] of recus)t.push($t`${p}reçu de ${lieux.get(w).n} : ${nommer(l)}`);for(const [w,l] of envois)t.push($t`${p}envoyé vers ${lieux.get(w).n} : ${nommer(l)}`);
-      if(plus.length)t.push(p+`${$t`ajout de`} `+nommer(plus));if(moins.length)t.push(p+`${$t`retrait de`} `+nommer(moins));if(q.length)t.push(p+`${$t`quantités :`} `+q.join(', '));if(rep)t.push(p+$p(rep,$q`technologie réparée`,$q`technologies réparées`));if(bouge)t.push(p+$p(bouge,$q`objet déplacé`,$q`objets déplacés`));
+      if(plus.length)t.push(p+`${$t`ajout de`} `+nommer(plus));if(moins.length)t.push(p+`${$t`retrait de`} `+nommer(moins));if(q.length)t.push(p+`${$t`quantités :`} `+q.join(', '));if(R.size)t.push(p+$p([...R.values()].reduce((x,y)=>x+y,0),$q`pile réunie`,$q`piles réunies`));if(rep)t.push(p+$p(rep,$q`technologie réparée`,$q`technologies réparées`));if(bouge)t.push(p+$p(bouge,$q`objet déplacé`,$q`objets déplacés`));
       if(v.w!==u.w||v.h!==u.h)t.push($t`${p}taille ${u.w} × ${u.h} → ${v.w} × ${v.h}`);
       const dif=(k,oui,non)=>{const a=v[k].filter(Boolean).length,b=u[k].filter(Boolean).length;if(a!==b)t.push(`${p}${b} → ${a} ${oui}`);else if(v[k].some((x,i)=>x!==(u.w===v.w&&u[k][i])))t.push(p+non)};
       dif('on',$t`cases ouvertes`,$t`cases ouvertes modifiées`);dif('sup',$t`cases surchargées`,$t`cases surchargées déplacées`)});

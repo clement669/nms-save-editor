@@ -7,12 +7,15 @@ const lancer=async()=>{const s=spawn(process.env.APPLI,['--dossier',D,'--copies'
 let [s,url]=await lancer();const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});let ko=0;const ok=(n,v,x)=>{if(!v){ko++;console.log('KO',n,x??'')}else console.log('ok',n)};
 const page=async l=>{const p=await b.newPage({reducedMotion:'reduce',locale:l,viewport:{width:1360,height:880}});await require('./menu')(p);p.setDefaultTimeout(9000);p.on('pageerror',e=>ok('erreur de page '+l,false,e.message));await p.goto(url);await p.waitForSelector('body.ouvert');return p};
 for(const [l,attendu] of Object.entries({'fr-FR':'fr','en-US':'en-US','en-AU':'en-GB','de-AT':'de-DE','es-MX':'es-419','pt-BR':'pt-BR','it-CH':'it-IT','ja-JP':'ja-JP','zh-HK':'zh-TW','zh-CN':'zh-CN','sv-SE':'en-GB'})){const c=await b.newContext({locale:l}),p=await c.newPage();await p.goto(url);await p.waitForSelector('body.ouvert');const v=await p.evaluate(()=>document.documentElement.lang);ok(`Windows en ${l} : ${v}`,v===attendu);await c.close()}
-const codes=process.argv[3]==='choix'?[]:process.argv[3]?[process.argv[3]]:fs.readdirSync(path.join(__dirname,'../ui/langues')).map(f=>f.replace('.json',''));
+const codes=process.argv[3]==='choix'?[]:process.argv[3]?[process.argv[3]]:fs.readdirSync(path.join(__dirname,'../ui/langues')).filter(f=>/^[a-z]{2}-\w+\.json$/.test(f)).map(f=>f.replace('.json',''));
 const un=async l=>{const p=await page(l),clic=async q=>{const e=p.locator(q).first();if(await e.count()&&await e.isVisible()&&await e.isEnabled())await e.click()};
  ok(l+' : langue active',await p.evaluate(()=>document.documentElement.lang)===l);
  const N=await p.locator('#nav [data-l]').count();
  for(let i=0;i<N;i++){await p.locator('#nav [data-l]').nth(i).click();const n=await p.locator('#tabs button').count();for(let j=0;j<n;j++){await p.locator('#tabs button').nth(j).click();await clic('.slot:not(.vide)');
    if(i%3===0){for(const a of['optimiser','overdrive']){await clic(`[data-a=${a}]`);await clic('[data-a=revenir]')}}}}
+ // tri, réunion des piles et nom proposé
+ await p.locator('#nav [data-l]').first().click();for(const k of await p.locator('#btri').count()?['[data-tri=valeur]','[data-tri=valeur]','[data-a=reunir]']:[]){await p.click('#btri');await p.click('#trim '+k)}
+ await p.click('#nav [data-groupe=vaisseaux]');await p.locator('#l_ship [data-l]').first().click();const h=await p.innerText('#titre h1');await p.click('#titre .nomh');await p.waitForFunction(h=>document.getElementById('nam')?.value&&document.getElementById('nam').value!==h,h);ok(l+' : nom proposé',(await p.inputValue('#nam')).length>2,await p.inputValue('#nam'));await p.keyboard.press('Escape');
  for(const q of['vaisseaux','outils'])await clic(`#nav [data-groupe=${q}]`);
  for(const q of['cherche','build','buildo','fregates','escadron','avoir'])await clic(`#nav [data-p=${q}]`);
  for(const q of['copies','version']){await clic('#btreg');await clic(`#regm [data-p=${q}]`)}await p.locator('#nav [data-p=cherche]').click();await p.fill('#qo','a');await clic('#btreg');await p.keyboard.press('Escape');

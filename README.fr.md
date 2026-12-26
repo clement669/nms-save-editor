@@ -28,6 +28,8 @@ Un éditeur de sauvegarde graphique pour No Man's Sky. Équipe ton vaisseau en u
 - **Il débloque les récompenses manquées** : expéditions passées, diffusions Twitch, boutique vif-argent.
 - **Il habille ton personnage.** Peuple, tenues toutes prêtes, chaque pièce, motif et couleur, et aussi ton titre.
 - **Il retrouve tes objets.** Cherche dans tous les inventaires à la fois, puis glisse un objet de l'un à l'autre.
+- **Il range tes inventaires.** Les tris du jeu, et d'autres : rareté, quantité, utilité. Les piles d'un même objet sont réunies.
+- **Il propose des noms** pour tes vaisseaux, multi-outils, frégates et ton cargo, avec les mots du jeu.
 - **Il ouvre et surcharge les emplacements**, un par un ou tous ensemble.
 - **Il ouvre tout seul ta dernière sauvegarde**, et te laisse en choisir une autre.
 - **Il permet de revenir en arrière.** Chaque enregistrement est précédé d'une copie, que tu peux restaurer depuis la page Copies de sécurité.
@@ -49,7 +51,7 @@ Garde le dossier `donnees` à côté de l'application : il contient les icônes 
 **Windows peut afficher un avertissement la première fois.** L'outil n'est pas signé, car un certificat de signature se paie chaque année. Si tu l'as téléchargé depuis cette page, choisis *Informations complémentaires*, puis *Exécuter quand même*. Si tu préfères vérifier d'abord, tout le code est ici, et c'est GitHub qui en tire directement le fichier que tu télécharges.
 
 - **Ta sauvegarde est copiée avant chaque changement**, dans `Documents\Éditeur de sauvegarde NMS\Copies de sécurité`.
-- **Il n'enregistre rien pendant que le jeu tourne**, sauf si tu l'autorises. L'interrupteur apparaît en haut de la fenêtre quand le jeu est ouvert. Sers-t'en seulement depuis l'écran titre : si tu es en train de jouer, le jeu effacera tes changements.
+- **Il n'enregistre rien pendant que le jeu tourne**, sauf si tu l'autorises. L'interrupteur apparaît en haut de la fenêtre quand le jeu est ouvert, puis se réduit à une pastille une fois activé. Sers-t'en seulement depuis l'écran titre : si tu es en train de jouer, le jeu effacera tes changements.
 - **Il n'écrase jamais une sauvegarde que le jeu a modifiée entre-temps.**
 - **Il vérifie son propre travail.** La nouvelle sauvegarde est relue avant de remplacer l'ancienne.
 - **Rien de ta partie n'est envoyé.** Il ne va sur Internet que pour chercher ses mises à jour sur GitHub.
